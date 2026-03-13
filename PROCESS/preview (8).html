@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAR 2: THE ARCHIVE</title>
+  <style>
+    :root{
+      --bg:#090909;
+      --ink:#d9c7ab;
+      --panel:#2a241d;
+      --panel2:#d8c5a4;
+      --line:#dbc9aa;
+    }
+    html,body{
+      margin:0;
+      width:100%;
+      height:100%;
+      overflow:hidden;
+      background:var(--bg);
+      font-family: "Courier New", monospace;
+    }
+    canvas{display:block}
+
+    .hud{
+      position:absolute;
+      left:16px;
+      top:16px;
+      width:350px;
+      color:var(--ink);
+      pointer-events:none;
+      user-select:none;
+    }
+    .mini-panel,
+    .chat-panel{
+      background:rgba(42,36,29,0.78);
+      border:2px solid rgba(219,201,170,0.55);
+      box-shadow:0 0 0 1px rgba(255,255,255,0.03) inset;
+      border-radius:8px;
+      backdrop-filter: blur(2px);
+    }
+    .mini-panel{
+      height:220px;
+      margin-bottom:12px;
+      padding:10px 12px;
+      font-size:12px;
+      line-height:1.25;
+      opacity:0.9;
+    }
+    .chat-panel{
+      padding:0;
+      overflow:hidden;
+    }
+    .chat-head{
+      padding:12px 14px;
+      border-bottom:1px solid rgba(219,201,170,0.25);
+      font-size:18px;
+      letter-spacing:0.04em;
+      font-weight:bold;
+    }
+    .chat-body{
+      background:rgba(220,205,176,0.97);
+      color:#2b241d;
+      margin:12px;
+      border-radius:6px;
+      padding:14px;
+      min-height:330px;
+      box-sizing:border-box;
+      font-size:16px;
+      line-height:1.35;
+      white-space:pre-wrap;
+    }
+    .chat-input{
+      display:flex;
+      gap:8px;
+      padding:0 12px 12px 12px;
+      pointer-events:auto;
+    }
+    .chat-input input{
+      flex:1;
+      background:rgba(220,205,176,0.97);
+      color:#2b241d;
+      border:0;
+      border-radius:4px;
+      padding:10px 12px;
+      font-family:inherit;
+      font-size:14px;
+    }
+    .chat-input button{
+      background:#5b4a35;
+      color:#e2d0b1;
+      border:1px solid rgba(219,201,170,0.35);
+      border-radius:4px;
+      padding:10px 12px;
+      font-family:inherit;
+      font-size:14px;
+      cursor:pointer;
+    }
+    .spark{
+      position:absolute;
+      right:20px;
+      bottom:20px;
+      color:#ddd1bc;
+      font-size:60px;
+      opacity:0.85;
+      pointer-events:none;
+      text-shadow:0 0 20px rgba(255,230,180,0.1);
+    }
+    .top-sliders{
+      display:grid;
+      grid-template-columns: 1fr auto;
+      gap:6px 10px;
+      margin-top:4px;
+    }
+    .top-sliders .bar{
+      height:4px;
+      background:rgba(219,201,170,0.25);
+      position:relative;
+      border-radius:999px;
+      margin-top:7px;
+    }
+    .top-sliders .bar::after{
+      content:"";
+      width:12px;height:12px;border-radius:50%;
+      background:#e5d4b7;
+      position:absolute;top:50%;transform:translateY(-50%);
+      left:calc(var(--p) * 1%);
+      box-shadow:0 0 6px rgba(255,220,160,0.18);
+    }
+    .label2d{
+      position:absolute;
+      color:#e8dbc3;
+      font-size:10px;
+      white-space:nowrap;
+      pointer-events:none;
+      text-shadow:0 0 8px rgba(0,0,0,0.8);
+      opacity:0.9;
+      transform:translate(-50%,-50%);
+    }
+  </style>
+
+  <script async src="https://unpkg.com/es-module-shims@1.10.0/dist/es-module-shims.js"></script>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="hud">
+    <div class="mini-panel">
+      <div style="font-size:14px;font-weight:bold;margin-bottom:8px;">Panel Local Occlusion</div>
+      <div class="top-sliders">
+        <div>Track Mist</div><div>5m</div>
+        <div class="bar" style="--p:36"></div><div></div>
+
+        <div>Glow Mark</div><div>3.8mm</div>
+        <div class="bar" style="--p:52"></div><div></div>
+
+        <div>Rail Blue</div><div>0.30m</div>
+        <div class="bar" style="--p:18"></div><div></div>
+
+        <div>Line Weight</div><div>3.00x</div>
+        <div class="bar" style="--p:49"></div><div></div>
+      </div>
+      <div style="margin-top:18px;opacity:.75">
+        Model local orientation values applied to each shell.<br>
+        Use this zone to tune archive visibility and edge contrast.
+      </div>
+      <div style="margin-top:14px">Axial Bias: ▾</div>
+    </div>
+
+    <div class="chat-panel">
+      <div class="chat-head">CAR 2: THE ARCHIVE (Elias)</div>
+      <div class="chat-body">[Elias (Archivist)]: Welcome to my library car. It's a quiet place.
+
+[User]: Hello, Elias. I'm looking at your book collection. Are these all technical manuals?
+
+[Elias]: Most of them. I manage the technical history of the train. Dr. Aris in Car 4 has the complex models.</div>
+      <div class="chat-input">
+        <input placeholder="[Type message...]" />
+        <button>SEND</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="spark">✦</div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+    import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+    import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x080808);
+    scene.fog = new THREE.FogExp2(0x090909, 0.04);
+
+    const renderer = new THREE.WebGLRenderer({ antialias:true });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.body.appendChild(renderer.domElement);
+
+    const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 200);
+    camera.position.set(14, 10.2, 15);
+    camera.lookAt(1, 3, 0);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(1.0, 2.8, 0.2);
+    controls.minDistance = 10;
+    controls.maxDistance = 28;
+    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.minPolarAngle = Math.PI * 0.18;
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(
+      new THREE.Vector2(innerWidth, innerHeight),
+      0.35,
+      0.65,
+      0.88
+    ));
+
+    const COLORS = {
+      bg: 0x080808,
+      shadow: 0x121212,
+      line: 0xe2d0b0,
+      shell: 0x2f2118,
+      shell2: 0x39271d,
+      wood: 0x4c3628,
+      woodDark: 0x2f2119,
+      paper: 0xcab899,
+      brass: 0x9a7a50,
+      bookGreen: 0x5a6f54,
+      bookBrown: 0x6d4e36,
+      bookTan: 0x9a7c5e,
+      cloth: 0x6f665d,
+      lamp: 0xffbf67,
+      blue: 0x335d91,
+      silhouette: 0x111111
+    };
+
+    function matte(color, emissive = 0x000000, emissiveIntensity = 0){
+      return new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.94,
+        metalness: 0.04,
+        emissive,
+        emissiveIntensity
+      });
+    }
+
+    const MAT = {
+      shell: matte(COLORS.shell),
+      shell2: matte(COLORS.shell2),
+      wood: matte(COLORS.wood),
+      woodDark: matte(COLORS.woodDark),
+      paper: matte(COLORS.paper),
+      brass: matte(COLORS.brass, COLORS.lamp, 0.08),
+      bookGreen: matte(COLORS.bookGreen),
+      bookBrown: matte(COLORS.bookBrown),
+      bookTan: matte(COLORS.bookTan),
+      cloth: matte(COLORS.cloth),
+      silhouette: matte(COLORS.silhouette),
+      windowVoid: new THREE.MeshBasicMaterial({ color:0x05070a }),
+      blueGlow: new THREE.MeshBasicMaterial({ color:COLORS.blue, transparent:true, opacity:0.22 }),
+      lampGlass: new THREE.MeshBasicMaterial({ color:0xffd79d, transparent:true, opacity:0.50 })
+    };
+
+    function addEdges(parent, mesh, opacity = 0.48, threshold = 20){
+      const edges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(mesh.geometry, threshold),
+        new THREE.LineBasicMaterial({
+          color: COLORS.line,
+          transparent: true,
+          opacity
+        })
+      );
+      edges.position.copy(mesh.position);
+      edges.rotation.copy(mesh.rotation);
+      edges.scale.copy(mesh.scale);
+      parent.add(edges);
+      return edges;
+    }
+
+    function box(parent, w,h,d, mat, pos=[0,0,0], rot=[0,0,0], edge=0.42){
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
+      m.position.set(...pos);
+      m.rotation.set(...rot);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      parent.add(m);
+      addEdges(parent, m, edge);
+      return m;
+    }
+
+    function cyl(parent, r1,r2,h,seg,mat,pos=[0,0,0],rot=[0,0,0],edge=0.35){
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg), mat);
+      m.position.set(...pos);
+      m.rotation.set(...rot);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      parent.add(m);
+      addEdges(parent, m, edge);
+      return m;
+    }
+
+    function makeBook(parent, w,h,d, mat, pos=[0,0,0], rot=[0,0,0]){
+      return box(parent, w,h,d, mat, pos, rot, 0.34);
+    }
+
+    function createLabelElement(text){
+      const el = document.createElement("div");
+      el.className = "label2d";
+      el.textContent = text;
+      document.body.appendChild(el);
+      return el;
+    }
+
+    const world = new THREE.Group();
+    scene.add(world);
+
+    // faint rails
+    const railGroup = new THREE.Group();
+    world.add(railGroup);
+
+    function railLine(z){
+      const pts = [new THREE.Vector3(-30,0.02,z), new THREE.Vector3(30,0.02,z)];
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const line = new THREE.Line(geo, new THREE.LineBasicMaterial({
+        color:0x36414f, transparent:true, opacity:0.42
+      }));
+      railGroup.add(line);
+    }
+    railLine(-1.4);
+    railLine(1.4);
+
+    for(let i=-10;i<=10;i++){
+      const sleeper = new THREE.Mesh(
+        new THREE.BoxGeometry(1.2,0.16,3.4),
+        new THREE.MeshBasicMaterial({ color:0x191919, transparent:true, opacity:0.46 })
+      );
+      sleeper.position.set(i*2.5, -0.05, 0);
+      railGroup.add(sleeper);
+    }
+
+    // neighboring train hints
+    function neighborCar(x,z,sx=4.5,sy=5.2,sz=6){
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(sx,sy,sz),
+        new THREE.MeshBasicMaterial({
+          color:0x121212,
+          transparent:true,
+          opacity:0.16
+        })
+      );
+      body.position.y = sy/2;
+      g.add(body);
+      addEdges(g, body, 0.10);
+      g.position.set(x,0,z);
+      world.add(g);
+      return g;
+    }
+    neighborCar(-11, -0.5);
+    neighborCar(13, 0.5);
+
+    // dust particles
+    {
+      const n = 220;
+      const arr = new Float32Array(n * 3);
+      for(let i=0;i<n;i++){
+        arr[i*3+0] = (Math.random()-0.5)*45;
+        arr[i*3+1] = Math.random()*18;
+        arr[i*3+2] = (Math.random()-0.5)*35;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(arr,3));
+      const p = new THREE.Points(g, new THREE.PointsMaterial({
+        color:0xc7b18e, size:0.045, transparent:true, opacity:0.15, depthWrite:false
+      }));
+      world.add(p);
+      p.userData.dust = true;
+    }
+
+    // MAIN ARCHIVE CAR
+    const car = new THREE.Group();
+    world.add(car);
+    car.position.set(2.8, 0, 0.2);
+
+    const W = 9.4, H = 5.8, D = 6.4, T = 0.18;
+
+    box(car, W, T, D, MAT.shell, [0, T/2, 0], [0,0,0], 0.5);
+    box(car, W, T, D, MAT.shell2,[0, H - T/2, 0], [0,0,0], 0.5);
+    box(car, W, H, T, MAT.shell2,[0, H/2, -D/2 + T/2], [0,0,0], 0.48);
+    box(car, T, H, D, MAT.shell2,[-W/2 + T/2, H/2, 0], [0,0,0], 0.48);
+    box(car, T, H, D, MAT.shell2,[ W/2 - T/2, H/2, 0], [0,0,0], 0.48);
+
+    // front cutaway frame
+    box(car, W, 0.08, 0.08, MAT.shell2,[0, 0.04, D/2 - 0.04], [0,0,0], 0.5);
+    box(car, W, 0.08, 0.08, MAT.shell2,[0, H-0.04, D/2 - 0.04], [0,0,0], 0.5);
+    box(car, 0.08, H, 0.08, MAT.shell2,[-W/2+0.04, H/2, D/2 - 0.04], [0,0,0], 0.5);
+    box(car, 0.08, H, 0.08, MAT.shell2,[ W/2-0.04, H/2, D/2 - 0.04], [0,0,0], 0.5);
+
+    // undercarriage
+    box(car, W*0.86, 0.22, 0.4, MAT.woodDark, [0,-0.18,0], [0,0,0], 0.22);
+    box(car, 0.32, 0.22, 2.25, MAT.woodDark, [-2.45,-0.24,0], [0,0,0], 0.2);
+    box(car, 0.32, 0.22, 2.25, MAT.woodDark, [ 2.45,-0.24,0], [0,0,0], 0.2);
+
+    function wheel(parent,x,z){
+      const g = new THREE.Group();
+      cyl(g, 0.56, 0.56, 0.16, 22, MAT.woodDark, [0,0,0], [Math.PI/2,0,0], 0.38);
+      for(let i=0;i<8;i++){
+        const spoke = new THREE.Mesh(
+          new THREE.BoxGeometry(0.76,0.018,0.018),
+          new THREE.MeshBasicMaterial({ color:COLORS.line })
+        );
+        spoke.rotation.z = i * Math.PI / 8;
+        g.add(spoke);
+      }
+      g.position.set(x,-0.46,z);
+      parent.add(g);
+      return g;
+    }
+    wheel(car,-3.2,-2.1); wheel(car,3.2,-2.1); wheel(car,-3.2,2.1); wheel(car,3.2,2.1);
+
+    // INTERIOR
+    const interior = new THREE.Group();
+    car.add(interior);
+
+    // wall trim lines
+    const wallLines = new THREE.Group();
+    interior.add(wallLines);
+    for(let x=-3.0;x<=3.0;x+=1.5){
+      const line = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(x,0.18,-D/2+0.095),
+          new THREE.Vector3(x,H-0.2,-D/2+0.095)
+        ]),
+        new THREE.LineBasicMaterial({ color:COLORS.line, transparent:true, opacity:0.18 })
+      );
+      wallLines.add(line);
+    }
+
+    function createShelfUnit(parent, x, z, levels, width, depth, side="left"){
+      const g = new THREE.Group();
+      parent.add(g);
+      g.position.set(x, 0.3, z);
+
+      for(let i=0;i<levels;i++){
+        const y = 0.8 + i*1.15 + (Math.sin(i*0.7)*0.05);
+        box(g, width, 0.1, depth, MAT.wood, [0,y,0], [0,0,0], 0.4);
+        const post1 = box(g, 0.08, y, 0.08, MAT.woodDark, [-width*0.43, y/2, 0], [0,0,0], 0.25);
+        const post2 = box(g, 0.08, y, 0.08, MAT.woodDark, [ width*0.43, y/2, 0], [0,0,0], 0.25);
+
+        let cursor = -width*0.42;
+        const bookCount = 5 + Math.floor(Math.random()*4);
+        for(let b=0;b<bookCount;b++){
+          const bw = 0.14 + Math.random()*0.18;
+          const bh = 0.55 + Math.random()*0.5;
+          const bd = depth*0.62 + Math.random()*depth*0.18;
+          const mats = [MAT.bookGreen, MAT.bookBrown, MAT.bookTan, MAT.paper];
+          makeBook(g, bw, bh, bd, mats[(b+i)%mats.length], [cursor + bw/2, y + bh/2 + 0.06, 0]);
+          cursor += bw + 0.05 + Math.random()*0.05;
+          if(cursor > width*0.34) break;
+        }
+
+        if(i===1 && side==="left"){
+          box(g, 0.78, 0.44, depth*0.95, MAT.paper, [-0.12, y+0.28, 0], [0,0,0], 0.32);
+          box(g, 0.74, 0.18, depth*0.88, MAT.shell2, [-0.12, y+0.60, 0], [0,0,0], 0.26);
+        }
+      }
+
+      return g;
+    }
+
+    createShelfUnit(interior, -3.15,  1.55, 3, 2.35, 0.46, "left");
+    createShelfUnit(interior, -3.05, -0.15, 2, 2.2, 0.46, "left");
+    createShelfUnit(interior,  3.0,   1.55, 2, 2.0, 0.46, "right");
+    createShelfUnit(interior,  3.0,  -0.55, 2, 1.95, 0.46, "right");
+
+    // left workstation desk
+    const desk = new THREE.Group();
+    interior.add(desk);
+    desk.position.set(-2.45, 0, -0.4);
+    box(desk, 1.9, 0.12, 0.95, MAT.wood, [0,1.08,0], [0,0,0], 0.42);
+    box(desk, 0.1, 1.08, 0.1, MAT.woodDark, [-0.8,0.54,-0.35], [0,0,0], 0.22);
+    box(desk, 0.1, 1.08, 0.1, MAT.woodDark, [0.8,0.54,-0.35], [0,0,0], 0.22);
+    box(desk, 0.1, 1.08, 0.1, MAT.woodDark, [-0.8,0.54,0.35], [0,0,0], 0.22);
+    box(desk, 0.1, 1.08, 0.1, MAT.woodDark, [0.8,0.54,0.35], [0,0,0], 0.22);
+    box(desk, 0.5, 0.62, 0.78, MAT.woodDark, [-0.62,0.34,0], [0,0,0], 0.3);
+    box(desk, 0.42, 0.05, 0.7, MAT.wood, [-0.62,0.24,0], [0,0,0], 0.2);
+    box(desk, 0.42, 0.05, 0.7, MAT.wood, [-0.62,0.44,0], [0,0,0], 0.2);
+
+    // machine / typewriter-ish stack
+    box(desk, 0.6, 0.16, 0.35, MAT.paper, [0.28,1.17,-0.06], [0,0.12,0], 0.28);
+    box(desk, 0.42, 0.1, 0.22, MAT.shell2, [0.28,1.31,-0.1], [0,0.12,0], 0.22);
+    makeBook(desk, 0.44, 0.05, 0.31, MAT.bookGreen, [0.65,1.15,0.12], [0,0.2,0]);
+
+    // main center table
+    const table = new THREE.Group();
+    interior.add(table);
+    table.position.set(0.45,0,0.25);
+    box(table, 2.7, 0.14, 1.55, MAT.wood, [0,1.18,0], [0,0,0], 0.45);
+    box(table, 0.1, 1.18, 0.1, MAT.woodDark, [-1.1,0.59,-0.6], [0,0,0], 0.22);
+    box(table, 0.1, 1.18, 0.1, MAT.woodDark, [ 1.1,0.59,-0.6], [0,0,0], 0.22);
+    box(table, 0.1, 1.18, 0.1, MAT.woodDark, [-1.1,0.59, 0.6], [0,0,0], 0.22);
+    box(table, 0.1, 1.18, 0.1, MAT.woodDark, [ 1.1,0.59, 0.6], [0,0,0], 0.22);
+
+    // benches + chairs
+    function bench(parent, x,z, w=1.7, d=0.48){
+      const g = new THREE.Group();
+      parent.add(g);
+      g.position.set(x,0,z);
+      box(g, w, 0.1, d, MAT.wood, [0,0.72,0], [0,0,0], 0.42);
+      box(g, 0.08, 0.72, 0.08, MAT.woodDark, [-w*0.38,0.36,0], [0,0,0], 0.2);
+      box(g, 0.08, 0.72, 0.08, MAT.woodDark, [ w*0.38,0.36,0], [0,0,0], 0.2);
+      return g;
+    }
+    bench(interior, 1.8, 1.9, 1.8, 0.5);
+    bench(interior, -0.45, -0.05, 1.5, 0.44).rotation.y = Math.PI/2;
+
+    function simpleChair(parent, x,z, rot=0){
+      const g = new THREE.Group();
+      parent.add(g);
+      g.position.set(x,0,z);
+      g.rotation.y = rot;
+      box(g, 0.62, 0.08, 0.62, MAT.wood, [0,0.76,0], [0,0,0], 0.35);
+      box(g, 0.08, 0.76, 0.08, MAT.woodDark, [-0.22,0.38,-0.22], [0,0,0], 0.2);
+      box(g, 0.08, 0.76, 0.08, MAT.woodDark, [ 0.22,0.38,-0.22], [0,0,0], 0.2);
+      box(g, 0.08, 0.76, 0.08, MAT.woodDark, [-0.22,0.38, 0.22], [0,0,0], 0.2);
+      box(g, 0.08, 0.76, 0.08, MAT.woodDark, [ 0.22,0.38, 0.22], [0,0,0], 0.2);
+      box(g, 0.56, 0.68, 0.08, MAT.wood, [0,1.18,-0.25], [0,0,0], 0.24);
+      return g;
+    }
+    simpleChair(interior, -1.75, -0.5, 0.15);
+    simpleChair(interior,  1.35,  0.95, Math.PI*0.78);
+    simpleChair(interior, -2.0,   0.95, -0.7);
+
+    // window
+    const windowGroup = new THREE.Group();
+    interior.add(windowGroup);
+    windowGroup.position.set(1.55, 2.7, -D/2 + 0.14);
+    box(windowGroup, 1.4, 1.4, 0.1, MAT.shell2, [0,0,0], [0,0,0], 0.45);
+    box(windowGroup, 1.0, 1.0, 0.05, MAT.windowVoid, [0,0,0.03], [0,0,0], 0.3);
+
+    const outerRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.53, 0.016, 10, 60),
+      MAT.blueGlow
+    );
+    outerRing.position.set(0,0,-0.34);
+    outerRing.rotation.x = 0.18;
+    windowGroup.add(outerRing);
+
+    const innerRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.24, 0.011, 10, 48),
+      new THREE.MeshBasicMaterial({ color:0x5f83b3, transparent:true, opacity:0.12 })
+    );
+    innerRing.position.set(0,0,-0.42);
+    innerRing.rotation.x = 0.18;
+    windowGroup.add(innerRing);
+
+    // poster
+    const poster = new THREE.Group();
+    interior.add(poster);
+    poster.position.set(3.08, 2.25, -0.2);
+    box(poster, 1.16, 1.55, 0.06, MAT.paper, [0,0,0], [0,0,0], 0.35);
+    const posterArt = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.96, 1.28),
+      new THREE.MeshBasicMaterial({ color:0x7d694f, transparent:true, opacity:0.92 })
+    );
+    posterArt.position.set(0,0,0.04);
+    poster.add(posterArt);
+    const disc = new THREE.Mesh(
+      new THREE.CircleGeometry(0.22, 24),
+      new THREE.MeshBasicMaterial({ color:0x3f3427, transparent:true, opacity:0.8 })
+    );
+    disc.position.set(-0.08,0.02,0.05);
+    poster.add(disc);
+
+    // globe stand
+    const globe = new THREE.Group();
+    interior.add(globe);
+    globe.position.set(3.1, 1.15, 1.25);
+    const globeSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.38, 14, 14),
+      new THREE.MeshStandardMaterial({
+        color:0x35536b, roughness:0.95, metalness:0.02, emissive:0x111f2a, emissiveIntensity:0.14
+      })
+    );
+    globeSphere.castShadow = true;
+    globe.add(globeSphere);
+    addEdges(globe, globeSphere, 0.42);
+    box(globe, 0.08, 0.5, 0.08, MAT.brass, [0,-0.5,0], [0,0,0], 0.25);
+    box(globe, 0.52, 0.06, 0.52, MAT.woodDark, [0,-0.8,0], [0,0,0], 0.24);
+
+    // stacked boxes right front
+    box(interior, 0.9, 0.46, 0.72, MAT.woodDark, [3.1,0.24,2.25], [0,0,0], 0.3);
+    box(interior, 0.74, 0.34, 0.58, MAT.paper, [3.0,0.64,2.0], [0,0,0], 0.26);
+
+    // lamp
+    const lamp = new THREE.Group();
+    interior.add(lamp);
+    lamp.position.set(0.95, 1.29, 0.1);
+    box(lamp, 0.18, 0.08, 0.18, MAT.brass, [0,0,0], [0,0,0], 0.4);
+    box(lamp, 0.06, 0.18, 0.06, MAT.brass, [0,0.12,0], [0,0,0], 0.24);
+    const glass = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), MAT.lampGlass);
+    glass.position.y = 0.32;
+    glass.scale.y = 1.25;
+    lamp.add(glass);
+    box(lamp, 0.16, 0.04, 0.16, MAT.brass, [0,0.49,0], [0,0,0], 0.24);
+
+    // papers / books on table
+    makeBook(interior, 0.58, 0.07, 0.4, MAT.bookGreen, [0.18,1.24,-0.18], [0,0.15,0]);
+    makeBook(interior, 0.42, 0.05, 0.32, MAT.bookBrown, [1.35,1.22,0.38], [0,-0.28,0]);
+    box(interior, 0.62, 0.035, 0.42, MAT.paper, [1.15,1.22,-0.22], [0,0.06,0], 0.14);
+
+    // CHARACTER BUILDER
+    function person(parent, {
+      x=0, z=0, y=0, rotY=0,
+      scale=1,
+      torsoColor=MAT.cloth,
+      label=""
+    } = {}){
+      const g = new THREE.Group();
+      parent.add(g);
+      g.position.set(x,y,z);
+      g.rotation.y = rotY;
+      g.scale.setScalar(scale);
+
+      const pelvis = box(g, 0.38, 0.24, 0.24, torsoColor, [0,0.9,0], [0,0,0], 0.22);
+      const torso = box(g, 0.52, 0.76, 0.3, torsoColor, [0,1.42,0], [0,0,0], 0.3);
+      const head = box(g, 0.34, 0.42, 0.34, MAT.paper, [0,2.02,0], [0,0.15,0], 0.28);
+
+      box(g, 0.16, 0.56, 0.16, torsoColor, [-0.15,0.5,0.02], [0.12,0,0.08], 0.18);
+      box(g, 0.16, 0.56, 0.16, torsoColor, [ 0.15,0.5,0.00], [-0.08,0,-0.06], 0.18);
+
+      box(g, 0.14, 0.62, 0.14, torsoColor, [-0.34,1.35,0.03], [0.25,0,0.85], 0.18);
+      box(g, 0.14, 0.62, 0.14, torsoColor, [ 0.34,1.33,0.03], [0.18,0,-0.85], 0.18);
+
+      if(label){
+        g.userData.labelText = label;
+      }
+      return g;
+    }
+
+    function seatedAdjust(personGroup, pose = "read"){
+      if(pose === "read"){
+        personGroup.children[3].rotation.set(1.0,0,0.2);
+        personGroup.children[4].rotation.set(0.92,0,-0.14);
+        personGroup.children[5].rotation.set(0.32,0,0.86);
+        personGroup.children[6].rotation.set(0.18,0,-0.96);
+      } else if(pose === "desk"){
+        personGroup.children[3].rotation.set(0.85,0,0.15);
+        personGroup.children[4].rotation.set(0.8,0,-0.12);
+        personGroup.children[5].rotation.set(0.45,0,1.1);
+        personGroup.children[6].rotation.set(0.25,0,-0.6);
+      } else if(pose === "write"){
+        personGroup.children[3].rotation.set(0.95,0,0.2);
+        personGroup.children[4].rotation.set(0.9,0,-0.15);
+        personGroup.children[5].rotation.set(0.55,0,0.6);
+        personGroup.children[6].rotation.set(0.35,0,-1.05);
+      } else if(pose === "standRead"){
+        personGroup.children[3].rotation.set(0.02,0,0.02);
+        personGroup.children[4].rotation.set(-0.04,0,-0.02);
+        personGroup.children[5].rotation.set(0.6,0,0.75);
+        personGroup.children[6].rotation.set(0.3,0,-0.8);
+      }
+    }
+
+    function openBook(parent, x,y,z, ry=0, color=MAT.bookGreen){
+      const g = new THREE.Group();
+      parent.add(g);
+      g.position.set(x,y,z);
+      g.rotation.y = ry;
+      box(g, 0.27, 0.04, 0.34, color, [-0.14,0,0], [0,0.18,-0.2], 0.18);
+      box(g, 0.27, 0.04, 0.34, color, [ 0.14,0,0], [0,-0.18,0.2], 0.18);
+      return g;
+    }
+
+    const userP = person(interior, { x:-2.0, z:-0.35, rotY:0.15, scale:0.96, label:"User", torsoColor:MAT.cloth });
+    seatedAdjust(userP, "desk");
+    openBook(userP, 0.3, 1.14, 0.1, -0.22, MAT.paper);
+
+    const elias = person(interior, { x:-0.2, z:0.55, rotY:-0.25, scale:0.98, label:"Elias (Archivist)", torsoColor:MAT.woodDark });
+    seatedAdjust(elias, "read");
+    openBook(elias, 0.26, 1.17, 0.12, 0.08, MAT.bookGreen);
+
+    const researchB = person(interior, { x:1.6, z:0.98, rotY:Math.PI*0.84, scale:1.02, label:"Researcher B", torsoColor:MAT.cloth });
+    seatedAdjust(researchB, "write");
+    openBook(researchB, 0.2, 1.13, 0.05, -0.1, MAT.paper);
+
+    const researchC = person(interior, { x:3.0, z:0.02, rotY:0.1, scale:1.0, label:"Researcher C", torsoColor:MAT.cloth });
+    seatedAdjust(researchC, "standRead");
+    openBook(researchC, 0.18, 1.26, 0.22, 0.3, MAT.paper);
+
+    // labels
+    const labeledObjects = [userP, elias, researchB, researchC];
+    const labelEls = labeledObjects.map(obj => ({
+      obj,
+      el: createLabelElement(obj.userData.labelText)
+    }));
+
+    // LIGHTING
+    scene.add(new THREE.AmbientLight(0xffdfb1, 0.26));
+
+    const topWarm = new THREE.DirectionalLight(0xffcc8b, 0.38);
+    topWarm.position.set(5,10,8);
+    scene.add(topWarm);
+
+    const lampLight = new THREE.PointLight(0xffb55d, 3.1, 12, 1.95);
+    lampLight.position.set(car.position.x + 0.95, 1.85, car.position.z + 0.1);
+    lampLight.castShadow = true;
+    lampLight.shadow.mapSize.set(1024, 1024);
+    lampLight.shadow.bias = -0.0007;
+    scene.add(lampLight);
+
+    const warmFill = new THREE.PointLight(0xd28f52, 0.62, 14, 2.0);
+    warmFill.position.set(car.position.x - 1.2, 3.2, car.position.z + 0.8);
+    scene.add(warmFill);
+
+    const blueLight = new THREE.PointLight(0x436d9d, 0.4, 6, 2.0);
+    blueLight.position.set(car.position.x + 1.5, 2.7, car.position.z - D/2 - 0.1);
+    scene.add(blueLight);
+
+    const lampHalo = new THREE.Mesh(
+      new THREE.SphereGeometry(0.28, 16, 16),
+      new THREE.MeshBasicMaterial({ color:0xffcb80, transparent:true, opacity:0.16 })
+    );
+    lampHalo.position.copy(lampLight.position);
+    scene.add(lampHalo);
+
+    // very faint blue rail ghost behind window
+    const railGhost = new THREE.Group();
+    world.add(railGhost);
+    for(let i=0;i<2;i++){
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(1.0 + i*0.75, 0.012, 8, 60),
+        new THREE.MeshBasicMaterial({
+          color:0x5677a9,
+          transparent:true,
+          opacity: i === 0 ? 0.09 : 0.05
+        })
+      );
+      ring.rotation.x = Math.PI * 0.5;
+      ring.position.set(car.position.x + 1.6, 2.7, -3.9 - i*0.35);
+      railGhost.add(ring);
+    }
+
+    // subtle floor haze card
+    {
+      const haze = new THREE.Mesh(
+        new THREE.PlaneGeometry(18, 12),
+        new THREE.MeshBasicMaterial({
+          color:0x8c5a2c,
+          transparent:true,
+          opacity:0.045,
+          depthWrite:false
+        })
+      );
+      haze.rotation.x = -Math.PI/2;
+      haze.position.set(car.position.x + 0.5, 0.15, 0);
+      world.add(haze);
+    }
+
+    const tmpV = new THREE.Vector3();
+    const clock = new THREE.Clock();
+
+    function updateLabels(){
+      for(const item of labelEls){
+        item.obj.getWorldPosition(tmpV);
+        tmpV.y += 0.6;
+        tmpV.project(camera);
+        const x = (tmpV.x * 0.5 + 0.5) * innerWidth;
+        const y = (-tmpV.y * 0.5 + 0.5) * innerHeight;
+
+        const visible = tmpV.z < 1;
+        item.el.style.display = visible ? "block" : "none";
+        item.el.style.left = `${x}px`;
+        item.el.style.top = `${y}px`;
+      }
+    }
+
+    function animate(){
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      controls.update();
+
+      outerRing.rotation.z = t * 0.18;
+      innerRing.rotation.z = -t * 0.24;
+      outerRing.position.z = -0.34 + Math.sin(t*1.25)*0.035;
+      innerRing.position.z = -0.42 + Math.cos(t*1.5)*0.025;
+
+      lampLight.intensity = 3.0 + Math.sin(t*2.2)*0.12;
+      lampHalo.scale.setScalar(1 + Math.sin(t*2.2)*0.03);
+
+      world.children.forEach(obj=>{
+        if(obj.isPoints || obj.userData?.dust){
+          obj.rotation.y = t * 0.01;
+        }
+      });
+
+      updateLabels();
+      composer.render();
+    }
+    animate();
+
+    addEventListener("resize", () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+      composer.setSize(innerWidth, innerHeight);
+    });
+  </script>
+</body>
+</html>

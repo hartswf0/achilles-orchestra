@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>WORLDTEXT // ACHILLES DOMES</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+/* ── DESIGN SYSTEM ──────────────────────────────────── */
+:root {
+  --bg:       #010204;
+  --surface:  rgba(4,8,16,0.92);
+  --border:   rgba(0,229,255,0.25);
+  --ink:      #8aa0b4;
+  --ink-dim:  #2e3e4e;
+  --cyan:     #00e5ff;
+  --alert:    #ff3366;
+  --goal:     #00ff88;
+  --shift:    #bd00ff;
+  --amber:    #f59e0b;
+  --mono:     'Share Tech Mono', monospace;
+  --scroll-thumb: rgba(0,229,255,.24);
+  --scroll-track: transparent;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:var(--mono); user-select: none;}
+
+* { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) var(--scroll-track); }
+*::-webkit-scrollbar { width:4px; height:4px; }
+*::-webkit-scrollbar-track { background:var(--scroll-track); }
+*::-webkit-scrollbar-thumb { background:var(--scroll-thumb); border-radius:999px; }
+
+/* ── LAYER STACK ────────────────────────────────────── */
+#three-wrap { position:absolute; inset:0; z-index:1; }
+#three-wrap canvas { pointer-events:auto; outline: none; }
+
+.scanlines {
+  position:absolute; inset:0; z-index:2; pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.15) 2px,rgba(0,0,0,.15) 4px);
+}
+
+.vignette {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background: radial-gradient(circle at center, transparent 30%, rgba(1,2,4,0.98) 100%);
+}
+
+/* ── UI TRANSITIONS (ZEN MODE) ──────────────────────── */
+.ui-layer { transition: opacity 0.4s ease, transform 0.4s ease; z-index: 10; position: relative; }
+body.minimal-mode .ui-layer { opacity: 0 !important; pointer-events: none !important; transform: translateY(10px); }
+
+/* ── HEADER & TIMELINE ──────────────────────────────── */
+#hdr-wrap {
+  position:fixed; top:0; left:0; right:0; z-index:50;
+  background:linear-gradient(to bottom,rgba(1,2,4,.95) 40%,transparent);
+  display:flex; flex-direction:column; pointer-events:none;
+}
+
+#hdr {
+  padding:12px 20px 8px; display:flex; align-items:flex-start; justify-content:space-between;
+}
+#hdr-left h1 { font-size:16px; letter-spacing:.2em; color:var(--cyan); text-shadow:0 0 15px rgba(0,229,255,.4); margin-bottom: 2px; }
+#hdr-left .sub { font-size:9px; color:var(--ink-dim); letter-spacing:.15em; }
+#hdr-right { display:flex; gap:8px; pointer-events:auto; }
+
+.hdr-btn {
+  padding:6px 12px; font-family:var(--mono); font-size:9px; font-weight: bold;
+  border:1px solid var(--border); background:rgba(0,0,0,0.6);
+  color:var(--ink); cursor:pointer; letter-spacing:.1em; transition:all .2s; backdrop-filter: blur(4px);
+}
+.hdr-btn:hover{background:var(--cyan);color:#000;border-color:var(--cyan); box-shadow: 0 0 10px var(--cyan);}
+.hdr-btn.active{background:rgba(0,229,255,.15);color:var(--cyan);}
+
+#timeline {
+  padding:0 20px 10px; display:flex; flex-direction:column; gap:6px; pointer-events:auto;
+}
+#tl-track { position:relative; height:4px; background:rgba(255,255,255,.08); border-radius:2px; cursor:pointer; }
+#tl-progress { position:absolute; top:0; left:0; height:100%; border-radius:2px; background:linear-gradient(to right,var(--amber),var(--cyan)); transition:width .1s; }
+#tl-head {
+  position:absolute; top:-4px; width:12px; height:12px; border-radius:50%;
+  background:var(--cyan); transform:translateX(-50%); box-shadow:0 0 10px rgba(0,229,255,.5);
+}
+
+/* ── CHAT PANEL ─────────────────────────────────────── */
+#chat-wrap {
+  position:fixed; left:0; top:80px; bottom:60px; width:340px;
+  display:flex; flex-direction:column;
+  background:linear-gradient(to right,rgba(2,4,8,.9),rgba(2,4,8,.0));
+  mask-image: linear-gradient(to bottom, black 85%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, black 85%, transparent);
+}
+#chat-log { flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:12px; }
+
+.msg { 
+  font-size:11px; line-height:1.5; letter-spacing: 0.05em; padding-left: 8px;
+  border-left: 2px solid transparent; animation:msgFade .4s ease-out; 
+  text-shadow: 0 0 4px rgba(0,0,0,0.8);
+}
+@keyframes msgFade{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+.msg .coord { display:block; font-size:9px; color:var(--ink-dim); margin-bottom:2px; letter-spacing: 0.1em; }
+
+.t-sys      { color:var(--ink); font-size:10px; }
+.t-stone    { color:#fff; border-color:var(--cyan); background:rgba(0,229,255,.05); padding:6px 10px;}
+.t-fragment { color:var(--goal); }
+.t-therefore{ color:var(--amber); border-color:var(--amber); }
+.t-spawn    { color:var(--shift); font-style:italic; }
+
+.typing::after{content:'';animation:dots 1.2s infinite;}
+@keyframes dots{0%{content:'_'}33%{content:'__'}66%{content:'___'}100%{content:'_'}}
+
+/* ── INPUT BAR ──────────────────────────────────────── */
+#input-bar {
+  position:fixed; bottom:0; left:0; right:0; height:60px;
+  display:flex; background:rgba(2,4,8,0.95); border-top:1px solid var(--border);
+  backdrop-filter: blur(8px);
+}
+#mode-cycle {
+  padding:0 24px; border-right:1px solid var(--border);
+  font-family:var(--mono); font-size:12px; font-weight:bold;
+  cursor:pointer; display:flex; align-items:center; min-width:140px; justify-content:center;
+}
+.mc-default  { color:var(--cyan); text-shadow:0 0 8px var(--cyan); }
+.mc-obstacle { color:var(--alert); text-shadow:0 0 8px var(--alert); background:rgba(255,51,102,.1); }
+.mc-goal     { color:var(--goal); text-shadow:0 0 8px var(--goal); background:rgba(0,255,136,.1); }
+.mc-shift    { color:var(--shift); text-shadow:0 0 8px var(--shift); background:rgba(189,0,255,.1); }
+
+#stone-input {
+  flex:1; background:transparent; border:none; outline:none;
+  color:var(--cyan); font-family:var(--mono); font-size:14px;
+  padding:0 20px; font-weight:bold; text-shadow: 0 0 8px rgba(0,229,255,0.4);
+}
+#stone-submit {
+  background:transparent; border:none; border-left:1px solid var(--border); color:var(--cyan); 
+  font-family:var(--mono); font-weight:bold; font-size: 14px; padding:0 30px; cursor:pointer; 
+  text-transform:uppercase; transition:all .2s; letter-spacing: 0.1em;
+}
+#stone-submit:hover{ background:var(--cyan); color:#000; box-shadow: 0 0 15px var(--cyan); }
+
+/* ── MINIMAP & HOVER ────────────────────────────────── */
+#minimap {
+  position:fixed; right:20px; bottom:80px;
+  display:grid; grid-template-columns:repeat(10,12px);
+  gap:4px; padding:12px; background:var(--surface);
+  border:1px solid var(--border); border-radius:2px; backdrop-filter: blur(4px);
+  box-shadow:0 10px 26px rgba(0,0,0,.5);
+}
+.mm-cell { background:rgba(255,255,255,.05); border-radius:50%; width: 12px; height: 12px; cursor: pointer; transition: all 0.2s;}
+.mm-cell:hover { transform: scale(1.3); background: rgba(255,255,255,0.2); }
+.mm-cell.live { background:var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+.mm-cell.sel { background:var(--amber)!important; box-shadow:0 0 8px var(--amber); transform: scale(1.2); }
+
+#hover-rd {
+  position:fixed; z-index:70; padding:10px 16px;
+  background:rgba(2,4,8,.95); border-left:2px solid var(--cyan);
+  font-size:10px; font-weight:bold; color:#fff; letter-spacing: 0.1em;
+  pointer-events:none; opacity:0; transition:opacity .15s; backdrop-filter:blur(4px);
+  white-space: pre-wrap; line-height: 1.6; box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+}
+
+#minimal-hint {
+  position: fixed; bottom: 20px; right: 20px;
+  font-size: 9px; color: var(--ink-dim); letter-spacing: 0.2em;
+  pointer-events: none; z-index: 5;
+}
+</style>
+<script async src="https://unpkg.com/es-module-shims@1.8.0/dist/es-module-shims.js"></script>
+<script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+    }
+</script>
+</head>
+<body>
+
+<div id="three-wrap"></div>
+<div class="vignette"></div>
+<div class="scanlines ui-layer"></div>
+
+<div id="hdr-wrap" class="ui-layer">
+  <div id="hdr">
+    <div id="hdr-left">
+      <h1>ACHILLES // DOMES</h1>
+      <div class="sub">Structured Worldtext Topology</div>
+    </div>
+    <div id="hdr-right">
+      <button class="hdr-btn" id="btn-minimal">[TAB] ZEN MODE</button>
+      <button class="hdr-btn active" id="btn-mesh">EDGES</button>
+      <button class="hdr-btn active" id="btn-frustum">FRUSTUM</button>
+    </div>
+  </div>
+  <div id="timeline">
+    <div id="tl-track"><div id="tl-progress"></div><div id="tl-head"></div></div>
+  </div>
+</div>
+
+<div id="chat-wrap" class="ui-layer">
+  <div id="chat-log"></div>
+</div>
+
+<div id="minimap" class="ui-layer"></div>
+<div id="hover-rd"></div>
+
+<div id="input-bar" class="ui-layer">
+  <div id="mode-cycle" class="mc-default">■ DEFAULT</div>
+  <input id="stone-input" type="text" placeholder="Inscribe premise into the mesh..." autocomplete="off">
+  <button id="stone-submit">FORGE</button>
+</div>
+
+<div id="minimal-hint">PRESS [TAB] FOR PURE WORLDTEXT</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+// ============================================================================
+// STATE & DATA
+// ============================================================================
+const TIMELINE_EVENTS = [];
+const MODES = ['DEFAULT', 'OBSTACLE', 'GOAL', 'SHIFT'];
+let S = { 
+  typing: false, mode: 'DEFAULT', selectedCol: -1, isMinimal: false,
+  frustum: { enabled: true, activeColId: -1, queue:[], activeUntil: 0, userOverrideUntil: 0 }
+};
+
+const TAG_COLORS_STR = { DEFAULT: '#00e5ff', OBSTACLE: '#ff3366', GOAL: '#00ff88', SHIFT: '#bd00ff' };
+
+// ============================================================================
+// MOCK GENERATION (Procedural Narrative)
+// ============================================================================
+async function generateRippleStory(cmd, targetCoord, mode) {
+  return new Promise(resolve => {
+    setTimeout(() => {
+      const isObs = mode === 'OBSTACLE';
+      const isShift = mode === 'SHIFT';
+      
+      const f1 = `"${cmd.substring(0,25).toUpperCase()}..." embeds into ${targetCoord}.`;
+      const f2 = isObs ? "Resistance crystallizes along the outer rim." : 
+                 isShift ? "The substrate radically alters its curvature." :
+                 "The topology yields, weaving new structural logic.";
+      const f3 = "Data ossifies into readable concentric shields.";
+      
+      resolve({
+        fragments:[f1, f2, f3],
+        therefore: `Therefore, consequence defines the shape of Node ${targetCoord}.`,
+        spawn_message: `<< PROPAGATING: ${cmd.substring(0, 15).toUpperCase()} >>`,
+        tag: mode
+      });
+    }, 800);
+  });
+}
+
+// ============================================================================
+// 3D SCENE & RENDERER
+// ============================================================================
+const container3 = document.getElementById('three-wrap');
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x010204, 0.012);
+
+const camera = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, 0.1, 1500);
+camera.position.set(0, 45, 75);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+// Enhances the glowing text against the dark backing
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.3;
+container3.appendChild(renderer.domElement);
+
+const orbitCtrl = new OrbitControls(camera, renderer.domElement);
+orbitCtrl.enableDamping = true; orbitCtrl.dampingFactor = 0.05;
+orbitCtrl.maxDistance = 160; orbitCtrl.maxPolarAngle = Math.PI / 1.7;
+orbitCtrl.addEventListener('start', () => { S.frustum.userOverrideUntil = performance.now() + 3000; });
+
+const colReg = [], meshEdges =[], activePackets =[], activeRipples=[], mmCells =[];
+const GRID_SIZE = 10, SPACE = 16, CONNECTION_DIST = 24;
+const mmEl = document.getElementById('minimap');
+
+// --- READABLE WORLDTEXT RING TEXTURE ---
+function createTextRingTexture(text, colorHexStr) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 2048; canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  
+  // Subtle dark backing for readability against the complex background
+  ctx.fillStyle = 'rgba(2, 6, 12, 0.85)';
+  ctx.fillRect(0, 10, canvas.width, 108);
+  
+  // Structural borders
+  ctx.strokeStyle = colorHexStr;
+  ctx.globalAlpha = 0.4;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, 10); ctx.lineTo(canvas.width, 10);
+  ctx.moveTo(0, 118); ctx.lineTo(canvas.width, 118);
+  ctx.stroke();
+
+  // Glow and Text
+  ctx.globalAlpha = 1.0;
+  ctx.shadowColor = colorHexStr; ctx.shadowBlur = 12;
+  ctx.font = 'bold 36px "Share Tech Mono", monospace';
+  ctx.fillStyle = colorHexStr;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  
+  const repeatedText = (text + "  //  ").repeat(12);
+  ctx.fillText(repeatedText, canvas.width/2, canvas.height/2);
+  
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 1);
+  return tex;
+}
+
+// --- FLOATING APEX SPRITE ---
+function createApexSprite(text, colorHexStr) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024; canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  
+  ctx.fillStyle = 'rgba(2,6,12,0.9)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  
+  ctx.strokeStyle = colorHexStr; ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, canvas.width-4, canvas.height-4);
+  
+  ctx.shadowColor = colorHexStr; ctx.shadowBlur = 10;
+  ctx.font = 'bold 32px "Share Tech Mono", monospace';
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text.toUpperCase(), canvas.width/2, canvas.height/2);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(12, 1.5, 1);
+  return sprite;
+}
+
+// --- PROPAGATION PACKET SPRITE ---
+function createPacketSprite(text, colorHexStr) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024; canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  
+  ctx.shadowColor = colorHexStr; ctx.shadowBlur = 15;
+  ctx.font = 'bold 48px "Share Tech Mono", monospace';
+  ctx.fillStyle = colorHexStr;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, canvas.width/2, canvas.height/2);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(14, 1.8, 1);
+  return sprite;
+}
+
+// Build Network Nodes
+for(let gy=0; gy<GRID_SIZE; gy++) {
+  for(let gx=0; gx<GRID_SIZE; gx++) {
+    const dx = gx - GRID_SIZE/2 + 0.5, dy = gy - GRID_SIZE/2 + 0.5;
+    if(Math.hypot(dx, dy) <= 4.5) {
+      const col = { 
+        id: colReg.length, coord: `[${gx},${gy}]`, 
+        cx: dx * SPACE, cz: dy * SPACE, 
+        layers: 0, msgs: [], rings:[], tag: 'DEFAULT', neighbors:[],
+        group: new THREE.Group() 
+      };
+      col.group.position.set(col.cx, 0, col.cz);
+      scene.add(col.group);
+
+      // Base footprint
+      const baseGeo = new THREE.RingGeometry(0.8, 1.2, 32);
+      const baseMat = new THREE.MeshBasicMaterial({ color: 0x445566, side: THREE.DoubleSide, transparent: true, opacity: 0.15 });
+      const base = new THREE.Mesh(baseGeo, baseMat);
+      base.rotation.x = -Math.PI/2;
+      col.group.add(base);
+      col.base = base;
+
+      // Hitbox for raycasting
+      const hitGeo = new THREE.CylinderGeometry(5, 5, 15, 16);
+      const hitMesh = new THREE.Mesh(hitGeo, new THREE.MeshBasicMaterial({visible: false}));
+      hitMesh.position.y = 7.5;
+      hitMesh.userData = { colId: col.id };
+      col.group.add(hitMesh);
+      col.hitbox = hitMesh;
+
+      // Apex Sprite (Starts hidden/empty)
+      col.apexSprite = createApexSprite('EMPTY', '#445566');
+      col.apexSprite.position.y = 1;
+      col.apexSprite.material.opacity = 0;
+      col.group.add(col.apexSprite);
+
+      colReg.push(col);
+      
+      const cell = document.createElement('div'); cell.className = 'mm-cell';
+      cell.onclick = () => { selectCol(col.id); };
+      mmEl.appendChild(cell); mmCells.push({ cell, colId: col.id });
+    } else { mmEl.appendChild(document.createElement('div')); }
+  }
+}
+
+// Build Mesh Edges
+colReg.forEach(c1 => {
+  colReg.forEach(c2 => {
+    if(c1.id >= c2.id) return;
+    if(Math.hypot(c1.cx - c2.cx, c1.cz - c2.cz) <= CONNECTION_DIST) {
+      c1.neighbors.push(c2); c2.neighbors.push(c1);
+      const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(c1.cx, 0, c1.cz), new THREE.Vector3(c2.cx, 0, c2.cz)]);
+      const mat = new THREE.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending });
+      const line = new THREE.Line(geo, mat); scene.add(line);
+      meshEdges.push({ c1, c2, line, mat });
+    }
+  });
+});
+
+let edgesVisible = true;
+document.getElementById('btn-mesh').addEventListener('click', function() {
+  edgesVisible = !edgesVisible; this.classList.toggle('active', edgesVisible);
+  meshEdges.forEach(e => e.mat.opacity = edgesVisible && !S.isMinimal ? 0.08 : 0);
+});
+
+// ============================================================================
+// ACHILLES DOME CONSTRUCTION
+// ============================================================================
+function addLayer(col, text, tagHexStr) {
+  col.msgs.push(text);
+  
+  const layerIdx = col.layers;
+  const maxLayers = 8;
+  const baseRadius = 5.0;
+  const layerHeight = 0.8;
+  
+  // Hemisphere Math
+  const progress = Math.min(layerIdx / maxLayers, 0.95);
+  const radius = baseRadius * Math.sqrt(1 - Math.pow(progress, 2));
+  const yPos = layerIdx * layerHeight + 0.5;
+
+  const geo = new THREE.CylinderGeometry(radius, radius, 0.7, 64, 1, true);
+  
+  // We use NormalBlending so the dark backing blocks the mesh behind it
+  const tex = createTextRingTexture(text, tagHexStr);
+  const mat = new THREE.MeshBasicMaterial({
+      map: tex, color: 0xffffff, transparent: true, opacity: 0.95,
+      side: THREE.DoubleSide, depthWrite: false
+  });
+  
+  const ring = new THREE.Mesh(geo, mat);
+  ring.position.y = yPos; 
+  
+  ring.scale.set(0.01, 0.01, 0.01); 
+  ring.userData = { 
+    targetScale: 1, 
+    baseRotSpeed: (layerIdx % 2 === 0 ? 1 : -1) * (0.003 + (layerIdx*0.0005)) 
+  };
+
+  col.group.add(ring);
+  col.rings.push(ring);
+  col.layers++;
+
+  col.base.material.color.setStyle(tagHexStr);
+  col.base.material.opacity = 0.6;
+  
+  // Update Apex Sprite
+  col.apexSprite.material.map.dispose();
+  col.apexSprite.material.map = createApexSprite(text.substring(0,40), tagHexStr).material.map;
+  col.apexSprite.material.opacity = 1;
+  col.apexSprite.position.y = yPos + 1.5;
+
+  updateMinimap();
+  armFrustumFocus(col);
+}
+
+function triggerRipple(cx, cz, colorHexStr) {
+  activeRipples.push({ x: cx, z: cz, time: 0 });
+  const geo = new THREE.RingGeometry(0.5, 1.5, 32);
+  const mat = new THREE.MeshBasicMaterial({ color: colorHexStr, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+  const mesh = new THREE.Mesh(geo, mat); mesh.rotation.x = -Math.PI/2; mesh.position.set(cx, 0.1, cz); scene.add(mesh);
+  
+  const t0 = performance.now();
+  (function grow() {
+    const p = (performance.now() - t0) / 2000;
+    if(p < 1) {
+      const s = 1 + (1 - Math.pow(1 - p, 3)) * 20; mesh.scale.set(s, s, s); mat.opacity = 0.8 * (1 - p); requestAnimationFrame(grow);
+    } else { scene.remove(mesh); geo.dispose(); mat.dispose(); }
+  })();
+}
+
+// ============================================================================
+// WORLDTEXT PROPAGATION
+// ============================================================================
+function spawnPropagationPacket(sourceCol, targetCol, textMsg, colorHexStr, onArrive) {
+  const sprite = createPacketSprite(textMsg, colorHexStr);
+  sprite.position.set(sourceCol.cx, 2, sourceCol.cz);
+  scene.add(sprite);
+  
+  const edge = meshEdges.find(e => (e.c1 === sourceCol && e.c2 === targetCol) || (e.c1 === targetCol && e.c2 === sourceCol));
+  if(edge && edgesVisible && !S.isMinimal) edge.mat.opacity = 0.6;
+
+  activePackets.push({
+    mesh: sprite, sourceCol, targetCol, edge, progress: 0,
+    onArrive: () => {
+      if(edge && edgesVisible && !S.isMinimal) edge.mat.opacity = 0.08;
+      triggerRipple(targetCol.cx, targetCol.cz, colorHexStr);
+      onArrive();
+    }
+  });
+}
+
+// ============================================================================
+// INTERACTION & RAYCASTING
+// ============================================================================
+const raycaster = new THREE.Raycaster(), mouseV = new THREE.Vector2();
+renderer.domElement.addEventListener('mousemove', (e) => {
+  if (S.isMinimal) return; 
+  mouseV.x = (e.clientX / innerWidth) * 2 - 1; mouseV.y = -(e.clientY / innerHeight) * 2 + 1;
+  raycaster.setFromCamera(mouseV, camera);
+  const hits = raycaster.intersectObjects(colReg.map(c => c.hitbox));
+  const rd = document.getElementById('hover-rd');
+  if(hits.length) {
+    const colId = hits[0].object.userData.colId; const col = colReg[colId];
+    rd.style.opacity = 1; rd.style.left = (e.clientX + 15) + 'px'; rd.style.top = (e.clientY + 15) + 'px';
+    rd.textContent = `NODE ${col.coord}\nTAG: ${col.tag}\nDOME RINGS: ${col.layers}\nSTATE: ${col.msgs[col.layers-1] || 'VOID SUBSTRATE'}`;
+  } else rd.style.opacity = 0;
+});
+renderer.domElement.addEventListener('pointerup', (e) => {
+  raycaster.setFromCamera(mouseV, camera);
+  const hits = raycaster.intersectObjects(colReg.map(c => c.hitbox));
+  if(hits.length) { selectCol(hits[0].object.userData.colId); } else selectCol(-1);
+});
+
+function selectCol(colId) {
+  S.selectedCol = colId; updateMinimap();
+  if(colId !== -1) {
+    const col = colReg[colId]; armFrustumFocus(col); 
+    triggerRipple(col.cx, col.cz, TAG_COLORS_STR[col.tag]);
+  }
+}
+
+// ============================================================================
+// CAMERA FRUSTUM
+// ============================================================================
+document.getElementById('btn-frustum').addEventListener('click', function() {
+  S.frustum.enabled = !S.frustum.enabled;
+  this.classList.toggle('active', S.frustum.enabled);
+  if(!S.frustum.enabled) { S.frustum.queue.length = 0; S.frustum.activeColId = -1; }
+  else if(S.selectedCol !== -1) armFrustumFocus(colReg[S.selectedCol]);
+});
+
+function armFrustumFocus(col) {
+  if(!col || !S.frustum.enabled) return;
+  const now = performance.now();
+  S.frustum.queue.push({ colId: col.id, until: now + 1800 });
+  if(now >= S.frustum.activeUntil || S.frustum.activeColId === -1) {
+    const item = S.frustum.queue.shift();
+    S.frustum.activeColId = item.colId; S.frustum.activeUntil = item.until;
+  }
+}
+
+function updateFrustumFocus(now) {
+  if(!S.frustum.enabled) return;
+  if(now >= S.frustum.activeUntil && S.frustum.queue.length) {
+    const item = S.frustum.queue.shift();
+    S.frustum.activeColId = item.colId; S.frustum.activeUntil = item.until;
+  }
+
+  let anchorPos = new THREE.Vector3(0,0,0);
+
+  if(S.frustum.activeColId !== -1 && now <= S.frustum.activeUntil) {
+    const col = colReg[S.frustum.activeColId];
+    anchorPos = col.group.position.clone();
+    anchorPos.y += (col.layers * 0.4); 
+  } else if (S.selectedCol !== -1) {
+    anchorPos = colReg[S.selectedCol].group.position.clone();
+  } else {
+    orbitCtrl.target.lerp(new THREE.Vector3(0,0,0), 0.01); return;
+  }
+
+  orbitCtrl.target.lerp(anchorPos, 0.06);
+
+  if(now < S.frustum.userOverrideUntil) return;
+
+  const curOff = camera.position.clone().sub(orbitCtrl.target);
+  if(curOff.lengthSq() < 0.0001) curOff.set(0, 45, 75);
+  const desiredOff = curOff.clone().setLength(50); 
+  if(desiredOff.y < 12) desiredOff.y = 12; 
+  camera.position.lerp(anchorPos.clone().add(desiredOff), 0.04);
+}
+
+// ============================================================================
+// UI & PIPELINE
+// ============================================================================
+const chatLog = document.getElementById('chat-log'), mmElRef = document.getElementById('minimap');
+const tlProg = document.getElementById('tl-progress'), tlHead = document.getElementById('tl-head');
+
+function chatMsg(text, type, coord = '') {
+  const div = document.createElement('div'); div.className = `msg t-${type}`;
+  if(coord) { const sp = document.createElement('span'); sp.className = 'coord'; sp.textContent = coord; div.appendChild(sp); }
+  div.appendChild(document.createTextNode(text));
+  chatLog.appendChild(div); chatLog.scrollTop = chatLog.scrollHeight;
+  return div;
+}
+
+function recordEvent() {
+  TIMELINE_EVENTS.push(1);
+  tlProg.style.width = '100%'; tlHead.style.left = '100%';
+}
+
+function updateMinimap() {
+  mmCells.forEach(mc => {
+    const col = colReg[mc.colId];
+    mc.cell.className = 'mm-cell';
+    if(col.layers > 0) mc.cell.classList.add('live');
+    if(S.selectedCol === col.id) mc.cell.classList.add('sel');
+  });
+}
+
+document.getElementById('mode-cycle').addEventListener('click', () => {
+  const i = MODES.indexOf(S.mode); S.mode = MODES[(i + 1) % MODES.length];
+  const mc = document.getElementById('mode-cycle');
+  mc.className = `mc-${S.mode.toLowerCase()}`;
+  mc.textContent = `${S.mode === 'DEFAULT' ? '■' : S.mode === 'OBSTACLE' ? '⨂' : S.mode === 'GOAL' ? '◎' : '↯'} ${S.mode}`;
+});
+
+async function processStone(cmd) {
+  if(!cmd.trim() || S.typing) return;
+  S.typing = true; document.getElementById('stone-input').value = "";
+  
+  let origin = colReg.find(c => c.layers === 0) || colReg[Math.floor(Math.random() * colReg.length)];
+  
+  selectCol(origin.id);
+  chatMsg(cmd, 'stone', origin.coord); recordEvent();
+  
+  const typInd = chatMsg("FORGING DOME TOPOLOGY...", 'sys'); typInd.classList.add('typing');
+  
+  const data = await generateRippleStory(cmd, origin.coord, S.mode);
+  typInd.remove();
+  
+  origin.tag = data.tag; const tagHexStr = TAG_COLORS_STR[data.tag] || TAG_COLORS_STR.DEFAULT;
+  triggerRipple(origin.cx, origin.cz, tagHexStr);
+  
+  // Build Dome Layers
+  for(let frag of data.fragments) {
+    addLayer(origin, frag, tagHexStr); 
+    chatMsg(frag, 'fragment', origin.coord); recordEvent();
+    await new Promise(r => setTimeout(r, 450));
+  }
+  
+  addLayer(origin, data.therefore, tagHexStr); 
+  chatMsg(data.therefore, 'therefore', origin.coord); recordEvent();
+  
+  // Route Textual Packet
+  const availableNeighbors = origin.neighbors.filter(n => n.layers === 0);
+  const targetNeighbor = availableNeighbors.length > 0 ? availableNeighbors[Math.floor(Math.random() * availableNeighbors.length)] : origin.neighbors[0];
+  
+  if (targetNeighbor && data.spawn_message) {
+    chatMsg(`[ROUTING] String dispatched to ${targetNeighbor.coord}`, 'sys');
+    
+    spawnPropagationPacket(origin, targetNeighbor, data.spawn_message, tagHexStr, () => {
+      selectCol(targetNeighbor.id);
+      addLayer(targetNeighbor, data.spawn_message, tagHexStr);
+      chatMsg(`[EMBEDDED] ${data.spawn_message}`, 'spawn', targetNeighbor.coord);
+      recordEvent();
+    });
+  }
+  
+  S.typing = false;
+}
+
+document.getElementById('stone-submit').addEventListener('click', () => processStone(document.getElementById('stone-input').value));
+document.getElementById('stone-input').addEventListener('keydown', (e) => { if(e.key === 'Enter') processStone(e.target.value); });
+
+// ============================================================================
+// ZEN / MINIMAL MODE
+// ============================================================================
+function toggleMinimalMode() {
+  S.isMinimal = !S.isMinimal;
+  document.body.classList.toggle('minimal-mode', S.isMinimal);
+  document.getElementById('btn-minimal').classList.toggle('active', S.isMinimal);
+  document.getElementById('hover-rd').style.opacity = 0;
+  
+  if(S.isMinimal) {
+    meshEdges.forEach(e => e.mat.opacity = 0);
+    colReg.forEach(col => col.apexSprite.visible = false); // Hide labels in zen mode
+  } else {
+    meshEdges.forEach(e => e.mat.opacity = edgesVisible ? 0.08 : 0);
+    colReg.forEach(col => col.apexSprite.visible = true);
+  }
+}
+
+document.getElementById('btn-minimal').addEventListener('click', toggleMinimalMode);
+window.addEventListener('keydown', (e) => { if(e.key === 'Tab') { e.preventDefault(); toggleMinimalMode(); } });
+
+// ============================================================================
+// RENDER & POST-PROCESSING
+// ============================================================================
+const renderScene = new RenderPass(scene, camera);
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 1.2, 0.4, 0.85);
+const composer = new EffectComposer(renderer);
+composer.addPass(renderScene); composer.addPass(bloomPass);
+
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  
+  colReg.forEach(col => {
+    // Gentle floating
+    const wave = Math.sin(col.cx*0.05 + col.cz*0.05 + t) * 0.4;
+    col.group.position.y = wave;
+
+    // Dome rings rotating and scaling in
+    col.rings.forEach(ring => {
+      if (ring.scale.x < ring.userData.targetScale) {
+        ring.scale.x += 0.05; ring.scale.y += 0.05; ring.scale.z += 0.05;
+      }
+      ring.rotation.y += ring.userData.baseRotSpeed;
+    });
+
+    // Apex label subtle bob
+    if(col.apexSprite.material.opacity > 0) {
+      col.apexSprite.position.y += Math.sin(t*2 + col.id)*0.01;
+    }
+  });
+  
+  // Worldtext Packets Arc
+  for(let i = activePackets.length - 1; i >= 0; i--) {
+    const p = activePackets[i]; p.progress += 0.015;
+    
+    const arcHeight = Math.sin(p.progress * Math.PI) * 12; 
+    p.mesh.position.x = THREE.MathUtils.lerp(p.sourceCol.cx, p.targetCol.cx, p.progress);
+    p.mesh.position.z = THREE.MathUtils.lerp(p.sourceCol.cz, p.targetCol.cz, p.progress);
+    p.mesh.position.y = arcHeight + 2; 
+    
+    p.mesh.material.opacity = Math.sin(p.progress * Math.PI);
+
+    if(p.progress >= 1) { scene.remove(p.mesh); p.onArrive(); activePackets.splice(i, 1); }
+  }
+
+  for(let i=activeRipples.length-1; i>=0; i--) { activeRipples[i].time += 0.016; if(activeRipples[i].time > 2) activeRipples.splice(i, 1); }
+
+  updateFrustumFocus(performance.now());
+  orbitCtrl.update(); 
+  composer.render();
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); 
+  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+});
+
+chatMsg('WORLDTEXT DOMES LOADED.', 'sys');
+chatMsg('Awaiting operative premise injection.', 'sys');
+animate();
+</script>
+</body>
+</html>

@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OUROBOROS HARNESS // Worldmodel Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #070710;
+  --panel: #0c0c1e;
+  --panel2: #10102a;
+  --border: #1e1e44;
+  --amber: #ffb300;
+  --cyan: #00d4ff;
+  --green: #00ff41;
+  --red: #ff3322;
+  --purple: #cc00ff;
+  --pink: #ff006a;
+  --text: #b8b8d8;
+  --dim: #3a3a5a;
+  --bright: #e0e0ff;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Share Tech Mono', 'Courier New', monospace;
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent 0px, transparent 3px, rgba(0,0,0,0.12) 3px, rgba(0,0,0,0.12) 4px);
+  pointer-events: none;
+  z-index: 9000;
+}
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,30,0.4) 100%);
+  pointer-events: none;
+  z-index: 9001;
+}
+
+/* ── HEADER ── */
+#header {
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+#title-block { flex-shrink: 0; }
+.title-main {
+  font-family: 'Orbitron', monospace;
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--amber);
+  text-shadow: 0 0 12px rgba(255,179,0,0.5), 0 0 24px rgba(255,179,0,0.2);
+  letter-spacing: 3px;
+}
+.title-sub { color: var(--dim); font-size: 10px; margin-left: 8px; }
+#genesis-bar { display: flex; gap: 6px; flex: 1; min-width: 0; }
+#genesis-input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--cyan);
+  padding: 4px 8px;
+  font-family: inherit;
+  font-size: 11px;
+  outline: none;
+  min-width: 0;
+}
+#genesis-input:focus { border-color: var(--cyan); box-shadow: 0 0 6px rgba(0,212,255,0.2); }
+#genesis-input::placeholder { color: var(--dim); }
+button {
+  background: transparent;
+  border: 1px solid var(--dim);
+  color: var(--text);
+  padding: 4px 10px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+button:hover { border-color: var(--amber); color: var(--amber); box-shadow: 0 0 8px rgba(255,179,0,0.2); }
+#btn-generate { border-color: var(--cyan); color: var(--cyan); }
+#btn-generate:hover { background: rgba(0,212,255,0.1); box-shadow: 0 0 8px rgba(0,212,255,0.3); }
+#btn-demo { border-color: var(--green); color: var(--green); }
+#btn-pause { border-color: var(--amber); color: var(--amber); }
+#btn-reset { border-color: var(--red); color: var(--red); }
+#status-strip {
+  display: flex;
+  gap: 12px;
+  font-size: 9px;
+  color: var(--dim);
+  align-items: center;
+  flex-shrink: 0;
+}
+.status-item { display: flex; gap: 4px; align-items: center; }
+.status-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--dim); }
+.status-dot.off { background: var(--dim); }
+.status-dot.ok { background: var(--green); box-shadow: 0 0 4px var(--green); }
+.status-dot.busy { background: var(--amber); box-shadow: 0 0 4px var(--amber); animation: pulse 0.6s infinite; }
+.status-dot.err { background: var(--red); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+#api-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+#api-key-input {
+  width: 160px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--cyan);
+  padding: 4px 6px;
+  font-family: inherit;
+  font-size: 10px;
+  outline: none;
+}
+#api-key-input:focus { border-color: var(--cyan); box-shadow: 0 0 6px rgba(0,212,255,0.2); }
+#api-key-input::placeholder { color: var(--dim); }
+.mini-btn {
+  padding: 3px 7px;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+/* ── MAIN AREA ── */
+#main {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* ── SIDEBARS ── */
+aside {
+  width: 240px;
+  flex-shrink: 0;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#right-sidebar { border-right: none; border-left: 1px solid var(--border); }
+.panel-title {
+  padding: 6px 8px;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--amber);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.panel-scroll { flex: 1; overflow-y: auto; padding: 6px; }
+.panel-scroll::-webkit-scrollbar { width: 4px; }
+.panel-scroll::-webkit-scrollbar-track { background: var(--bg); }
+.panel-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* ── INSPECTOR ── */
+.insp-empty { color: var(--dim); font-size: 10px; padding: 8px; }
+.insp-name { font-family: 'Orbitron', monospace; font-size: 12px; color: var(--bright); margin-bottom: 4px; }
+.insp-meta { color: var(--dim); font-size: 9px; margin-bottom: 8px; }
+.insp-section { margin-bottom: 8px; }
+.insp-label { font-size: 9px; color: var(--amber); letter-spacing: 1px; margin-bottom: 3px; }
+.bar-row { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; font-size: 9px; }
+.bar-name { width: 72px; color: var(--dim); flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; }
+.bar-track { flex: 1; height: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 2px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 2px; transition: width 0.2s; }
+.bar-val { width: 28px; text-align: right; color: var(--text); }
+.phase-badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 2px;
+  font-size: 9px;
+  letter-spacing: 1px;
+  border: 1px solid;
+  margin-bottom: 4px;
+}
+.lifecycle-badge {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-size: 8px;
+  letter-spacing: 1px;
+  border: 1px solid;
+  margin-left: 6px;
+}
+.stage-dir { color: var(--cyan); font-size: 10px; line-height: 1.4; font-style: italic; margin-bottom: 4px; border-left: 2px solid var(--cyan); padding-left: 6px; }
+.worldtext-insp { color: var(--text); font-size: 10px; line-height: 1.4; }
+.scalar-item { display: flex; justify-content: space-between; font-size: 9px; margin-bottom: 1px; }
+.scalar-key { color: var(--green); }
+.scalar-val { color: var(--bright); }
+.sediment-item { display: flex; justify-content: space-between; font-size: 9px; margin-bottom: 1px; }
+.sediment-key { color: var(--purple); }
+
+/* ── CANVAS AREA ── */
+#canvas-container {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg);
+}
+#world-canvas {
+  position: absolute;
+  top: 0; left: 0;
+  cursor: crosshair;
+}
+#hover-tooltip {
+  position: absolute;
+  background: rgba(7,7,16,0.95);
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+  font-size: 9px;
+  pointer-events: none;
+  z-index: 100;
+  min-width: 140px;
+  line-height: 1.6;
+  box-shadow: 0 0 12px rgba(0,0,0,0.5);
+}
+.tooltip-name { color: var(--bright); font-size: 11px; margin-bottom: 2px; }
+.tooltip-row { display: flex; justify-content: space-between; gap: 12px; }
+.tooltip-key { color: var(--dim); }
+.tooltip-val { color: var(--cyan); }
+
+/* ── LOG ── */
+#log-content { flex: 1; overflow-y: auto; padding: 6px; }
+#log-content::-webkit-scrollbar { width: 4px; }
+#log-content::-webkit-scrollbar-thumb { background: var(--border); }
+.log-entry { margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.log-header { display: flex; gap: 6px; align-items: center; margin-bottom: 2px; }
+.log-tick { color: var(--dim); font-size: 8px; }
+.log-coord { color: var(--amber); font-size: 8px; }
+.log-regime { font-size: 8px; padding: 0 4px; border-radius: 1px; }
+.log-text { color: var(--text); font-size: 10px; line-height: 1.4; }
+
+/* ── BOTTOM BAR ── */
+#bottom-bar {
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  padding: 5px 10px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.bar-label { font-size: 9px; color: var(--amber); letter-spacing: 1px; flex-shrink: 0; }
+#timeline-scrubber {
+  flex: 1;
+  min-width: 80px;
+  max-width: 280px;
+  accent-color: var(--amber);
+  height: 4px;
+  cursor: pointer;
+}
+#timeline-pos { font-size: 9px; color: var(--dim); flex-shrink: 0; }
+#stone-section { display: flex; gap: 6px; align-items: center; flex: 1; min-width: 0; }
+#stone-input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--green);
+  padding: 4px 8px;
+  font-family: inherit;
+  font-size: 11px;
+  outline: none;
+  min-width: 0;
+}
+#stone-input:focus { border-color: var(--green); }
+#stone-input::placeholder { color: var(--dim); }
+#btn-stone { border-color: var(--green); color: var(--green); }
+#btn-stone:hover { background: rgba(0,255,65,0.1); }
+#phase-readout { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+#phase-display { font-size: 10px; color: var(--cyan); letter-spacing: 1px; }
+#tick-counter { font-size: 9px; color: var(--dim); flex-shrink: 0; }
+
+/* ── LEGEND ── */
+#legend {
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+  background: rgba(12,12,30,0.85);
+  border: 1px solid var(--border);
+  padding: 5px 8px;
+  font-size: 8px;
+  z-index: 50;
+  pointer-events: none;
+}
+.legend-title { color: var(--amber); letter-spacing: 1px; margin-bottom: 3px; }
+.legend-row { display: flex; align-items: center; gap: 5px; margin-bottom: 1px; }
+.legend-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.legend-label { color: var(--dim); }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div id="title-block">
+    <span class="title-main">OUROBOROS</span>
+    <span class="title-sub">HARNESS // Worldmodel Engine v1.0</span>
+  </div>
+  <div id="genesis-bar">
+    <input id="genesis-input" type="text" placeholder="Enter world concept (e.g. abandoned orbital station, flooded delta town)…" />
+    <button id="btn-generate">⬡ GENERATE</button>
+    <button id="btn-demo">▣ DEMO</button>
+    <button id="btn-pause">⏸ PAUSE</button>
+    <button id="btn-reset">↺ RESET</button>
+  </div>
+  <div id="status-strip">
+    <div id="api-inline">
+      <input id="api-key-input" type="password" placeholder="OpenAI key…" autocomplete="off" />
+      <button class="mini-btn" id="btn-api-save">SAVE</button>
+      <button class="mini-btn" id="btn-api-clear">CLEAR</button>
+    </div>
+    <div class="status-item"><div class="status-dot off" id="dot-api"></div><span id="label-api">API OFF</span></div>
+    <div class="status-item"><div class="status-dot" id="dot-queue"></div><span id="label-queue">QUEUE:0</span></div>
+    <div class="status-item"><span id="tick-counter">TICK:0</span></div>
+  </div>
+</div>
+
+<div id="main">
+  <aside id="left-sidebar">
+    <div class="panel-title">// NODE INSPECTOR</div>
+    <div class="panel-scroll" id="inspector-panel">
+      <div class="insp-empty">Select a node to inspect</div>
+    </div>
+  </aside>
+
+  <div id="canvas-container">
+    <canvas id="world-canvas"></canvas>
+    <div id="hover-tooltip" style="display:none"></div>
+    <div id="legend">
+      <div class="legend-title">// REGIME MAP</div>
+    </div>
+  </div>
+
+  <aside id="right-sidebar">
+    <div class="panel-title">// WORLDTEXT LOG</div>
+    <div id="log-content" class="panel-scroll"></div>
+  </aside>
+</div>
+
+<div id="bottom-bar">
+  <span class="bar-label">TIMELINE</span>
+  <input type="range" id="timeline-scrubber" min="0" max="0" value="0">
+  <span id="timeline-pos">—</span>
+  <div id="stone-section">
+    <span class="bar-label">STONE</span>
+    <input id="stone-input" type="text" placeholder="Drop text onto selected node…" />
+    <button id="btn-stone">◈ DROP</button>
+  </div>
+  <span class="bar-label">PHASE</span>
+  <span id="phase-display">—</span>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════════════════════════════════
+const TICK_INTERVAL = 100;
+const RING_SIZE = 512;
+const DIFFUSION_RATE = 0.14;
+const DECAY_RATE = 0.05;
+const SEDIMENT_CAPTURE = 0.18;
+const GRID_W = 12;
+const GRID_H = 9;
+const CELL = 62;
+const OPENAI = {
+  baseUrl: 'https://api.openai.com/v1',
+  model: 'gpt-4o-mini',
+  keyStorage: 'ouroboros.openai.key',
+  key: ''
+};
+
+const REGIME_COLORS = {
+  contamination:'#00ff41', fracture:'#ff4422', arrival:'#00d4ff',
+  bloom:'#ffee00',         scarcity:'#ff8800', electrical:'#00cfff',
+  ritual:'#cc00ff',        panic:'#ff004c',    flood:'#0066ff',
+  outage:'#778899',        silence:'#334466',  recovery:'#44ffbb'
+};
+
+const SCALAR_REGIME = {
+  toxicity:'contamination', blight:'contamination', poison:'contamination', corruption:'contamination',
+  rust:'fracture',   break:'fracture',   collapse:'fracture',   stress:'fracture',   crack:'fracture',
+  heal:'recovery',   water:'flood',      mercy:'recovery',      flow:'flood',         rain:'flood',
+  ritual:'ritual',   phase:'ritual',     ghost:'ritual',        memory:'ritual',      echo:'ritual',
+  panic:'panic',     alarm:'panic',      fear:'panic',          urgency:'panic',      dread:'panic',
+  spark:'electrical',charge:'electrical',current:'electrical',  voltage:'electrical', surge:'electrical',
+  hunger:'scarcity', shortage:'scarcity',drain:'scarcity',      depletion:'scarcity', lack:'scarcity',
+  spawn:'bloom',     bloom:'bloom',      growth:'bloom',        mitosis:'bloom',      proliferate:'bloom',
+  arrival:'arrival', signal:'arrival',   beacon:'arrival',      emerge:'arrival',
+  silence:'silence', void:'silence',     null:'silence',
+  outage:'outage',   failure:'outage',   dark:'outage',         dead:'outage'
+};
+
+const PHASE_COLORS = {
+  LATENT:'#334466',       ENCODED:'#0088ff',   DIFFUSING:'#00ff88',
+  DIRECTING:'#ffaa00',    ACTING:'#ff6600',     WRITTEN:'#00ffcc',
+  PENDING_SPAWN:'#ffff00',PENDING_DEATH:'#ff2200',SEDIMENTED:'#6644aa',
+  COLLAPSED:'#220022'
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════════
+let world = { name:'', genre:'', description:'', nodes:[], edges:[], rules:[], hints:{} };
+let ringBuffer = [];
+let currentTick = 0;
+let paused = false;
+let selectedNodeId = null;
+let hoveredNodeId = null;
+let decodeQueue = [];
+let isDecoding = false;
+let worldtextLog = [];
+let nodeIdCounter = 0;
+let isScrubbingTimeline = false;
+let scrubSnapshot = null;
+let animFrameId = null;
+let lastTickTime = 0;
+let edgeFlowPhase = 0;
+let apiDegraded = false;
+let pendingSpawnMap = {};
+let lastApiError = '';
+
+// ═══════════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════════
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const randRange = (lo, hi) => lo + Math.random() * (hi - lo);
+const findNode = id => world.nodes.find(n => n.id === id);
+const findEdge = (from, to) => world.edges.find(e => e.from === from && e.to === to);
+
+function getDominantScalar(node) {
+  let best = null, bestVal = 0;
+  for (const [k,v] of Object.entries(node.dynamic_scalars)) {
+    if (v > bestVal) { bestVal = v; best = k; }
+  }
+  return best;
+}
+
+function getRegime(node) {
+  const dom = getDominantScalar(node);
+  if (!dom) return 'silence';
+  return SCALAR_REGIME[dom.toLowerCase()] || 'silence';
+}
+
+function getRegimeColor(regime) {
+  return REGIME_COLORS[regime] || '#334466';
+}
+
+function topScalars(node, n=3) {
+  return Object.entries(node.dynamic_scalars)
+    .sort((a,b)=>b[1]-a[1]).slice(0,n);
+}
+
+function topSediment(node, n=3) {
+  return Object.entries(node.sediment)
+    .sort((a,b)=>b[1]-a[1]).slice(0,n);
+}
+
+function parseJsonObject(text) {
+  if (!text) return null;
+  const clean = String(text)
+    .replace(/```json\s*/gi, '')
+    .replace(/```\s*/g, '')
+    .trim();
+  try { return JSON.parse(clean); } catch (_) {}
+  const start = clean.indexOf('{');
+  const end = clean.lastIndexOf('}');
+  if (start !== -1 && end !== -1 && end > start) {
+    try { return JSON.parse(clean.slice(start, end + 1)); } catch (_) {}
+  }
+  return null;
+}
+
+function findEmptyAdjacentSlot(coord) {
+  const occupied = new Set(world.nodes.map(n => n.coord.join(',')));
+  const offsets = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
+  for (const [dx,dy] of offsets) {
+    const nx = coord[0]+dx, ny = coord[1]+dy;
+    if (nx>=0 && nx<GRID_W && ny>=0 && ny<GRID_H && !occupied.has(`${nx},${ny}`)) {
+      return [nx, ny];
+    }
+  }
+  return null;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// NODE / EDGE FACTORY
+// ═══════════════════════════════════════════════════════════════════
+function createNode(id, name, type, coord, friction, bp) {
+  return {
+    id, name, type: type||'site',
+    coord: [...coord],
+    friction: clamp(friction||0.3, 0, 1),
+    lifecycle_state: 'ACTIVE',
+    phase: 'LATENT',
+    physics: {
+      entropy: bp?.entropy ?? 0.2,
+      kinetic_energy: bp?.kinetic_energy ?? 0.1,
+      structural_integrity: bp?.structural_integrity ?? 0.85,
+      coherence: bp?.coherence ?? 0.75
+    },
+    baseline_physics: {
+      entropy: bp?.entropy ?? 0.2,
+      kinetic_energy: bp?.kinetic_energy ?? 0.1,
+      structural_integrity: bp?.structural_integrity ?? 0.85,
+      coherence: bp?.coherence ?? 0.75
+    },
+    dynamic_scalars: {},
+    sediment: {},
+    last_decoded_state: null,
+    stage_direction: '',
+    last_worldtext: '',
+    grid_fragment: name.slice(0,20),
+    decode_cooldown_until_tick: 0,
+    phase_tick: 0,
+    history_refs: [],
+    pendingDecode: false,
+    dominant_regime: 'silence',
+    tag: 'DEFAULT',
+    pendingSpawn: false
+  };
+}
+
+function createEdge(from, to, weight, permeability) {
+  return { from, to, weight: weight??1.0, permeability: permeability??0.8, blocked: false };
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// OPENAI API
+// ═══════════════════════════════════════════════════════════════════
+async function callOpenAIJson(systemPrompt, userContent, maxTokens=900) {
+  if (!OPENAI.key) {
+    setApiStatus('off');
+    return null;
+  }
+  try {
+    setApiStatus('busy');
+    const resp = await fetch(`${OPENAI.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${OPENAI.key}`
+      },
+      body: JSON.stringify({
+        model: OPENAI.model,
+        temperature: 0.45,
+        max_tokens: maxTokens,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userContent }
+        ]
+      })
+    });
+    if (!resp.ok) {
+      const errTxt = await resp.text().catch(() => '');
+      throw new Error(`API ${resp.status} ${errTxt.slice(0, 180)}`);
+    }
+    const data = await resp.json();
+    const parsed = parseJsonObject(data?.choices?.[0]?.message?.content || '');
+    if (!parsed) throw new Error('Invalid JSON payload.');
+    lastApiError = '';
+    setApiStatus('ok');
+    return parsed;
+  } catch(e) {
+    console.warn('OpenAI API error:', e);
+    setApiStatus('err');
+    apiDegraded = true;
+    lastApiError = e.message || 'Unknown API error';
+    addWorldtextEntry('SYSTEM','[0,0]','outage', `OpenAI API error. Falling back locally. ${lastApiError.slice(0, 120)}`);
+    return null;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// GENESIS PIPELINE
+// ═══════════════════════════════════════════════════════════════════
+async function runGenesis(concept) {
+  addWorldtextEntry('GENESIS','[0,0]','arrival', `Generating world: "${concept}"…`);
+  const sys = `You are the Genesis Architect for a coupled Worldmodel/Worldtext engine. Return JSON ONLY, no markdown. Create a small rich graph world with 4-7 nodes, readable entity names, integer [x,y] coords (range 1-10), friction 0.0-1.0, baseline_physics (entropy 0.0-0.5, kinetic_energy 0.0-0.3, structural_integrity 0.6-1.0, coherence 0.5-1.0), and directed edges. Favor local causal legibility.`;
+  const usr = `World concept: ${concept}. Return this JSON schema exactly:
+{"world_name":"string","genre":"string","description":"string","nodes":[{"id":"n0","name":"string","type":"site","coord":[x,y],"friction":0.25,"baseline_physics":{"entropy":0.1,"kinetic_energy":0.05,"structural_integrity":0.9,"coherence":0.85}}],"edges":[{"from":"n0","to":"n1","weight":0.8,"permeability":0.7}],"render_hints":{},"initial_worldtext":["string"],"world_rules":["string"]}`;
+  
+  const result = await callOpenAIJson(sys, usr, 900);
+  if (result && result.nodes?.length) {
+    initWorld(result);
+  } else {
+    addWorldtextEntry('GENESIS','[0,0]','outage','API unavailable. Loading fallback world.');
+    initWorld(getFallbackWorld());
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// STONE ENCODER
+// ═══════════════════════════════════════════════════════════════════
+async function encodeStone(nodeId, rawText) {
+  const node = findNode(nodeId);
+  if (!node) return;
+
+  // Strip harness wrappers for semantic encoding
+  const semantic_text = rawText
+    .replace(/\b(Therefore:|Continue from:|Branch from:|SYSTEM:|NODE \[[\d,]+\] -> \[SHIFT\])/gi, '')
+    .trim();
+  
+  node.phase = 'ENCODED';
+  node.pendingDecode = true;
+
+  const sys = `You are a Semantic-to-Tensor Encoder. Convert cleaned user input into physics deltas and 1-3 invented dynamic scalars. Return JSON ONLY. No story. No orchestration wrappers.`;
+  const usr = `Node: ${node.name} | Type: ${node.type} | Current entropy: ${node.physics.entropy.toFixed(2)} | Current integrity: ${node.physics.structural_integrity.toFixed(2)}
+Input text (semantic payload): "${semantic_text}"
+Return: {"base_mechanics_deltas":{"entropy":float,"kinetic_energy":float,"structural_integrity":float,"coherence":float},"dynamic_scalars":{"invented_name":float},"tag":"DEFAULT|OBSTACLE|GOAL|SHIFT","propagation_bias":"token"}`;
+
+  const result = await callOpenAIJson(sys, usr, 400);
+
+  if (result) {
+    // Apply base mechanic deltas
+    const d = result.base_mechanics_deltas || {};
+    node.physics.entropy = clamp((node.physics.entropy || 0) + (d.entropy||0), 0, 1);
+    node.physics.kinetic_energy = clamp((node.physics.kinetic_energy||0) + (d.kinetic_energy||0), 0, 1);
+    node.physics.structural_integrity = clamp((node.physics.structural_integrity||0) + (d.structural_integrity||0), 0, 1);
+    node.physics.coherence = clamp((node.physics.coherence||0) + (d.coherence||0), 0, 1);
+    // Apply dynamic scalars
+    if (result.dynamic_scalars) {
+      for (const [k,v] of Object.entries(result.dynamic_scalars)) {
+        node.dynamic_scalars[k.toLowerCase()] = clamp(v, 0, 1);
+      }
+    }
+    if (result.tag) node.tag = result.tag;
+    enqueueDecode(nodeId, 'STONE');
+  } else {
+    // Fallback: deterministic heuristic
+    applyFallbackStone(node, semantic_text);
+    enqueueDecode(nodeId, 'STONE');
+  }
+  node.pendingDecode = false;
+}
+
+function applyFallbackStone(node, text) {
+  const lower = text.toLowerCase();
+  const mapping = [
+    [['fire','burn','heat','flame'],'spark',0.6],
+    [['water','flood','rain','river'],'flow',0.55],
+    [['rust','break','crack','collapse'],'rust',0.6],
+    [['poison','tox','blight','corrupt'],'toxicity',0.65],
+    [['ritual','ghost','echo','memory'],'ritual',0.5],
+    [['fear','panic','alarm','dread'],'panic',0.55],
+    [['hunger','starve','lack','empty'],'hunger',0.5],
+    [['grow','spawn','bloom','birth'],'bloom',0.55],
+    [['signal','arrive','beacon','enter'],'arrival',0.5],
+    [['silence','void','null','dead'],'silence',0.4],
+  ];
+  let matched = false;
+  for (const [words, scalar, val] of mapping) {
+    if (words.some(w => lower.includes(w))) {
+      node.dynamic_scalars[scalar] = clamp((node.dynamic_scalars[scalar]||0) + val, 0, 1);
+      node.physics.entropy = clamp(node.physics.entropy + 0.15, 0, 1);
+      node.physics.kinetic_energy = clamp(node.physics.kinetic_energy + 0.2, 0, 1);
+      matched = true; break;
+    }
+  }
+  if (!matched) {
+    node.dynamic_scalars['signal'] = clamp((node.dynamic_scalars['signal']||0) + 0.3, 0, 1);
+    node.physics.entropy = clamp(node.physics.entropy + 0.1, 0, 1);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// DECODE QUEUE
+// ═══════════════════════════════════════════════════════════════════
+function enqueueDecode(nodeId, reason, spawnChildId=null) {
+  const node = findNode(nodeId);
+  if (!node) return;
+  if (currentTick < node.decode_cooldown_until_tick) return;
+  if (decodeQueue.some(j => j.nodeId === nodeId && j.reason === reason)) return;
+  decodeQueue.push({ nodeId, reason, spawnChildId, queuedAt: currentTick });
+  updateStatusBar();
+}
+
+async function processDecodeQueue() {
+  if (isDecoding || decodeQueue.length === 0) return;
+  isDecoding = true;
+  const job = decodeQueue.shift();
+  updateStatusBar();
+  const node = findNode(job.nodeId);
+  if (!node || node.lifecycle_state === 'CULLED') { isDecoding = false; return; }
+
+  node.phase = 'DIRECTING';
+  await runDirector(node, job);
+  node.phase = 'ACTING';
+  await runActor(node, job);
+  node.decode_cooldown_until_tick = currentTick + 30;
+  isDecoding = false;
+  updateStatusBar();
+  if (decodeQueue.length > 0) setTimeout(processDecodeQueue, 50);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// HIDDEN DIRECTOR
+// ═══════════════════════════════════════════════════════════════════
+async function runDirector(node, job) {
+  const regime = getRegime(node);
+  const ctx = buildContextWindow(node);
+  const sys = `You are the hidden director of a diegetic world. Translate local physics and sediment into a short stage direction. Do NOT mention nodes, tensors, prompts, engines, or math. Return JSON ONLY.`;
+  const usr = `TARGET: ${node.name} [${node.coord}]
+lifecycle_state: ${node.lifecycle_state} | phase: ${node.phase}
+entropy: ${node.physics.entropy.toFixed(2)} | kinetic: ${node.physics.kinetic_energy.toFixed(2)} | integrity: ${node.physics.structural_integrity.toFixed(2)} | coherence: ${node.physics.coherence.toFixed(2)}
+dominant_scalars: ${JSON.stringify(topScalars(node,3))}
+sediment: ${JSON.stringify(topSediment(node,3))}
+neighbors: ${ctx.neighbors.map(n=>n.name).join(', ')||'none'}
+reason: ${job.reason}
+Return: {"stage_direction":"one sentence <=18 words","regime":"${Object.keys(REGIME_COLORS).join('|')}","focus":"local|edge|neighbor|death|spawn","execute_lifecycle_action":"NONE|GARBAGE_COLLECT|ACTIVATE_SPAWN","new_entity_name":"optional","dwell_ms":120}`;
+
+  const result = await callOpenAIJson(sys, usr, 300);
+  if (result) {
+    node.stage_direction = result.stage_direction || '';
+    node.dominant_regime = result.regime || regime;
+    if (result.execute_lifecycle_action === 'GARBAGE_COLLECT' && node.lifecycle_state === 'PENDING_DEATH') {
+      node._directorSaysCollect = true;
+    }
+    if (result.execute_lifecycle_action === 'ACTIVATE_SPAWN' && job.spawnChildId) {
+      node._directorSaysSpawn = true;
+      node._spawnName = result.new_entity_name;
+    }
+  } else {
+    node.stage_direction = fallbackStageDirection(node, regime);
+  }
+}
+
+function fallbackStageDirection(node, regime) {
+  const phrases = {
+    contamination: `${node.name} seeps a slow green rot.`,
+    fracture:       `${node.name} splinters under unseen pressure.`,
+    arrival:        `Something signals from within ${node.name}.`,
+    bloom:          `${node.name} pushes outward like a cracked seed.`,
+    scarcity:       `${node.name} grows hollow, stripped of substance.`,
+    electrical:     `A static charge walks the walls of ${node.name}.`,
+    ritual:         `${node.name} holds the shape of a repeated motion.`,
+    panic:          `${node.name} vibrates with contained alarm.`,
+    flood:          `${node.name} is filling from somewhere below.`,
+    outage:         `${node.name} goes quiet. The light fails.`,
+    silence:        `${node.name} waits.`,
+    recovery:       `${node.name} begins a slow return to form.`,
+  };
+  if (node.lifecycle_state === 'PENDING_DEATH') return `${node.name} is failing. Its structure gives way.`;
+  if (node.lifecycle_state === 'PENDING_SPAWN') return `Something new stirs near ${node.name}.`;
+  return phrases[regime] || `${node.name} holds its state.`;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ACTOR DECODER
+// ═══════════════════════════════════════════════════════════════════
+async function runActor(node, job) {
+  const regime = node.dominant_regime || getRegime(node);
+  const ctx = buildContextWindow(node);
+  const sys = `You are the diegetic actor of a worldmodel. Write one short board fragment and one compact worldtext entry. Stay strictly local. Never mention tensors, prompts, nodes, graphs, engines, or math. Return JSON ONLY.`;
+  const usr = `SITE: ${node.name} [${node.coord}]
+Stage direction: ${node.stage_direction}
+Regime: ${regime} | lifecycle: ${node.lifecycle_state}
+entropy:${node.physics.entropy.toFixed(2)} integrity:${node.physics.structural_integrity.toFixed(2)} kinetic:${node.physics.kinetic_energy.toFixed(2)}
+sediment depth: ${Object.values(node.sediment).reduce((a,b)=>a+b,0).toFixed(2)}
+nearest neighbor: ${ctx.neighbors[0]?.name||'none'}
+Return: {"fragment":"<=48 chars","worldtext":"1-2 short sentences <=180 chars","execute_lifecycle_action":"NONE|GARBAGE_COLLECT|ACTIVATE_SPAWN","new_entity_name":"optional"}`;
+
+  const result = await callOpenAIJson(sys, usr, 300);
+  if (result) {
+    node.grid_fragment = (result.fragment||node.name).slice(0,48);
+    node.last_worldtext = result.worldtext || '';
+    node.phase = 'WRITTEN';
+    node.phase_tick = currentTick;
+    addWorldtextEntry(node.name, node.coord, regime, node.last_worldtext);
+    resolveLifecycle(node, result, job);
+  } else {
+    node.grid_fragment = fallbackFragment(node, regime);
+    node.last_worldtext = fallbackWorldtext(node, regime);
+    node.phase = 'WRITTEN';
+    node.phase_tick = currentTick;
+    addWorldtextEntry(node.name, node.coord, regime, node.last_worldtext);
+    // Fallback lifecycle
+    if (node._directorSaysCollect) resolveLifecycle(node, {execute_lifecycle_action:'GARBAGE_COLLECT'}, job);
+    else if (node._directorSaysSpawn) resolveLifecycle(node, {execute_lifecycle_action:'ACTIVATE_SPAWN', new_entity_name:node._spawnName}, job);
+    else resolveLifecycle(node, {execute_lifecycle_action:'NONE'}, job);
+  }
+}
+
+function fallbackFragment(node, regime) {
+  const frags = {
+    contamination:`[seeping]`, fracture:`[cracking]`, arrival:`[incoming]`,
+    bloom:`[blooming]`, scarcity:`[emptying]`, electrical:`[charged]`,
+    ritual:`[cycling]`, panic:`[alarmed]`, flood:`[flooding]`,
+    outage:`[dark]`, silence:`[still]`, recovery:`[mending]`,
+  };
+  return `${node.name.slice(0,30)} ${frags[regime]||''}`;
+}
+
+function fallbackWorldtext(node, regime) {
+  if (node.lifecycle_state==='PENDING_DEATH') return `${node.name} collapses under accumulated strain. Its structure dissolves into sediment.`;
+  if (node.lifecycle_state==='PENDING_SPAWN') return `A fragment splits from ${node.name}. Something new takes shape nearby.`;
+  const lines = {
+    contamination:`The ${node.name} weeps a slow taint. Nearby surfaces absorb the residue.`,
+    fracture:`Cracks propagate through ${node.name}. The load-bearing edges give.`,
+    arrival:`A pattern resolves at ${node.name}. Something has finally arrived.`,
+    bloom:`${node.name} pushes outward. New structure budding at the margins.`,
+    scarcity:`${node.name} is running dry. The reserves thin further.`,
+    electrical:`Charge walks the surface of ${node.name}. The air hums.`,
+    ritual:`${node.name} repeats the gesture. The sequence locks in.`,
+    panic:`${node.name} surges erratically. The pressure has nowhere to go.`,
+    flood:`${node.name} is submerged in slow accumulation. The level rises.`,
+    outage:`${node.name} goes dark. The signal is gone.`,
+    silence:`${node.name} holds still. Nothing stirs.`,
+    recovery:`${node.name} begins to knit itself back together.`,
+  };
+  return lines[regime] || `${node.name} maintains its current state. Sediment accumulates in the margins.`;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// LIFECYCLE RESOLUTION
+// ═══════════════════════════════════════════════════════════════════
+function resolveLifecycle(node, actorResult, job) {
+  const action = actorResult.execute_lifecycle_action || 'NONE';
+  if (action === 'GARBAGE_COLLECT' || (node.lifecycle_state === 'PENDING_DEATH' && node._directorSaysCollect)) {
+    garbageCollect(node);
+  } else if (action === 'ACTIVATE_SPAWN' || (node.lifecycle_state === 'PENDING_SPAWN' && node._directorSaysSpawn)) {
+    if (job.spawnChildId) activateSpawn(node, job.spawnChildId, actorResult.new_entity_name);
+    node.pendingSpawn = false;
+    node._directorSaysSpawn = false;
+  } else if (node.lifecycle_state === 'PENDING_DEATH') {
+    // Director didn't confirm death — reprieve
+    node.lifecycle_state = 'ACTIVE';
+    node.phase = 'SEDIMENTED';
+    node.physics.structural_integrity = 0.15;
+  } else if (node.lifecycle_state === 'PENDING_SPAWN' && job.spawnChildId) {
+    activateSpawn(node, job.spawnChildId, actorResult.new_entity_name);
+    node.pendingSpawn = false;
+  }
+  node._directorSaysCollect = false;
+  node._directorSaysSpawn = false;
+}
+
+function garbageCollect(node) {
+  node.lifecycle_state = 'CULLED';
+  node.phase = 'COLLAPSED';
+  // Remove edges
+  world.edges = world.edges.filter(e => e.from !== node.id && e.to !== node.id);
+  addWorldtextEntry(node.name, node.coord, 'fracture', `${node.name} is gone. The edges dissolve.`);
+  if (selectedNodeId === node.id) { selectedNodeId = null; updateInspector(); }
+}
+
+function activateSpawn(parentNode, childId, newName) {
+  const child = findNode(childId);
+  if (!child) return;
+  child.lifecycle_state = 'ACTIVE';
+  child.phase = 'LATENT';
+  if (newName) child.name = newName;
+  child.grid_fragment = child.name.slice(0,20);
+  // Add edges back to parent
+  world.edges.push(createEdge(parentNode.id, childId, 0.6, 0.5));
+  world.edges.push(createEdge(childId, parentNode.id, 0.5, 0.4));
+  addWorldtextEntry(child.name, child.coord, 'bloom', `${child.name} emerges near ${parentNode.name}. A new presence takes hold.`);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// CONTEXT WINDOW
+// ═══════════════════════════════════════════════════════════════════
+function buildContextWindow(node) {
+  const neighborIds = new Set();
+  for (const e of world.edges) {
+    if (e.from === node.id && !e.blocked) neighborIds.add(e.to);
+    if (e.to === node.id && !e.blocked) neighborIds.add(e.from);
+  }
+  const neighbors = [...neighborIds].map(findNode).filter(Boolean).filter(n=>n.lifecycle_state==='ACTIVE');
+  const ringSample = ringBuffer.length > 0 ? ringBuffer[Math.max(0,ringBuffer.length-5)] : null;
+  return { node, neighbors, ringSample };
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// PHYSICS ENGINE
+// ═══════════════════════════════════════════════════════════════════
+function tickPhysics() {
+  if (paused || isScrubbingTimeline || world.nodes.length === 0) return;
+  currentTick++;
+
+  const active = world.nodes.filter(n => n.lifecycle_state === 'ACTIVE');
+
+  // 1. DIFFUSION
+  const diffDeltas = {};
+  for (const edge of world.edges) {
+    if (edge.blocked) continue;
+    const src = findNode(edge.from);
+    const tgt = findNode(edge.to);
+    if (!src || !tgt || src.lifecycle_state !== 'ACTIVE' || tgt.lifecycle_state !== 'ACTIVE') continue;
+    for (const [k,v] of Object.entries(src.dynamic_scalars)) {
+      const transfer = v * DIFFUSION_RATE * edge.weight * edge.permeability * (1 - tgt.friction);
+      if (!diffDeltas[tgt.id]) diffDeltas[tgt.id] = {};
+      diffDeltas[tgt.id][k] = (diffDeltas[tgt.id][k]||0) + transfer;
+    }
+  }
+  for (const node of active) {
+    if (diffDeltas[node.id]) {
+      for (const [k,v] of Object.entries(diffDeltas[node.id])) {
+        node.dynamic_scalars[k] = clamp((node.dynamic_scalars[k]||0) + v, 0, 1);
+        if (node.dynamic_scalars[k] > 0.04) node.phase = 'DIFFUSING';
+      }
+    }
+  }
+
+  // 2. DECAY + SEDIMENTATION
+  for (const node of world.nodes) {
+    if (node.lifecycle_state === 'CULLED') continue;
+    for (const [k,v] of Object.entries({...node.dynamic_scalars})) {
+      const decayed = v * DECAY_RATE;
+      const newVal = Math.max(0, v - decayed);
+      node.dynamic_scalars[k] = newVal;
+      node.sediment[k] = clamp((node.sediment[k]||0) + decayed * SEDIMENT_CAPTURE, 0, 1);
+      if (newVal < 0.002) delete node.dynamic_scalars[k];
+    }
+  }
+
+  // 3. BASE MECHANICS UPDATE
+  for (const node of world.nodes) {
+    if (node.lifecycle_state === 'CULLED') continue;
+    const scalarSum = Object.values(node.dynamic_scalars).reduce((a,b)=>a+b,0);
+    const sedimentSum = Object.values(node.sediment).reduce((a,b)=>a+b,0);
+    const noise = (Math.random()-0.5)*0.015;
+    node.physics.entropy = clamp(node.baseline_physics.entropy + scalarSum*0.28 + sedimentSum*0.08 + noise, 0, 1);
+    node.physics.kinetic_energy = clamp(scalarSum*0.38 + node.baseline_physics.kinetic_energy*0.25, 0, 1);
+    node.physics.structural_integrity = clamp(node.baseline_physics.structural_integrity - scalarSum*0.14 - sedimentSum*0.06, 0, 1);
+    node.physics.coherence = clamp(node.baseline_physics.coherence - node.physics.entropy*0.28 + (1-scalarSum)*0.08, 0, 1);
+    node.dominant_regime = getRegime(node);
+    if (node.lifecycle_state === 'ACTIVE' && node.phase === 'WRITTEN' && currentTick - node.phase_tick > 60) {
+      node.phase = 'SEDIMENTED';
+    }
+  }
+
+  // 4. TOPOLOGY EVALUATION
+  for (const node of world.nodes) {
+    if (node.lifecycle_state !== 'ACTIVE') continue;
+    if (node.physics.structural_integrity <= 0.05 && !node.pendingDecode) {
+      node.lifecycle_state = 'PENDING_DEATH';
+      node.phase = 'PENDING_DEATH';
+      enqueueDecode(node.id, 'LIFECYCLE');
+    }
+    if (node.physics.kinetic_energy > 0.86 && node.physics.entropy > 0.74 && !node.pendingSpawn) {
+      const slot = findEmptyAdjacentSlot(node.coord);
+      if (slot) {
+        node.pendingSpawn = true;
+        const cId = 'n' + (++nodeIdCounter);
+        const child = createNode(cId, '???', 'site', slot, 0.3, {
+          entropy: node.physics.entropy*0.5, kinetic_energy: node.physics.kinetic_energy*0.45,
+          structural_integrity: 0.7, coherence: 0.65
+        });
+        child.lifecycle_state = 'PENDING_SPAWN';
+        child.phase = 'PENDING_SPAWN';
+        for (const [k,v] of Object.entries(node.dynamic_scalars)) child.dynamic_scalars[k] = v*0.35;
+        for (const [k,v] of Object.entries(node.sediment)) child.sediment[k] = v*0.15;
+        world.nodes.push(child);
+        enqueueDecode(node.id, 'SPAWN', cId);
+      }
+    }
+  }
+
+  // 5. SNAPSHOT
+  snapshotState();
+
+  // 6. THRESHOLD CHECK
+  checkThresholds();
+
+  updateStatusBar();
+  if (selectedNodeId) updateInspector();
+  if (!isDecoding && decodeQueue.length > 0) processDecodeQueue();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// THRESHOLD CHECK
+// ═══════════════════════════════════════════════════════════════════
+const prevScalars = new Map();
+const prevRegimes = new Map();
+
+function checkThresholds() {
+  for (const node of world.nodes) {
+    if (node.lifecycle_state !== 'ACTIVE') continue;
+    if (node.decode_cooldown_until_tick > currentTick) continue;
+    if (decodeQueue.some(j=>j.nodeId===node.id)) continue;
+
+    const scalarSum = Object.values(node.dynamic_scalars).reduce((a,b)=>a+b,0);
+    const prev = prevScalars.get(node.id) || 0;
+    const delta = Math.abs(scalarSum - prev);
+    const regime = node.dominant_regime;
+    const prevRegime = prevRegimes.get(node.id);
+
+    if (delta > 0.38 || regime !== prevRegime) {
+      enqueueDecode(node.id, 'THRESHOLD');
+    }
+    prevScalars.set(node.id, scalarSum);
+    prevRegimes.set(node.id, regime);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// RING BUFFER
+// ═══════════════════════════════════════════════════════════════════
+function snapshotState() {
+  const snap = {
+    tick: currentTick,
+    time: Date.now(),
+    nodes: world.nodes.map(n => ({
+      id: n.id, name: n.name, coord: [...n.coord],
+      lifecycle_state: n.lifecycle_state, phase: n.phase,
+      physics: {...n.physics},
+      dynamic_scalars: {...n.dynamic_scalars},
+      sediment: {...n.sediment},
+      stage_direction: n.stage_direction,
+      last_worldtext: n.last_worldtext,
+      grid_fragment: n.grid_fragment,
+      dominant_regime: n.dominant_regime,
+      tag: n.tag
+    })),
+    edges: world.edges.map(e => ({...e}))
+  };
+  if (ringBuffer.length >= RING_SIZE) ringBuffer.shift();
+  ringBuffer.push(snap);
+  const scrubber = document.getElementById('timeline-scrubber');
+  scrubber.max = ringBuffer.length - 1;
+  scrubber.value = isScrubbingTimeline ? scrubber.value : ringBuffer.length - 1;
+  document.getElementById('timeline-pos').textContent = `${currentTick}`;
+}
+
+function rollbackToTick(idx) {
+  const snap = ringBuffer[idx];
+  if (!snap) return;
+  scrubSnapshot = snap;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// CANVAS RENDERING
+// ═══════════════════════════════════════════════════════════════════
+const canvas = document.getElementById('world-canvas');
+const ctx2d = canvas.getContext('2d');
+let canvasW = 0, canvasH = 0;
+
+function resizeCanvas() {
+  const container = document.getElementById('canvas-container');
+  canvasW = container.clientWidth;
+  canvasH = container.clientHeight;
+  canvas.width = canvasW;
+  canvas.height = canvasH;
+}
+
+function worldToCanvas(coord) {
+  const offsetX = (canvasW - GRID_W * CELL) / 2;
+  const offsetY = (canvasH - GRID_H * CELL) / 2;
+  return [offsetX + coord[0] * CELL + CELL/2, offsetY + coord[1] * CELL + CELL/2];
+}
+
+function canvasToGrid(cx, cy) {
+  const offsetX = (canvasW - GRID_W * CELL) / 2;
+  const offsetY = (canvasH - GRID_H * CELL) / 2;
+  return [(cx - offsetX - CELL/2) / CELL, (cy - offsetY - CELL/2) / CELL];
+}
+
+function nodeAtCanvas(cx, cy) {
+  const nodes = (scrubSnapshot && isScrubbingTimeline) ? scrubSnapshot.nodes : world.nodes;
+  let best = null, bestDist = 28;
+  for (const n of nodes) {
+    if (n.lifecycle_state === 'CULLED') continue;
+    const [nx, ny] = worldToCanvas(n.coord);
+    const dist = Math.hypot(cx-nx, cy-ny);
+    if (dist < bestDist) { bestDist = dist; best = n; }
+  }
+  return best;
+}
+
+function renderCanvas() {
+  ctx2d.clearRect(0, 0, canvasW, canvasH);
+
+  // Grid dots
+  const offsetX = (canvasW - GRID_W*CELL)/2;
+  const offsetY = (canvasH - GRID_H*CELL)/2;
+  ctx2d.fillStyle = 'rgba(30,30,68,0.4)';
+  for (let x=0; x<=GRID_W; x++) for (let y=0; y<=GRID_H; y++) {
+    ctx2d.beginPath();
+    ctx2d.arc(offsetX+x*CELL, offsetY+y*CELL, 1.5, 0, Math.PI*2);
+    ctx2d.fill();
+  }
+
+  const renderNodes = (scrubSnapshot && isScrubbingTimeline) ? scrubSnapshot.nodes : world.nodes;
+  const renderEdges = (scrubSnapshot && isScrubbingTimeline) ? scrubSnapshot.edges : world.edges;
+
+  edgeFlowPhase = (edgeFlowPhase + 0.6) % 30;
+
+  // Edges
+  for (const edge of renderEdges) {
+    if (edge.blocked) continue;
+    const src = renderNodes.find(n=>n.id===edge.from);
+    const tgt = renderNodes.find(n=>n.id===edge.to);
+    if (!src || !tgt || src.lifecycle_state==='CULLED' || tgt.lifecycle_state==='CULLED') continue;
+    const [sx,sy] = worldToCanvas(src.coord);
+    const [tx,ty] = worldToCanvas(tgt.coord);
+    const regime = src.dominant_regime || 'silence';
+    const col = getRegimeColor(regime);
+    ctx2d.save();
+    ctx2d.strokeStyle = col.replace('#','rgba(').replace(/^rgba\((..)(..)(..)/, (_,r,g,b)=>`rgba(${parseInt(r,16)},${parseInt(g,16)},${parseInt(b,16)}`) + ',0.35)';
+    // Actually use simpler approach
+    ctx2d.globalAlpha = 0.3 + edge.permeability * 0.2;
+    ctx2d.strokeStyle = col;
+    ctx2d.lineWidth = 1;
+    ctx2d.setLineDash([4, 6]);
+    ctx2d.lineDashOffset = -edgeFlowPhase;
+    ctx2d.beginPath();
+    ctx2d.moveTo(sx, sy);
+    ctx2d.lineTo(tx, ty);
+    ctx2d.stroke();
+    ctx2d.setLineDash([]);
+    ctx2d.globalAlpha = 1;
+    ctx2d.restore();
+    // Arrow head
+    const angle = Math.atan2(ty-sy, tx-sx);
+    const arrowLen = 7;
+    const midX = (sx+tx)/2, midY = (sy+ty)/2;
+    ctx2d.save();
+    ctx2d.globalAlpha = 0.5;
+    ctx2d.fillStyle = col;
+    ctx2d.beginPath();
+    ctx2d.moveTo(midX + Math.cos(angle)*arrowLen, midY + Math.sin(angle)*arrowLen);
+    ctx2d.lineTo(midX + Math.cos(angle-2.4)*4, midY + Math.sin(angle-2.4)*4);
+    ctx2d.lineTo(midX + Math.cos(angle+2.4)*4, midY + Math.sin(angle+2.4)*4);
+    ctx2d.closePath();
+    ctx2d.fill();
+    ctx2d.globalAlpha = 1;
+    ctx2d.restore();
+  }
+
+  // Nodes
+  for (const node of renderNodes) {
+    if (node.lifecycle_state === 'CULLED') continue;
+    const [cx, cy] = worldToCanvas(node.coord);
+    const regime = node.dominant_regime || 'silence';
+    const col = getRegimeColor(regime);
+    const isSelected = node.id === selectedNodeId;
+    const isHovered = node.id === hoveredNodeId;
+    const ke = node.physics.kinetic_energy || 0;
+    const baseR = 18;
+    const r = baseR + ke * 7;
+    const sedimentLoad = Object.values(node.sediment||{}).reduce((a,b)=>a+b,0);
+
+    // Death ring
+    if (node.lifecycle_state === 'PENDING_DEATH') {
+      ctx2d.save();
+      ctx2d.strokeStyle = '#ff2200';
+      ctx2d.lineWidth = 2;
+      ctx2d.globalAlpha = 0.5 + 0.5*Math.sin(Date.now()/150);
+      ctx2d.setLineDash([4,4]);
+      ctx2d.beginPath();
+      ctx2d.arc(cx, cy, r+8, 0, Math.PI*2);
+      ctx2d.stroke();
+      ctx2d.setLineDash([]);
+      ctx2d.globalAlpha = 1;
+      ctx2d.restore();
+    }
+
+    // Spawn ring
+    if (node.lifecycle_state === 'PENDING_SPAWN') {
+      ctx2d.save();
+      ctx2d.strokeStyle = '#ffff00';
+      ctx2d.lineWidth = 2;
+      ctx2d.globalAlpha = 0.4 + 0.4*Math.sin(Date.now()/200);
+      ctx2d.setLineDash([6,4]);
+      ctx2d.beginPath();
+      ctx2d.arc(cx, cy, r+10, 0, Math.PI*2);
+      ctx2d.stroke();
+      ctx2d.setLineDash([]);
+      ctx2d.globalAlpha = 1;
+      ctx2d.restore();
+    }
+
+    // Sediment halo
+    if (sedimentLoad > 0.1) {
+      const alpha = clamp(sedimentLoad * 0.15, 0, 0.35);
+      ctx2d.save();
+      ctx2d.globalAlpha = alpha;
+      const grad = ctx2d.createRadialGradient(cx, cy, r, cx, cy, r + 18 + sedimentLoad*12);
+      grad.addColorStop(0, col);
+      grad.addColorStop(1, 'transparent');
+      ctx2d.fillStyle = grad;
+      ctx2d.beginPath();
+      ctx2d.arc(cx, cy, r + 18 + sedimentLoad*12, 0, Math.PI*2);
+      ctx2d.fill();
+      ctx2d.globalAlpha = 1;
+      ctx2d.restore();
+    }
+
+    // Selection ring
+    if (isSelected) {
+      ctx2d.save();
+      ctx2d.strokeStyle = '#ffb300';
+      ctx2d.lineWidth = 2.5;
+      ctx2d.globalAlpha = 0.8;
+      ctx2d.beginPath();
+      ctx2d.arc(cx, cy, r+5, 0, Math.PI*2);
+      ctx2d.stroke();
+      ctx2d.globalAlpha = 1;
+      ctx2d.restore();
+    }
+    if (isHovered && !isSelected) {
+      ctx2d.save();
+      ctx2d.strokeStyle = '#ffffff';
+      ctx2d.lineWidth = 1;
+      ctx2d.globalAlpha = 0.3;
+      ctx2d.beginPath();
+      ctx2d.arc(cx, cy, r+4, 0, Math.PI*2);
+      ctx2d.stroke();
+      ctx2d.globalAlpha = 1;
+      ctx2d.restore();
+    }
+
+    // Node body
+    ctx2d.save();
+    const bodyAlpha = node.lifecycle_state === 'PENDING_DEATH' ? 0.5 : 1.0;
+    ctx2d.globalAlpha = bodyAlpha;
+    const grad = ctx2d.createRadialGradient(cx-r*0.3, cy-r*0.3, 0, cx, cy, r);
+    grad.addColorStop(0, hexToRgba(col, 0.4));
+    grad.addColorStop(1, hexToRgba(col, 0.08));
+    ctx2d.fillStyle = grad;
+    ctx2d.beginPath();
+    ctx2d.arc(cx, cy, r, 0, Math.PI*2);
+    ctx2d.fill();
+    ctx2d.strokeStyle = col;
+    ctx2d.lineWidth = 1.5;
+    ctx2d.beginPath();
+    ctx2d.arc(cx, cy, r, 0, Math.PI*2);
+    ctx2d.stroke();
+    ctx2d.globalAlpha = 1;
+    ctx2d.restore();
+
+    // Phase badge dot
+    const phaseCol = PHASE_COLORS[node.phase] || '#334466';
+    ctx2d.save();
+    ctx2d.fillStyle = phaseCol;
+    ctx2d.globalAlpha = 0.9;
+    ctx2d.beginPath();
+    ctx2d.arc(cx + r*0.65, cy - r*0.65, 4, 0, Math.PI*2);
+    ctx2d.fill();
+    ctx2d.globalAlpha = 1;
+    ctx2d.restore();
+
+    // Fragment text
+    ctx2d.save();
+    ctx2d.font = 'bold 9px "Share Tech Mono", monospace';
+    ctx2d.fillStyle = '#c0c0d8';
+    ctx2d.textAlign = 'center';
+    ctx2d.textBaseline = 'middle';
+    const frag = (node.grid_fragment || node.name || '').slice(0, 16);
+    ctx2d.fillText(frag, cx, cy);
+    // Coord below
+    ctx2d.font = '7px "Share Tech Mono", monospace';
+    ctx2d.fillStyle = '#3a3a5a';
+    ctx2d.fillText(`[${node.coord[0]},${node.coord[1]}]`, cx, cy + r + 10);
+    ctx2d.restore();
+  }
+}
+
+function hexToRgba(hex, alpha) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// MAIN LOOP
+// ═══════════════════════════════════════════════════════════════════
+function mainLoop(ts) {
+  if (!lastTickTime) lastTickTime = ts;
+  if (ts - lastTickTime >= TICK_INTERVAL) {
+    tickPhysics();
+    lastTickTime = ts;
+  }
+  renderCanvas();
+  animFrameId = requestAnimationFrame(mainLoop);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// UI UPDATES
+// ═══════════════════════════════════════════════════════════════════
+function setApiStatus(s) {
+  const dot = document.getElementById('dot-api');
+  const label = document.getElementById('label-api');
+  const next = s || (OPENAI.key ? 'ok' : 'off');
+  dot.className = 'status-dot ' + next;
+  if (next === 'busy') label.textContent = 'OPENAI…';
+  else if (next === 'err') label.textContent = 'OPENAI ERR';
+  else if (next === 'ok') label.textContent = 'OPENAI ON';
+  else label.textContent = 'OPENAI OFF';
+}
+
+function updateStatusBar() {
+  document.getElementById('tick-counter').textContent = `TICK:${currentTick}`;
+  const queueDot = document.getElementById('dot-queue');
+  const queueLabel = document.getElementById('label-queue');
+  queueDot.className = 'status-dot' + (decodeQueue.length > 0 || isDecoding ? ' busy' : '');
+  queueLabel.textContent = `QUEUE:${decodeQueue.length}${isDecoding?'+1':''}`;
+  // Phase display
+  const sel = selectedNodeId ? findNode(selectedNodeId) : null;
+  document.getElementById('phase-display').textContent = sel ? sel.phase : '—';
+}
+
+function updateInspector() {
+  const panel = document.getElementById('inspector-panel');
+  const node = selectedNodeId ? findNode(selectedNodeId) : null;
+  if (!node) { panel.innerHTML = '<div class="insp-empty">Select a node to inspect</div>'; return; }
+
+  const regime = node.dominant_regime || getRegime(node);
+  const col = getRegimeColor(regime);
+  const phaseCol = PHASE_COLORS[node.phase] || '#334466';
+  const scalarSum = Object.values(node.dynamic_scalars).reduce((a,b)=>a+b,0);
+  const sedimentSum = Object.values(node.sediment).reduce((a,b)=>a+b,0);
+
+  const barHTML = (name, val, color) => `
+    <div class="bar-row">
+      <span class="bar-name">${name}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(clamp(val,0,1)*100)}%;background:${color}"></div></div>
+      <span class="bar-val">${(clamp(val,0,1)).toFixed(2)}</span>
+    </div>`;
+
+  const scalarsHTML = topScalars(node,5).map(([k,v])=>`
+    <div class="scalar-item"><span class="scalar-key">${k}</span><span class="scalar-val">${v.toFixed(3)}</span></div>`).join('') || '<div style="color:var(--dim);font-size:9px">none active</div>';
+
+  const sedimentHTML = topSediment(node,5).map(([k,v])=>`
+    <div class="sediment-item"><span class="sediment-key">${k}</span><span class="scalar-val">${v.toFixed(3)}</span></div>`).join('') || '<div style="color:var(--dim);font-size:9px">none</div>';
+
+  panel.innerHTML = `
+    <div class="insp-name">${node.name}</div>
+    <div class="insp-meta">[${node.coord}] · ${node.type} · tag:${node.tag}</div>
+    <span class="phase-badge" style="color:${phaseCol};border-color:${phaseCol}">${node.phase}</span>
+    <span class="lifecycle-badge" style="color:${col};border-color:${col}">${node.lifecycle_state}</span>
+    <div style="margin-top:6px"></div>
+    <div class="insp-section">
+      <div class="insp-label">// MECHANICS</div>
+      ${barHTML('entropy', node.physics.entropy, '#ff8844')}
+      ${barHTML('kinetic', node.physics.kinetic_energy, '#00d4ff')}
+      ${barHTML('integrity', node.physics.structural_integrity, '#00ff88')}
+      ${barHTML('coherence', node.physics.coherence, '#aa88ff')}
+    </div>
+    <div class="insp-section">
+      <div class="insp-label">// DYNAMICS [${scalarSum.toFixed(2)}]</div>
+      ${scalarsHTML}
+    </div>
+    <div class="insp-section">
+      <div class="insp-label">// SEDIMENT [${sedimentSum.toFixed(2)}]</div>
+      ${sedimentHTML}
+    </div>
+    <div class="insp-section">
+      <div class="insp-label">// REGIME</div>
+      <div style="color:${col};font-size:10px;letter-spacing:1px">${regime.toUpperCase()}</div>
+    </div>
+    <div class="insp-section">
+      <div class="insp-label">// STAGE DIRECTION</div>
+      <div class="stage-dir">${node.stage_direction || '(awaiting director)'}</div>
+    </div>
+    <div class="insp-section">
+      <div class="insp-label">// LAST WORLDTEXT</div>
+      <div class="worldtext-insp">${node.last_worldtext || '(no output yet)'}</div>
+    </div>
+    <div class="insp-section">
+      <div class="insp-label">// FRICTION / COOLDOWN</div>
+      <div style="font-size:9px;color:var(--dim)">friction: ${node.friction.toFixed(2)} | cd until: ${node.decode_cooldown_until_tick}</div>
+    </div>`;
+}
+
+function addWorldtextEntry(name, coord, regime, text) {
+  const col = getRegimeColor(regime);
+  const entry = { name, coord, regime, text, tick: currentTick };
+  worldtextLog.unshift(entry);
+  if (worldtextLog.length > 120) worldtextLog.length = 120;
+  const logEl = document.getElementById('log-content');
+  const div = document.createElement('div');
+  div.className = 'log-entry';
+  div.innerHTML = `
+    <div class="log-header">
+      <span class="log-tick">T:${currentTick}</span>
+      <span class="log-coord">[${Array.isArray(coord)?coord.join(','):coord}]</span>
+      <span class="log-regime" style="background:${col}22;color:${col};border:1px solid ${col}44">${regime}</span>
+    </div>
+    <div style="font-size:9px;color:var(--dim);margin-bottom:1px">${name}</div>
+    <div class="log-text">${text}</div>`;
+  logEl.prepend(div);
+  while (logEl.children.length > 80) logEl.removeChild(logEl.lastChild);
+}
+
+function updateLegend() {
+  const el = document.getElementById('legend');
+  el.innerHTML = '<div class="legend-title">// REGIME MAP</div>' +
+    Object.entries(REGIME_COLORS).map(([r,c])=>
+      `<div class="legend-row"><div class="legend-dot" style="background:${c}"></div><span class="legend-label">${r}</span></div>`
+    ).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TOOLTIP
+// ═══════════════════════════════════════════════════════════════════
+function showTooltip(node, mouseX, mouseY) {
+  const tt = document.getElementById('hover-tooltip');
+  const regime = node.dominant_regime || getRegime(node);
+  const col = getRegimeColor(regime);
+  const scalarTop = topScalars(node, 2).map(([k,v])=>`<div class="tooltip-row"><span class="tooltip-key">${k}</span><span class="tooltip-val">${v.toFixed(2)}</span></div>`).join('');
+  tt.innerHTML = `
+    <div class="tooltip-name" style="color:${col}">${node.name}</div>
+    <div class="tooltip-row"><span class="tooltip-key">phase</span><span class="tooltip-val">${node.phase}</span></div>
+    <div class="tooltip-row"><span class="tooltip-key">regime</span><span class="tooltip-val" style="color:${col}">${regime}</span></div>
+    <div class="tooltip-row"><span class="tooltip-key">entropy</span><span class="tooltip-val">${node.physics.entropy.toFixed(2)}</span></div>
+    <div class="tooltip-row"><span class="tooltip-key">integrity</span><span class="tooltip-val">${node.physics.structural_integrity.toFixed(2)}</span></div>
+    ${scalarTop}`;
+  const cRect = document.getElementById('canvas-container').getBoundingClientRect();
+  let tx = mouseX + 14, ty = mouseY - 10;
+  if (tx + 160 > cRect.width) tx = mouseX - 160;
+  if (ty + 120 > cRect.height) ty = mouseY - 120;
+  tt.style.left = tx + 'px';
+  tt.style.top = ty + 'px';
+  tt.style.display = 'block';
+}
+
+function hideTooltip() {
+  document.getElementById('hover-tooltip').style.display = 'none';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// WORLD INIT
+// ═══════════════════════════════════════════════════════════════════
+function initWorld(worldData) {
+  world.name = worldData.world_name || 'Unknown World';
+  world.genre = worldData.genre || '';
+  world.description = worldData.description || '';
+  world.rules = worldData.world_rules || [];
+  world.hints = worldData.render_hints || {};
+  world.nodes = (worldData.nodes||[]).map(n => createNode(n.id, n.name, n.type, n.coord, n.friction, n.baseline_physics));
+  world.edges = (worldData.edges||[]).map(e => createEdge(e.from, e.to, e.weight, e.permeability));
+  ringBuffer = []; currentTick = 0; decodeQueue = []; isDecoding = false;
+  worldtextLog = []; selectedNodeId = null;
+  nodeIdCounter = world.nodes.reduce((m,n)=>Math.max(m, parseInt(n.id.replace(/\D/g,''))||0), 0);
+  document.getElementById('log-content').innerHTML = '';
+  document.getElementById('inspector-panel').innerHTML = '<div class="insp-empty">Select a node to inspect</div>';
+  document.getElementById('timeline-scrubber').value = 0;
+  document.getElementById('timeline-pos').textContent = '0';
+  prevScalars.clear(); prevRegimes.clear();
+  pendingSpawnMap = {};
+  (worldData.initial_worldtext||[]).forEach(wt => addWorldtextEntry('SYSTEM', [0,0], 'arrival', wt));
+  updateStatusBar();
+}
+
+function loadApiKey() {
+  try {
+    OPENAI.key = localStorage.getItem(OPENAI.keyStorage) || '';
+  } catch (_) {
+    OPENAI.key = '';
+  }
+  document.getElementById('api-key-input').value = OPENAI.key;
+  setApiStatus(OPENAI.key ? 'ok' : 'off');
+}
+
+function saveApiKey() {
+  const key = document.getElementById('api-key-input').value.trim();
+  OPENAI.key = key;
+  try {
+    if (key) localStorage.setItem(OPENAI.keyStorage, key);
+    else localStorage.removeItem(OPENAI.keyStorage);
+  } catch (_) {}
+  lastApiError = '';
+  apiDegraded = false;
+  setApiStatus(key ? 'ok' : 'off');
+  addWorldtextEntry('SYSTEM','[0,0]','arrival', key ? 'OpenAI key saved. Live generation armed.' : 'OpenAI key cleared. Local fallback only.');
+}
+
+function clearApiKey() {
+  document.getElementById('api-key-input').value = '';
+  OPENAI.key = '';
+  try { localStorage.removeItem(OPENAI.keyStorage); } catch (_) {}
+  lastApiError = '';
+  apiDegraded = false;
+  setApiStatus('off');
+  addWorldtextEntry('SYSTEM','[0,0]','silence','OpenAI key cleared. Local fallback remains active.');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// FALLBACK WORLD
+// ═══════════════════════════════════════════════════════════════════
+function getFallbackWorld() {
+  return {
+    world_name: "The Threshold Station",
+    genre: "liminal horror",
+    description: "A transit hub at the edge of coherent space. Things arrive. Few depart.",
+    nodes: [
+      { id:"n0", name:"Arrivals Hall",  type:"site", coord:[2,3], friction:0.2, baseline_physics:{entropy:0.2, kinetic_energy:0.15, structural_integrity:0.88, coherence:0.75} },
+      { id:"n1", name:"The Vault",      type:"site", coord:[8,3], friction:0.6, baseline_physics:{entropy:0.05,kinetic_energy:0.02, structural_integrity:0.98, coherence:0.95} },
+      { id:"n2", name:"Platform Zero",  type:"site", coord:[2,6], friction:0.25,baseline_physics:{entropy:0.4, kinetic_energy:0.35, structural_integrity:0.65, coherence:0.55} },
+      { id:"n3", name:"Signal Tower",   type:"site", coord:[8,6], friction:0.1, baseline_physics:{entropy:0.3, kinetic_energy:0.5,  structural_integrity:0.78, coherence:0.7}  },
+      { id:"n4", name:"The Cistern",    type:"site", coord:[5,1], friction:0.55,baseline_physics:{entropy:0.1, kinetic_energy:0.0,  structural_integrity:0.95, coherence:0.9}  },
+      { id:"n5", name:"Sublevel 9",     type:"site", coord:[5,7], friction:0.4, baseline_physics:{entropy:0.5, kinetic_energy:0.2,  structural_integrity:0.55, coherence:0.4}  },
+    ],
+    edges: [
+      {from:"n0",to:"n1",weight:0.8,permeability:0.7},{from:"n1",to:"n0",weight:0.7,permeability:0.6},
+      {from:"n0",to:"n2",weight:0.9,permeability:0.85},{from:"n2",to:"n0",weight:0.6,permeability:0.5},
+      {from:"n2",to:"n5",weight:0.8,permeability:0.75},{from:"n5",to:"n2",weight:0.7,permeability:0.6},
+      {from:"n3",to:"n1",weight:0.65,permeability:0.55},{from:"n1",to:"n3",weight:0.55,permeability:0.45},
+      {from:"n4",to:"n0",weight:0.5,permeability:0.4},{from:"n4",to:"n1",weight:0.45,permeability:0.35},
+      {from:"n3",to:"n5",weight:0.6,permeability:0.5},
+    ],
+    render_hints:{},
+    initial_worldtext:["The station hums at a frequency that shouldn't be audible.","Something has been waiting here for a very long time."],
+    world_rules:["Entropy propagates from Platform Zero.","The Vault resists all scalar diffusion.","Sublevel 9 is structurally compromised."]
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// EVENT HANDLERS
+// ═══════════════════════════════════════════════════════════════════
+document.getElementById('btn-generate').addEventListener('click', async () => {
+  const concept = document.getElementById('genesis-input').value.trim();
+  if (!concept) { alert('Enter a world concept first.'); return; }
+  await runGenesis(concept);
+});
+
+document.getElementById('btn-demo').addEventListener('click', () => {
+  initWorld(getFallbackWorld());
+  addWorldtextEntry('DEMO','[0,0]','arrival','Demo world loaded: The Threshold Station. Click nodes to inspect. Drop stones to inject energy.');
+});
+
+document.getElementById('btn-pause').addEventListener('click', () => {
+  paused = !paused;
+  document.getElementById('btn-pause').textContent = paused ? '▶ RESUME' : '⏸ PAUSE';
+});
+
+document.getElementById('btn-reset').addEventListener('click', () => {
+  if (world.nodes.length === 0) return;
+  const last = { ...world };
+  initWorld(getFallbackWorld());
+});
+
+document.getElementById('btn-stone').addEventListener('click', async () => {
+  const text = document.getElementById('stone-input').value.trim();
+  if (!text) return;
+  if (!selectedNodeId) { addWorldtextEntry('SYSTEM','[0,0]','outage','No node selected. Click a node first.'); return; }
+  const node = findNode(selectedNodeId);
+  if (!node || node.lifecycle_state !== 'ACTIVE') return;
+  document.getElementById('stone-input').value = '';
+  await encodeStone(selectedNodeId, text);
+});
+
+document.getElementById('stone-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('btn-stone').click();
+});
+
+// Timeline scrubber
+const scrubber = document.getElementById('timeline-scrubber');
+scrubber.addEventListener('input', () => {
+  isScrubbingTimeline = true;
+  const idx = parseInt(scrubber.value);
+  rollbackToTick(idx);
+  document.getElementById('timeline-pos').textContent = scrubSnapshot ? `T:${scrubSnapshot.tick}` : '—';
+});
+scrubber.addEventListener('change', () => {
+  if (parseInt(scrubber.value) >= ringBuffer.length - 2) {
+    isScrubbingTimeline = false;
+    scrubSnapshot = null;
+  }
+});
+
+// Canvas interactions
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const node = nodeAtCanvas(mx, my);
+  if (node) { hoveredNodeId = node.id; showTooltip(node, mx, my); canvas.style.cursor = 'pointer'; }
+  else { hoveredNodeId = null; hideTooltip(); canvas.style.cursor = 'crosshair'; }
+});
+
+canvas.addEventListener('click', e => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const node = nodeAtCanvas(mx, my);
+  if (node) {
+    selectedNodeId = node.id;
+    updateInspector();
+    updateStatusBar();
+  } else {
+    selectedNodeId = null;
+    updateInspector();
+  }
+});
+
+canvas.addEventListener('mouseleave', () => { hoveredNodeId = null; hideTooltip(); });
+
+window.addEventListener('resize', () => { resizeCanvas(); });
+document.getElementById('btn-api-save').addEventListener('click', saveApiKey);
+document.getElementById('btn-api-clear').addEventListener('click', clearApiKey);
+document.getElementById('api-key-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') saveApiKey();
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════════
+resizeCanvas();
+updateLegend();
+loadApiKey();
+updateStatusBar();
+
+// Boot with demo world
+initWorld(getFallbackWorld());
+addWorldtextEntry('BOOT','[0,0]','arrival','OUROBOROS HARNESS online. Language compiles the physics. The math emits the text.');
+
+// Start loop
+animFrameId = requestAnimationFrame(mainLoop);
+</script>
+</body>
+</html>

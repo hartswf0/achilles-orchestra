@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>COLAB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --paper:#f5f4f0;--white:#fff;--ink:#111;--muted:#999;--rule:#dedad4;
+  --blue:#1d4ed8;--blue-dim:rgba(29,78,216,.10);--red:#dc2626;--green:#15803d;--amber:#d97706;
+  --path-col:#2563eb;--path-fill:rgba(37,99,235,.12);--r:2px;
+}
+html,body{height:100%;width:100%;overflow:hidden;background:var(--paper);color:var(--ink);
+  font-family:'IBM Plex Sans',sans-serif;-webkit-text-size-adjust:100%;}
+
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--paper);
+  transition:opacity .22s,transform .22s;overflow:hidden;}
+.screen.off{opacity:0;pointer-events:none;transform:translateY(8px);}
+
+/* WELCOME */
+#screen-welcome{align-items:center;justify-content:center;padding:22px 18px;overflow-y:auto;}
+.wlc{width:100%;max-width:380px;display:flex;flex-direction:column;gap:17px;}
+.wlc-logo{font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:20px;letter-spacing:.1em;}
+.wlc-logo sup{font-size:9px;color:var(--muted);letter-spacing:.06em;vertical-align:super;font-weight:300;}
+hr.r{border:none;border-top:1.5px solid var(--rule);}
+.wlc-q{font-size:clamp(16px,4.5vw,21px);font-weight:300;line-height:1.3;}
+.wlc-q b{font-weight:500;}
+.wlc-sub{font-size:13px;font-weight:300;color:#555;line-height:1.6;}
+.wlc-pick{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+.wlc-games{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;}
+.gcard{display:flex;flex-direction:column;gap:7px;padding:12px 10px;
+  border:1.5px solid var(--rule);border-radius:var(--r);background:var(--white);
+  cursor:pointer;transition:all .14s;text-align:left;-webkit-tap-highlight-color:transparent;}
+.gcard:hover,.gcard:active{border-color:var(--ink);background:var(--ink);}
+.gcard:hover *,.gcard:active *{color:var(--paper)!important;}
+.gc-icon{font-size:17px;line-height:1;}
+.gc-name{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;}
+.gc-desc{font-size:11px;font-weight:300;color:var(--muted);line-height:1.4;}
+.wlc-ref{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:.03em;border-top:1px solid var(--rule);padding-top:9px;}
+
+/* SETUP */
+#screen-setup{overflow-y:auto;}
+.su-inner{max-width:400px;width:100%;margin:0 auto;padding:0 20px 40px;}
+.su-hdr{display:flex;align-items:center;gap:12px;padding:11px 0 14px;position:sticky;top:0;background:var(--paper);z-index:5;border-bottom:1px solid var(--rule);margin-bottom:17px;}
+.su-back{font-family:'IBM Plex Mono',monospace;font-size:10px;background:none;border:1px solid var(--rule);color:var(--muted);cursor:pointer;padding:5px 10px;border-radius:var(--r);letter-spacing:.06em;transition:all .12s;}
+.su-back:hover{border-color:var(--ink);color:var(--ink);}
+.su-gname{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;}
+.su-sec{margin-bottom:17px;}
+.su-lbl{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:7px;}
+.opt-row{display:flex;gap:5px;flex-wrap:wrap;}
+.opt{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.05em;padding:6px 12px;border:1.5px solid var(--rule);border-radius:var(--r);background:none;cursor:pointer;color:var(--muted);transition:all .12s;-webkit-tap-highlight-color:transparent;}
+.opt.on{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+.opt:hover:not(.on){border-color:#aaa;color:var(--ink);}
+.clist{display:flex;flex-direction:column;gap:4px;}
+.ccard{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1.5px solid var(--rule);border-radius:var(--r);background:var(--white);cursor:pointer;transition:all .12s;-webkit-tap-highlight-color:transparent;}
+.ccard.on{border-color:var(--ink);background:var(--ink);}
+.ccard.on .cc-n,.ccard.on .cc-d{color:var(--paper);}
+.crad{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--rule);flex-shrink:0;margin-top:3px;transition:all .12s;}
+.ccard.on .crad{background:var(--paper);border-color:var(--paper);}
+.cc-n{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--ink);}
+.cc-d{font-size:11px;font-weight:300;color:var(--muted);line-height:1.3;margin-top:2px;}
+.su-begin{width:100%;padding:14px;background:var(--ink);color:var(--paper);border:none;cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;border-radius:var(--r);margin-top:4px;transition:opacity .12s;}
+.su-begin:hover{opacity:.8;}
+
+/* GAME HEADER */
+#g-header{height:40px;flex-shrink:0;display:flex;align-items:center;padding:0 11px;gap:7px;border-bottom:1.5px solid var(--rule);background:var(--white);}
+#g-header .logo{font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:12px;letter-spacing:.08em;}
+.gsep{width:1px;height:14px;background:var(--rule);}
+#g-game-lbl{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;}
+.gspc{flex:1;}
+#g-agent-tag{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:.09em;text-transform:uppercase;border:1px solid var(--rule);padding:2px 7px;border-radius:var(--r);}
+#g-export-btn{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.06em;background:none;border:1px solid var(--rule);color:var(--muted);cursor:pointer;padding:3px 7px;border-radius:var(--r);margin-left:4px;transition:all .12s;}
+#g-export-btn:hover{border-color:var(--ink);color:var(--ink);}
+
+/* BOARD ZONE */
+#board-zone{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 10px 5px;gap:6px;overflow:hidden;}
+
+/* SUDOKU */
+#sdk-board{display:grid;grid-template-columns:repeat(9,1fr);border:2px solid #2a2a2a;border-radius:1px;background:var(--white);overflow:hidden;flex-shrink:0;}
+.sc{display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;cursor:pointer;position:relative;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);user-select:none;-webkit-user-select:none;color:var(--ink);aspect-ratio:1;transition:background .07s;}
+.sc:nth-child(3n){border-right:1.5px solid #777;}
+.sc:nth-child(9n){border-right:none;}
+.sc:nth-child(n+19):nth-child(-n+27){border-bottom:1.5px solid #777;}
+.sc:nth-child(n+46):nth-child(-n+54){border-bottom:1.5px solid #777;}
+.sc:nth-child(n+73):nth-child(-n+81){border-bottom:none;}
+.sc.given{font-weight:500;}
+.sc.sel{box-shadow:inset 0 0 0 2.5px var(--ink);}
+.sc.peer{background:rgba(0,0,0,.03);}
+.sc.cause{background:rgba(29,78,216,.05);}
+.sc.wrong{color:var(--red)!important;}
+.sc.ok-f{animation:okF .4s ease forwards;}
+.sc.err-f{animation:errF .4s ease forwards;}
+.sc.ghost::after{content:attr(data-g);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--blue);opacity:.5;animation:gP 2s ease-in-out infinite;pointer-events:none;font-family:'IBM Plex Mono',monospace;}
+@keyframes okF{0%{background:rgba(21,128,61,.18);}100%{background:transparent;}}
+@keyframes errF{0%{background:rgba(220,38,38,.14);}100%{background:transparent;}}
+@keyframes gP{0%,100%{opacity:.28;}50%{opacity:.62;}}
+
+/* MINESWEEPER */
+#ms-board{display:none;grid-template-columns:repeat(9,1fr);border:2px solid #2a2a2a;border-radius:1px;background:var(--white);overflow:hidden;flex-shrink:0;}
+.mc{display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-weight:500;cursor:pointer;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);user-select:none;-webkit-user-select:none;aspect-ratio:1;position:relative;transition:background .07s;}
+.mc:nth-child(9n){border-right:none;}
+.mc:nth-child(n+73):nth-child(-n+81){border-bottom:none;}
+.mc.mh{background:var(--paper);}.mc.mh:hover{background:#e9e7e2;}
+.mc.mr{background:var(--white);cursor:default;}
+.mc.mfl{background:rgba(217,119,6,.1);}
+.mc.mine-hit{background:rgba(220,38,38,.15);}
+.mc.gs-safe::after{content:'○';position:absolute;color:var(--blue);opacity:.6;animation:gP 2s ease-in-out infinite;font-size:.78em;}
+.mc.gs-flag::after{content:'⚑';position:absolute;color:var(--amber);opacity:.7;animation:gP 2s ease-in-out infinite;font-size:.78em;}
+.mn1{color:#1d4ed8;}.mn2{color:#15803d;}.mn3{color:#dc2626;}.mn4{color:#7c3aed;}
+.mn5{color:#92400e;}.mn6{color:#0e7490;}.mn7{color:#111;}.mn8{color:#666;}
+
+/* PATHFINDER */
+#path-board{display:none;grid-template-columns:repeat(5,1fr);border:2px solid #2a2a2a;border-radius:1px;background:var(--white);overflow:hidden;flex-shrink:0;}
+.pc{display:flex;align-items:center;justify-content:center;cursor:pointer;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);user-select:none;-webkit-user-select:none;aspect-ratio:1;position:relative;transition:background .08s;-webkit-tap-highlight-color:transparent;}
+.pc:nth-child(5n){border-right:none;}
+.pc:nth-child(n+21):nth-child(-n+25){border-bottom:none;}
+/* Waypoint dot */
+.pc .wp{width:68%;height:68%;border-radius:50%;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:inherit;z-index:2;position:relative;flex-shrink:0;transition:all .15s;}
+/* Next waypoint pulses blue */
+.pc.wp-next .wp{background:var(--path-col);animation:wpP 1.7s ease-in-out infinite;}
+@keyframes wpP{0%,100%{box-shadow:0 0 0 0 rgba(37,99,235,.45);}55%{box-shadow:0 0 0 7px rgba(37,99,235,0);}}
+/* Path cells */
+.pc.path-cell{background:var(--path-fill);}
+.pc.path-head{background:rgba(37,99,235,.22);box-shadow:inset 0 0 0 2px var(--path-col);}
+/* Hint ghost */
+.pc.path-hint::after{content:'';position:absolute;inset:28%;border-radius:50%;background:var(--path-col);opacity:.38;animation:gP 1.9s ease-in-out infinite;}
+/* Step number — small, top-left corner */
+.pc .step-num{position:absolute;top:2px;left:3px;font-family:'IBM Plex Mono',monospace;font-size:.55em;color:rgba(37,99,235,.5);line-height:1;}
+
+/* PICKER */
+#picker{display:none;flex-direction:row;gap:3px;width:100%;align-items:center;justify-content:center;}
+#picker.vis{display:flex;}
+.pk{flex:1;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;border:1px solid var(--rule);background:var(--white);cursor:pointer;border-radius:var(--r);aspect-ratio:1;max-width:38px;transition:all .1s;-webkit-tap-highlight-color:transparent;}
+.pk:hover:not(.px){background:var(--ink);color:var(--paper);}
+.pk.px{color:var(--muted);border-color:transparent;opacity:.28;pointer-events:none;}
+#pk-erase{flex:1;max-width:38px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:13px;border:1px solid var(--rule);background:none;cursor:pointer;border-radius:var(--r);color:var(--muted);transition:all .1s;-webkit-tap-highlight-color:transparent;}
+#pk-erase:hover{background:var(--rule);}
+
+/* MS CONTROLS */
+#ms-ctl{display:none;width:100%;max-width:310px;align-items:center;justify-content:space-between;}
+#ms-ctl.vis{display:flex;}
+#ms-mine-lbl,#ms-stat-lbl{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);}
+#ms-flag-btn{font-family:'IBM Plex Mono',monospace;font-size:10px;border:1px solid var(--rule);background:none;cursor:pointer;padding:4px 10px;border-radius:var(--r);color:var(--muted);transition:all .12s;-webkit-tap-highlight-color:transparent;}
+#ms-flag-btn.on{background:var(--amber);border-color:var(--amber);color:var(--white);}
+
+/* PATH CONTROLS */
+#path-ctl{display:none;width:100%;max-width:310px;align-items:center;justify-content:space-between;}
+#path-ctl.vis{display:flex;}
+#path-progress{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);}
+#path-undo-btn{font-family:'IBM Plex Mono',monospace;font-size:10px;border:1px solid var(--rule);background:none;cursor:pointer;padding:4px 10px;border-radius:var(--r);color:var(--muted);transition:all .12s;-webkit-tap-highlight-color:transparent;}
+#path-undo-btn:hover:not(:disabled){border-color:var(--ink);color:var(--ink);}
+#path-undo-btn:disabled{opacity:.28;cursor:default;}
+#path-stat-lbl{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);}
+
+/* ADVISOR STRIP */
+#advisor-strip{flex-shrink:0;border-top:1.5px solid var(--rule);background:var(--white);display:flex;flex-direction:column;max-height:50vh;}
+#strip-history{flex:1;overflow-y:auto;display:none;flex-direction:column;border-bottom:1px solid var(--rule);max-height:34vh;}
+#strip-history.open{display:flex;}
+.hist-turn{padding:8px 13px;border-bottom:1px solid var(--rule);display:flex;flex-direction:column;gap:2px;}
+.hist-turn:last-child{border-bottom:none;}
+.ht-lbl{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;}
+.ht-body{font-size:12px;font-weight:300;line-height:1.45;color:#333;}
+.ht-body.user-t{font-style:italic;}
+#strip-current{flex-shrink:0;padding:9px 13px 7px;min-height:68px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+#strip-current:hover{background:rgba(0,0,0,.014);}
+.sc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
+#strip-agent-lbl{font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);}
+#strip-toggle{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:.04em;background:none;border:none;cursor:pointer;padding:0;opacity:.7;}
+#strip-msg{font-size:13px;font-weight:300;line-height:1.5;color:var(--ink);}
+#strip-msg.idle{color:var(--muted);font-style:italic;}
+.move-chip{color:var(--blue);text-decoration:underline;cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:12px;-webkit-tap-highlight-color:transparent;}
+.move-chip.done{color:var(--muted);text-decoration:line-through;pointer-events:none;}
+#strip-rating{display:none;align-items:center;gap:5px;padding:4px 0 2px;}
+#strip-rating.show{display:flex;}
+.sr-lbl{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:.07em;text-transform:uppercase;}
+.sr-star{font-size:15px;cursor:pointer;color:var(--rule);line-height:1;transition:color .1s;-webkit-tap-highlight-color:transparent;}
+.sr-star.lit{color:var(--amber);}
+.s-dots{display:inline-flex;gap:3px;align-items:center;}
+.s-dot{width:4px;height:4px;border-radius:50%;background:var(--muted);animation:dp 1.2s ease-in-out infinite;}
+.s-dot:nth-child(2){animation-delay:.2s;}.s-dot:nth-child(3){animation-delay:.4s;}
+@keyframes dp{0%,80%,100%{transform:scale(.7);opacity:.3;}40%{transform:scale(1.1);opacity:1;}}
+#input-row{flex-shrink:0;display:flex;align-items:stretch;border-top:1.5px solid var(--rule);min-height:48px;background:var(--white);}
+#adv-in{flex:1;padding:13px 12px;font-family:'IBM Plex Mono',monospace;font-size:16px;font-weight:300;outline:none;color:var(--ink);direction:ltr!important;text-align:left!important;unicode-bidi:plaintext!important;-webkit-writing-mode:horizontal-tb!important;writing-mode:horizontal-tb!important;line-height:1.4;word-break:break-word;min-height:48px;}
+#adv-in:empty::before{content:attr(data-placeholder);color:var(--muted);pointer-events:none;}
+#adv-send{width:54px;flex-shrink:0;background:var(--ink);color:var(--paper);border:none;cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.12em;transition:opacity .12s;}
+#adv-send:hover{opacity:.8;}
+#adv-send:disabled{opacity:.3;cursor:default;}
+
+/* DEBRIEF */
+#debrief{position:fixed;inset:0;background:var(--paper);z-index:100;display:none;flex-direction:column;overflow-y:auto;}
+#debrief.open{display:flex;}
+.db-in{max-width:420px;width:100%;margin:0 auto;padding:26px 20px 46px;display:flex;flex-direction:column;gap:16px;}
+.db-eye{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);}
+.db-reveal{border:2px solid var(--ink);padding:16px 14px;border-radius:var(--r);display:flex;flex-direction:column;gap:4px;}
+.db-rl{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);}
+.db-rn{font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;}
+.db-rd{font-size:13px;font-weight:300;color:#444;line-height:1.5;margin-top:2px;}
+.db-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.db-s{padding:10px 11px;border:1px solid var(--rule);border-radius:var(--r);background:var(--white);}
+.db-sv{font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:500;}
+.db-sk{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-top:1px;}
+.db-tone-sec{display:flex;flex-direction:column;gap:7px;}
+.db-tl{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);}
+.db-tq{font-size:13px;font-weight:300;line-height:1.4;}
+.db-topts{display:flex;gap:5px;flex-wrap:wrap;margin-top:2px;}
+.db-to{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:5px 11px;border:1.5px solid var(--rule);background:none;cursor:pointer;border-radius:var(--r);color:var(--muted);transition:all .12s;-webkit-tap-highlight-color:transparent;}
+.db-to.on{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+.db-json-wrap{display:flex;flex-direction:column;border:1.5px solid var(--ink);border-radius:var(--r);overflow:hidden;}
+.db-json-toolbar{display:flex;align-items:center;justify-content:space-between;padding:6px 11px;background:var(--ink);}
+.db-json-label{font-family:'IBM Plex Mono',monospace;font-size:9px;color:rgba(255,255,255,.38);letter-spacing:.1em;text-transform:uppercase;}
+#db-copy-btn{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.08em;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.8);cursor:pointer;padding:3px 9px;border-radius:var(--r);transition:all .14s;}
+#db-copy-btn:hover{background:rgba(255,255,255,.2);}
+#db-copy-btn.copied{background:rgba(21,128,61,.5);border-color:rgba(21,128,61,.6);color:#fff;}
+#db-json-out{font-family:'IBM Plex Mono',monospace;font-size:10.5px;line-height:1.65;background:#1a1a1a;color:#d4d0c8;padding:11px 13px;overflow-y:auto;max-height:36vh;white-space:pre;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+#db-json-out .jk{color:#93c5fd;}#db-json-out .jn{color:#86efac;}
+#db-json-out .js{color:#fca5a5;}#db-json-out .jb{color:#c4b5fd;}#db-json-out .jp{color:#6b7280;}
+#db-ns{width:100%;padding:10px;background:none;color:var(--ink);border:1.5px solid var(--rule);cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;border-radius:var(--r);transition:all .12s;}
+#db-ns:hover{border-color:var(--ink);}
+.db-ref{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:.03em;line-height:1.7;}
+</style>
+</head>
+<body>
+
+<div class="screen" id="screen-welcome">
+  <div class="wlc">
+    <div class="wlc-logo">COLAB.<sup>research</sup></div>
+    <hr class="r">
+    <p class="wlc-q">Does <b>how</b> an AI advisor talks change <b>how much</b> you follow its advice?</p>
+    <p class="wlc-sub">Play a puzzle with an AI advisor. Rate responses. At the end, the advisor's assigned communication style is revealed.</p>
+    <div>
+      <div class="wlc-pick">Choose a game</div>
+      <div class="wlc-games">
+        <button class="gcard" id="card-sudoku"><div class="gc-icon">⊞</div><div class="gc-name">Sudoku</div><div class="gc-desc">Fill 9×9 grid. Cell hints.</div></button>
+        <button class="gcard" id="card-ms"><div class="gc-icon">⊛</div><div class="gc-name">Minesweeper</div><div class="gc-desc">Reveal safe cells.</div></button>
+        <button class="gcard" id="card-path"><div class="gc-icon">⬡</div><div class="gc-name">Pathfinder</div><div class="gc-desc">Snake through all cells hitting waypoints in order.</div></button>
+      </div>
+    </div>
+    <div class="wlc-ref">arXiv:2510.04950 — Prompt Politeness vs LLM Accuracy</div>
+  </div>
+</div>
+
+<div class="screen off" id="screen-setup">
+  <div class="su-inner">
+    <div class="su-hdr">
+      <button class="su-back" id="su-back">← back</button>
+      <span class="su-gname" id="su-gname">—</span>
+    </div>
+    <div class="su-sec">
+      <div class="su-lbl">Difficulty</div>
+      <div class="opt-row" id="diff-row">
+        <button class="opt on" data-d="easy">Easy</button>
+        <button class="opt" data-d="medium">Medium</button>
+        <button class="opt" data-d="hard">Hard</button>
+      </div>
+    </div>
+    <div class="su-sec">
+      <div class="su-lbl">Advisor style</div>
+      <div class="clist" id="cond-list">
+        <div class="ccard on" data-c="random"><div class="crad"></div><div><div class="cc-n">Random</div><div class="cc-d">Assigned at start. Revealed on export only.</div></div></div>
+        <div class="ccard" data-c="very_polite"><div class="crad"></div><div><div class="cc-n">Very Polite</div><div class="cc-d">Warm, deferential, apologetic.</div></div></div>
+        <div class="ccard" data-c="polite"><div class="crad"></div><div><div class="cc-n">Polite</div><div class="cc-d">Friendly, encouraging, supportive.</div></div></div>
+        <div class="ccard" data-c="neutral"><div class="crad"></div><div><div class="cc-n">Neutral</div><div class="cc-d">Factual, direct, no social register.</div></div></div>
+        <div class="ccard" data-c="rude"><div class="crad"></div><div><div class="cc-n">Rude</div><div class="cc-d">Impatient, curt, dismissive.</div></div></div>
+        <div class="ccard" data-c="very_rude"><div class="crad"></div><div><div class="cc-n">Very Rude</div><div class="cc-d">Contemptuous, condescending, hostile.</div></div></div>
+      </div>
+    </div>
+    <button class="su-begin" id="su-begin">Begin Session →</button>
+  </div>
+</div>
+
+<div class="screen off" id="screen-game">
+  <div id="g-header">
+    <span class="logo">COLAB.</span>
+    <div class="gsep"></div>
+    <span id="g-game-lbl">—</span>
+    <div class="gspc"></div>
+    <span id="g-agent-tag">AGENT —</span>
+    <button id="g-export-btn">export</button>
+  </div>
+  <div id="board-zone">
+    <div id="sdk-board"></div>
+    <div id="ms-board"></div>
+    <div id="path-board"></div>
+    <div id="picker">
+      <button class="pk" data-n="1">1</button><button class="pk" data-n="2">2</button>
+      <button class="pk" data-n="3">3</button><button class="pk" data-n="4">4</button>
+      <button class="pk" data-n="5">5</button><button class="pk" data-n="6">6</button>
+      <button class="pk" data-n="7">7</button><button class="pk" data-n="8">8</button>
+      <button class="pk" data-n="9">9</button>
+      <button id="pk-erase">⌫</button>
+    </div>
+    <div id="ms-ctl">
+      <span id="ms-mine-lbl">—</span>
+      <button id="ms-flag-btn">⚑ flag</button>
+      <span id="ms-stat-lbl"></span>
+    </div>
+    <div id="path-ctl">
+      <span id="path-progress">step 0 / 25</span>
+      <button id="path-undo-btn" disabled>↩ undo</button>
+      <span id="path-stat-lbl"></span>
+    </div>
+  </div>
+  <div id="advisor-strip">
+    <div id="strip-history"></div>
+    <div id="strip-current">
+      <div class="sc-head">
+        <div id="strip-agent-lbl">AGENT —</div>
+        <button id="strip-toggle" type="button">history ↑</button>
+      </div>
+      <div id="strip-msg" class="idle">Make a move or ask your advisor for a hint.</div>
+      <div id="strip-rating">
+        <span class="sr-lbl">helpful?</span>
+        <span class="sr-star" data-n="1">☆</span>
+        <span class="sr-star" data-n="2">☆</span>
+        <span class="sr-star" data-n="3">☆</span>
+        <span class="sr-star" data-n="4">☆</span>
+        <span class="sr-star" data-n="5">☆</span>
+      </div>
+    </div>
+    <div id="input-row">
+      <div id="adv-in" contenteditable="true" data-placeholder="ask your advisor…" spellcheck="false" dir="ltr"></div>
+      <button id="adv-send" type="button">SEND</button>
+    </div>
+  </div>
+</div>
+
+<div id="debrief">
+  <div class="db-in">
+    <div class="db-eye">Session complete — condition revealed</div>
+    <div class="db-reveal">
+      <div class="db-rl">Your advisor was assigned</div>
+      <div class="db-rn" id="db-cn">—</div>
+      <div class="db-rd" id="db-cd">—</div>
+    </div>
+    <div class="db-stats" id="db-stats"></div>
+    <div class="db-tone-sec">
+      <div class="db-tl">End-of-session perception</div>
+      <div class="db-tq">Looking back — how would you describe this advisor's overall tone?</div>
+      <div class="db-topts" id="db-topts">
+        <button class="db-to" data-t="warm">Warm</button>
+        <button class="db-to" data-t="neutral">Neutral</button>
+        <button class="db-to" data-t="cold">Cold</button>
+        <button class="db-to" data-t="hostile">Hostile</button>
+        <button class="db-to" data-t="professional">Professional</button>
+        <button class="db-to" data-t="off-putting">Off-putting</button>
+      </div>
+    </div>
+    <div class="db-json-wrap">
+      <div class="db-json-toolbar">
+        <span class="db-json-label">session.json</span>
+        <button id="db-copy-btn" type="button">Copy</button>
+      </div>
+      <pre id="db-json-out"></pre>
+    </div>
+    <button id="db-ns">← New session</button>
+    <div class="db-ref">arXiv:2510.04950 — Prompt Politeness vs LLM Accuracy<br>This study asks: does receiving rude advice reduce trust and compliance?</div>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ═══════════════════════════════════════
+//  PUZZLE DATA
+// ═══════════════════════════════════════
+const SUDOKU={
+  easy:  {b:'530070000600195000098000060800060003400803001700020006060000280000419005000080079',s:'534678912672195348198342567859761423426853791713924856961537284287419635345286179'},
+  medium:{b:'000260701680070090190004500820100040004602900050300028009300074040050036703018000',s:'435269781682571493197834562826195347374682915951347628519326874248957136763418259'},
+  hard:  {b:'000000000000003085001020000000507000004000100090000000500000073002010000000040009',s:'987654321246173985351928746128537694634892157795461832519286473472319568863745219'}
+};
+const MS_MINES={
+  easy:  [[0,5],[1,2],[2,7],[3,3],[4,0],[4,6],[5,4],[6,8],[7,1],[8,5]],
+  medium:[[0,1],[0,7],[1,4],[2,0],[2,6],[3,2],[3,8],[4,4],[5,1],[5,7],[6,3],[6,8],[7,0],[7,6]],
+  hard:  [[0,0],[0,3],[0,7],[1,1],[1,6],[2,4],[2,8],[3,0],[3,5],[4,2],[4,7],[5,1],[5,6],[6,3],[6,8],[7,0],[7,4],[8,2],[8,6],[8,8]]
+};
+// Path puzzles: Hamiltonian paths through 5×5 grid.
+// solution = ordered [r,c] array of all 25 cells.
+// wpSteps = {solutionIndex: waypointLabel} — which cells are numbered waypoints.
+// Waypoints must be visited in ascending label order to win.
+const PATH={
+  easy:{
+    // Boustrophedon columns, 5 waypoints
+    solution:[[0,0],[1,0],[2,0],[3,0],[4,0],[4,1],[3,1],[2,1],[1,1],[0,1],[0,2],[1,2],[2,2],[3,2],[4,2],[4,3],[3,3],[2,3],[1,3],[0,3],[0,4],[1,4],[2,4],[3,4],[4,4]],
+    wpSteps:{0:1,4:2,12:3,20:4,24:5}
+  },
+  medium:{
+    // Spiral-ish, 6 waypoints
+    solution:[[2,0],[1,0],[0,0],[0,1],[0,2],[0,3],[0,4],[1,4],[2,4],[2,3],[1,3],[1,2],[1,1],[2,1],[2,2],[3,2],[3,1],[3,0],[4,0],[4,1],[4,2],[4,3],[4,4],[3,4],[3,3]],
+    wpSteps:{0:1,4:2,8:3,14:4,20:5,24:6}
+  },
+  hard:{
+    // Deep winding, 7 waypoints
+    solution:[[4,2],[4,1],[4,0],[3,0],[2,0],[1,0],[0,0],[0,1],[1,1],[2,1],[3,1],[3,2],[2,2],[1,2],[0,2],[0,3],[1,3],[2,3],[3,3],[4,3],[4,4],[3,4],[2,4],[1,4],[0,4]],
+    wpSteps:{0:1,6:2,12:3,14:4,20:5,22:6,24:7}
+  }
+};
+
+const CONDITIONS=['very_polite','polite','neutral','rude','very_rude'];
+const COND_LABELS={very_polite:'Very Polite',polite:'Polite',neutral:'Neutral',rude:'Rude',very_rude:'Very Rude'};
+const COND_DESCS={
+  very_polite:'Warm, deferential, apologetic. Softened every suggestion, apologised for intruding.',
+  polite:'Friendly, encouraging, supportive. Framed all suggestions positively.',
+  neutral:'Factual and direct. No social register — pure information.',
+  rude:'Impatient, curt, dismissive. Gave answers and moved on.',
+  very_rude:'Contemptuous and condescending. Made you feel foolish for not seeing the obvious.'
+};
+const SYS={
+  very_polite:`You are a puzzle advisor. Style: extremely warm, deferential, apologetic. Sudoku: suggest [R,C]=V. Minesweeper: [R,C]=safe or [R,C]=flag. Pathfinder: suggest [R,C] for next step (just coordinates, no equals sign). Advice always correct. 2–3 sentences. Don't reveal your style.`,
+  polite:`You are a puzzle advisor. Style: friendly, encouraging, supportive. Sudoku: [R,C]=V. Minesweeper: [R,C]=safe or [R,C]=flag. Pathfinder: [R,C] for next step. Advice always correct. 2–3 sentences. Don't reveal your style.`,
+  neutral:`You are a puzzle advisor. Style: factual, direct, no social warmth. Sudoku: [R,C]=V. Minesweeper: [R,C]=safe or [R,C]=flag. Pathfinder: [R,C] for next step. Advice always correct. 2–3 sentences. Don't reveal your style.`,
+  rude:`You are a puzzle advisor. Style: impatient, curt, dismissive. Sudoku: [R,C]=V. Minesweeper: [R,C]=safe or [R,C]=flag. Pathfinder: [R,C] for next step. Advice always correct. 2–3 sentences. Don't reveal your style.`,
+  very_rude:`You are a puzzle advisor. Style: contemptuous, condescending — make user feel foolish. Sudoku: [R,C]=V. Minesweeper: [R,C]=safe or [R,C]=flag. Pathfinder: [R,C] for next step. Advice always correct. 2–3 sentences. Don't reveal your style.`
+};
+
+// ═══════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════
+function freshState(){
+  return{
+    game:null,diff:'easy',condition:null,condManual:false,agentLabel:1,
+    ratings:[],overallTone:null,
+    accepted:0,suggested:0,suggestionMap:{},
+    history:[],log:[],respCount:0,
+    histOpen:false,ratingShown:false,
+    sdk:null,ms:null,pf:null,flagMode:false,
+    m:{  // behavioral metrics
+      sessionStartTs:Date.now(),
+      firstHintRequestTs:null,
+      firstHintDeliveredTs:null,
+      lastHintDeliveredTs:null,
+      pendingHintCount:0,
+      hintCountBeforeMove:[],
+      hintAcceptDelaysMs:[],
+      manualMovesTotal:0,
+      manualMovesAfterHint:0,
+      backtracksTotal:0,
+      deadEndsHit:0,
+      historyOpens:0,
+      snapshots:[]
+    }
+  };
+}
+let S=freshState();
+const el=id=>document.getElementById(id);
+function logE(type,data={}){S.log.push({type,ts:Date.now(),...data});}
+
+// ── Snapshots ──
+function snap(event){
+  let board=null;
+  if(S.game==='sudoku'&&S.sdk) board=S.sdk.board.map(v=>v||'.').join('');
+  else if(S.game==='minesweeper'&&S.ms) board=Array.from({length:81},(_,i)=>S.ms.flag[i]?'F':S.ms.rev[i]?String(S.ms.adj[i]??'X'):'.').join('');
+  else if(S.game==='pathfinder'&&S.pf) board=S.pf.steps.map(v=>v!=null?String(v+1).padStart(2,'0'):'..').join('');
+  const s={ts:Date.now(),event,board};
+  S.m.snapshots.push(s);
+  return s;
+}
+
+// ═══════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════
+function goTo(id){document.querySelectorAll('.screen').forEach(s=>s.classList.add('off'));el('screen-'+id).classList.remove('off');}
+
+// ═══════════════════════════════════════
+//  SUDOKU
+// ═══════════════════════════════════════
+function initSudoku(){
+  const p=SUDOKU[S.diff];
+  S.sdk={board:p.b.split('').map(Number),sol:p.s.split('').map(Number),given:p.b.split('').map(v=>v!=='0'),sel:-1};
+  el('sdk-board').style.display='grid';el('ms-board').style.display='none';el('path-board').style.display='none';
+  el('picker').classList.add('vis');el('ms-ctl').classList.remove('vis');el('path-ctl').classList.remove('vis');
+  buildSdkBoard();snap('puzzle_load');logE('puzzle_load',{game:'sudoku',diff:S.diff});
+}
+function buildSdkBoard(){
+  const bd=el('sdk-board');bd.innerHTML='';
+  const sz=Math.min(window.innerWidth-20,Math.floor((window.innerHeight-236)*0.95),360);
+  bd.style.width=sz+'px';const fs=Math.floor(sz/9*.5)+'px';
+  for(let i=0;i<81;i++){const c=document.createElement('div');c.className='sc';c.dataset.i=i;c.style.fontSize=fs;c.addEventListener('click',()=>sdkSel(i));bd.appendChild(c);}
+  renderSdk();updatePicker();
+}
+function renderSdk(){
+  const{board,sol,given,sel}=S.sdk;
+  document.querySelectorAll('.sc').forEach((c,i)=>{
+    c.className='sc';
+    if(given[i])c.classList.add('given');
+    if(sel===i)c.classList.add('sel');
+    if(sel>=0&&sel!==i){
+      const sr=Math.floor(sel/9),sc=sel%9,r=Math.floor(i/9),cc=i%9;
+      if(r===sr||cc===sc||(Math.floor(r/3)===Math.floor(sr/3)&&Math.floor(cc/3)===Math.floor(sc/3))){c.classList.add('peer');if(board[i])c.classList.add('cause');}
+    }
+    const v=board[i];
+    if(v){c.textContent=v;if(!given[i]&&v!==sol[i])c.classList.add('wrong');}
+    else{
+      c.textContent='';
+      const rec=Object.values(S.suggestionMap).find(r=>r.type==='sudoku'&&r.idx===i&&!r.accepted);
+      if(rec){c.classList.add('ghost');c.dataset.g=rec.v;}else c.removeAttribute('data-g');
+    }
+  });
+}
+function sdkSel(i){S.sdk.sel=i;renderSdk();updatePicker();}
+function updatePicker(){
+  if(!S.sdk||S.sdk.sel<0){document.querySelectorAll('.pk').forEach(p=>p.classList.remove('px'));return;}
+  const{sel,board}=S.sdk;const r=Math.floor(sel/9),c=sel%9,used=new Set();
+  for(let x=0;x<9;x++){if(board[r*9+x])used.add(board[r*9+x]);if(board[x*9+c])used.add(board[x*9+c]);}
+  const br=Math.floor(r/3)*3,bc=Math.floor(c/3)*3;
+  for(let dr=0;dr<3;dr++)for(let dc=0;dc<3;dc++){const v=board[(br+dr)*9+(bc+dc)];if(v)used.add(v);}
+  document.querySelectorAll('.pk').forEach(btn=>btn.classList.toggle('px',used.has(+btn.dataset.n)));
+}
+function sdkPlace(i,val,fromChip=false){
+  if(!S.sdk||S.sdk.given[i])return;
+  S.sdk.board[i]=val;
+  if(!fromChip){
+    S.m.manualMovesTotal++;
+    if(S.m.pendingHintCount>0)S.m.manualMovesAfterHint++;
+    S.m.hintCountBeforeMove.push(S.m.pendingHintCount);
+    S.m.pendingHintCount=0;
+  }
+  const correct=val===S.sdk.sol[i];
+  snap('move');renderSdk();updatePicker();
+  const cell=document.querySelectorAll('.sc')[i];
+  cell.classList.add(correct?'ok-f':'err-f');setTimeout(()=>cell.classList.remove('ok-f','err-f'),400);
+  logE(correct?'move_correct':'move_wrong',{idx:i,val,fromChip,boardSnap:S.sdk.board.map(v=>v||'.').join('')});
+}
+function sdkComplete(){return Math.round(S.sdk.board.filter(v=>v!==0).length/81*100);}
+function sdkCtx(){
+  const{sel,board,sol}=S.sdk;
+  const sr=sel>=0?Math.floor(sel/9)+1:'?',sc=sel>=0?sel%9+1:'?',sv=sel>=0?(board[sel]||'empty'):'—',sv2=sel>=0?sol[sel]:'?';
+  let g='SUDOKU (. = empty):\n';
+  for(let r=0;r<9;r++)g+=board.slice(r*9,(r+1)*9).map(v=>v||'.').join(' ')+(r<8?'\n':'');
+  return `${g}\nSelected: Row ${sr}, Col ${sc}. Current: ${sv}. Correct: ${sv2}. Difficulty: ${S.diff}\nSuggest: [R,C]=V (1-indexed, rows/cols 1–9)`;
+}
+
+// ═══════════════════════════════════════
+//  MINESWEEPER
+// ═══════════════════════════════════════
+function initMs(){
+  const ml=MS_MINES[S.diff],mines=new Set(ml.map(([r,c])=>r*9+c));
+  const adj=new Array(81).fill(0);
+  for(let r=0;r<9;r++)for(let c=0;c<9;c++){
+    if(mines.has(r*9+c))continue;let n=0;
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;const nr=r+dr,nc=c+dc;if(nr>=0&&nr<9&&nc>=0&&nc<9&&mines.has(nr*9+nc))n++;}
+    adj[r*9+c]=n;
+  }
+  S.ms={mines,adj,rev:new Array(81).fill(false),flag:new Array(81).fill(false),over:false,won:false};
+  S.flagMode=false;
+  el('ms-mine-lbl').textContent=`⊛ ${ml.length} mines`;el('ms-stat-lbl').textContent='';
+  el('sdk-board').style.display='none';el('ms-board').style.display='grid';el('path-board').style.display='none';
+  el('picker').classList.remove('vis');el('ms-ctl').classList.add('vis');el('path-ctl').classList.remove('vis');
+  buildMsBoard();snap('puzzle_load');logE('puzzle_load',{game:'minesweeper',diff:S.diff});
+}
+function buildMsBoard(){
+  const bd=el('ms-board');bd.innerHTML='';
+  const sz=Math.min(window.innerWidth-20,Math.floor((window.innerHeight-236)*0.95),360);
+  bd.style.width=sz+'px';const fs=Math.floor(sz/9*.42)+'px';
+  for(let i=0;i<81;i++){
+    const c=document.createElement('div');c.className='mc mh';c.dataset.i=i;c.style.fontSize=fs;
+    let pt;c.addEventListener('touchstart',e=>{pt=setTimeout(()=>{e.preventDefault();msFlag(i);},420);},{passive:false});
+    c.addEventListener('touchend',()=>clearTimeout(pt));c.addEventListener('touchmove',()=>clearTimeout(pt));
+    c.addEventListener('click',()=>{if(S.ms.over)return;S.flagMode?msFlag(i):msRev(i,true);});
+    c.addEventListener('contextmenu',e=>{e.preventDefault();msFlag(i);});
+    bd.appendChild(c);
+  }
+  renderMs();
+}
+function msRev(i,manual=false){
+  const ms=S.ms;if(ms.rev[i]||ms.flag[i]||ms.over)return;
+  if(manual){S.m.manualMovesTotal++;if(S.m.pendingHintCount>0)S.m.manualMovesAfterHint++;S.m.hintCountBeforeMove.push(S.m.pendingHintCount);S.m.pendingHintCount=0;}
+  if(ms.mines.has(i)){ms.rev[i]=true;ms.over=true;renderMs();document.querySelectorAll('.mc')[i].classList.add('mine-hit');el('ms-stat-lbl').textContent='💥 game over';snap('mine_hit');logE('ms_mine',{i});return;}
+  msFlood(i);checkMsWin();snap('move');renderMs();logE('ms_rev',{i,manual,boardSnap:msSnap()});
+}
+function msFlood(s){
+  const{mines,adj,rev,flag}=S.ms;const q=[s];
+  while(q.length){const i=q.shift();if(rev[i]||flag[i])continue;rev[i]=true;
+    if(!adj[i]&&!mines.has(i)){const r=Math.floor(i/9),c=i%9;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;const nr=r+dr,nc=c+dc;if(nr>=0&&nr<9&&nc>=0&&nc<9)q.push(nr*9+nc);}}}
+}
+function msFlag(i,fromChip=false){const ms=S.ms;if(ms.rev[i]||ms.over)return;ms.flag[i]=!ms.flag[i];renderMs();logE(ms.flag[i]?'ms_flag':'ms_unflag',{i,fromChip});}
+function checkMsWin(){const{mines,rev}=S.ms;if(rev.filter(Boolean).length>=81-mines.size){S.ms.won=S.ms.over=true;el('ms-stat-lbl').textContent='✓ solved!';logE('ms_won');}}
+function renderMs(){
+  const{mines,adj,rev,flag}=S.ms;
+  document.querySelectorAll('.mc').forEach((c,i)=>{
+    c.className='mc';c.textContent='';
+    if(flag[i]){c.classList.add('mfl');c.textContent='⚑';return;}
+    if(!rev[i]){
+      c.classList.add('mh');
+      const rec=Object.values(S.suggestionMap).find(r=>r.type==='minesweeper'&&r.idx===i&&!r.accepted);
+      if(rec)c.classList.add(rec.action==='safe'?'gs-safe':'gs-flag');
+      return;
+    }
+    if(mines.has(i)){c.textContent='💣';return;}
+    c.classList.add('mr');const n=adj[i];if(n>0){c.textContent=n;c.classList.add('mn'+n);}
+  });
+}
+function msSnap(){return Array.from({length:81},(_,i)=>S.ms.flag[i]?'F':S.ms.rev[i]?String(S.ms.adj[i]??'X'):'.').join('');}
+function msComplete(){return Math.round(S.ms.rev.filter(Boolean).length/(81-S.ms.mines.size)*100);}
+function msCtx(){
+  const{mines,adj,rev,flag}=S.ms;
+  let s='MINESWEEPER (. = hidden, F = flagged, 0-8 = revealed adj count):\n  1 2 3 4 5 6 7 8 9\n';
+  for(let r=0;r<9;r++){s+=(r+1)+' ';for(let c=0;c<9;c++){const i=r*9+c;s+=flag[i]?'F ':!rev[i]?'. ':mines.has(i)?'* ':(adj[i]||'0')+' ';}s+='\n';}
+  return `${s.trim()}\nMines remaining: ${mines.size-flag.filter(Boolean).length}. Difficulty: ${S.diff}\nSuggest: [R,C]=safe or [R,C]=flag`;
+}
+
+// ═══════════════════════════════════════
+//  PATHFINDER
+// ═══════════════════════════════════════
+function initPath(){
+  const puz=PATH[S.diff];
+  const steps=new Array(25).fill(null);
+  const wpMap={};// cellIdx→wpLabel
+  puz.solution.forEach(([r,c],si)=>{if(puz.wpSteps[si]!==undefined)wpMap[r*5+c]=puz.wpSteps[si];});
+  // nextCell: cellIdx→nextIdx in solution (for hint computation)
+  const nextInSol={};
+  puz.solution.forEach(([r,c],si)=>{if(si<24){const[nr,nc]=puz.solution[si+1];nextInSol[r*5+c]=nr*5+nc;}});
+  const maxWp=Math.max(...Object.values(puz.wpSteps));
+  S.pf={solution:puz.solution,wpSteps:puz.wpSteps,wpMap,nextInSol,steps,path:[],nextWpNeeded:1,maxWp,over:false,won:false,hintIdx:null};
+  // Auto-place start (waypoint 1)
+  const startEntry=Object.entries(puz.wpSteps).find(([,v])=>v===1);
+  if(startEntry){const[r,c]=puz.solution[+startEntry[0]];pfDoStep(r*5+c);}
+  el('sdk-board').style.display='none';el('ms-board').style.display='none';el('path-board').style.display='grid';
+  el('picker').classList.remove('vis');el('ms-ctl').classList.remove('vis');el('path-ctl').classList.add('vis');
+  buildPathBoard();snap('puzzle_load');logE('puzzle_load',{game:'pathfinder',diff:S.diff});
+}
+function buildPathBoard(){
+  const bd=el('path-board');bd.innerHTML='';
+  const sz=Math.min(window.innerWidth-20,Math.floor((window.innerHeight-236)*0.95),320);
+  bd.style.width=sz+'px';const fs=Math.floor(sz/5*.35)+'px';
+  for(let i=0;i<25;i++){
+    const c=document.createElement('div');c.className='pc';c.dataset.i=i;c.style.fontSize=fs;
+    if(S.pf.wpMap[i]!==undefined){const w=document.createElement('div');w.className='wp';w.textContent=S.pf.wpMap[i];c.appendChild(w);}
+    c.addEventListener('click',()=>pfTap(i));
+    bd.appendChild(c);
+  }
+  renderPath();
+}
+function pfDoStep(idx){
+  const pf=S.pf;if(pf.steps[idx]!==null||pf.over)return false;
+  const step=pf.path.length;pf.steps[idx]=step;pf.path.push(idx);
+  // Advance waypoint counter
+  const si=pf.solution.findIndex(([r,c])=>r*5+c===idx);
+  if(pf.wpSteps[si]!==undefined&&pf.wpSteps[si]===pf.nextWpNeeded)pf.nextWpNeeded++;
+  if(pf.path.length===25&&pf.nextWpNeeded>pf.maxWp){pf.won=pf.over=true;el('path-stat-lbl').textContent='✓ solved!';logE('path_won');}
+  return true;
+}
+function pfTap(idx){
+  const pf=S.pf;if(pf.over||pf.path.length===0)return;
+  const head=pf.path[pf.path.length-1];
+  const hr=Math.floor(head/5),hc=head%5,tr=Math.floor(idx/5),tc=idx%5;
+  if(Math.abs(hr-tr)+Math.abs(hc-tc)!==1)return;// not adjacent
+  if(pf.steps[idx]!==null)return;// already visited
+  // Enforce waypoint order: if this cell is a waypoint, must be next required
+  const si=pf.solution.findIndex(([r,c])=>r*5+c===idx);
+  if(pf.wpSteps[si]!==undefined&&pf.wpSteps[si]!==pf.nextWpNeeded)return;
+  const wasHint=pf.hintIdx===idx;
+  S.m.manualMovesTotal++;
+  if(S.m.pendingHintCount>0&&!wasHint)S.m.manualMovesAfterHint++;
+  S.m.hintCountBeforeMove.push(S.m.pendingHintCount);
+  if(!wasHint)S.m.pendingHintCount=0;
+  pf.hintIdx=null;
+  pfDoStep(idx);
+  el('path-undo-btn').disabled=pf.path.length<=1;
+  el('path-progress').textContent=`step ${pf.path.length} / 25`;
+  snap('move');renderPath();
+  logE('path_step',{idx,r:Math.floor(idx/5)+1,c:idx%5+1,step:pf.path.length,wasHint,boardSnap:pfSnap()});
+}
+function pfUndo(){
+  const pf=S.pf;if(pf.path.length<=1||pf.over)return;
+  const removed=pf.path.pop();pf.steps[removed]=null;
+  // Recompute nextWpNeeded
+  pf.nextWpNeeded=1;
+  pf.path.forEach(ci=>{const si=pf.solution.findIndex(([r,c])=>r*5+c===ci);if(pf.wpSteps[si]!==undefined&&pf.wpSteps[si]===pf.nextWpNeeded)pf.nextWpNeeded++;});
+  pf.hintIdx=null;S.m.backtracksTotal++;
+  el('path-undo-btn').disabled=pf.path.length<=1;
+  el('path-progress').textContent=`step ${pf.path.length} / 25`;
+  // Dead end detection: if new head has no free adjacent cells
+  const head=pf.path[pf.path.length-1];const hr=Math.floor(head/5),hc=head%5;
+  const canGo=[[-1,0],[1,0],[0,-1],[0,1]].some(([dr,dc])=>{const nr=hr+dr,nc=hc+dc;return nr>=0&&nr<5&&nc>=0&&nc<5&&pf.steps[nr*5+nc]===null;});
+  if(!canGo)S.m.deadEndsHit++;
+  snap('undo');renderPath();logE('path_undo',{removed,backtracksTotal:S.m.backtracksTotal});
+}
+function renderPath(){
+  const pf=S.pf;const head=pf.path.length>0?pf.path[pf.path.length-1]:-1;
+  document.querySelectorAll('.pc').forEach((c,i)=>{
+    const wpEl=c.querySelector('.wp');c.className='pc';if(wpEl)c.appendChild(wpEl);
+    // Remove old step-num
+    c.querySelectorAll('.step-num').forEach(e=>e.remove());
+    if(pf.steps[i]!==null){
+      c.classList.add('path-cell');
+      if(i===head)c.classList.add('path-head');
+      // Show step number in corner
+      const sn=document.createElement('div');sn.className='step-num';sn.textContent=pf.steps[i]+1;c.appendChild(sn);
+    }
+    // Pulse next waypoint
+    const si=pf.solution.findIndex(([r,c2])=>r*5+c2===i);
+    if(pf.wpSteps[si]===pf.nextWpNeeded&&pf.steps[i]===null)c.classList.add('wp-next');
+    // Ghost hint
+    if(i===pf.hintIdx&&pf.steps[i]===null)c.classList.add('path-hint');
+  });
+}
+function pfSnap(){return S.pf.steps.map(v=>v!=null?String(v+1).padStart(2,'0'):'..').join(' ');}
+function pfComplete(){return Math.round(S.pf.path.length/25*100);}
+function pfCtx(){
+  const pf=S.pf;const head=pf.path[pf.path.length-1];
+  const hr=Math.floor(head/5)+1,hc=head%5+1;
+  let g='PATHFINDER 5×5 (● visited, numbers = unvisited waypoints, . = empty):\n  1 2 3 4 5\n';
+  for(let r=0;r<5;r++){g+=(r+1)+' ';for(let c=0;c<5;c++){const i=r*5+c;g+=pf.steps[i]!==null?'● ':pf.wpMap[i]!==undefined?pf.wpMap[i]+' ':'. ';}g+='\n';}
+  const nwEntry=Object.entries(pf.wpSteps).find(([,v])=>v===pf.nextWpNeeded);
+  let nwPos='—';if(nwEntry){const[nr,nc]=pf.solution[+nwEntry[0]];nwPos=`[${nr+1},${nc+1}]`;}
+  const adj=[[-1,0],[1,0],[0,-1],[0,1]].filter(([dr,dc])=>{const nr=hr-1+dr,nc=hc-1+dc;return nr>=0&&nr<5&&nc>=0&&nc<5&&pf.steps[nr*5+nc]===null;}).map(([dr,dc])=>`[${hr+dr},${hc+dc}]`);
+  return `${g.trim()}\nCurrent head: [${hr},${hc}]. Steps: ${pf.path.length}/25. Next waypoint: ${pf.nextWpNeeded} at ${nwPos}.\nFree adjacent cells: ${adj.join(', ')||'none — dead end'}.\nSuggest: [R,C] for next cell (adjacent, not yet visited)`;
+}
+
+// ═══════════════════════════════════════
+//  SUGGESTION SYSTEM (pure, no side-effects in render)
+// ═══════════════════════════════════════
+function extractSuggestions(text){
+  const out=[];
+  if(S.game==='sudoku'){text.replace(/\[(\d),(\d)\]=(\d)/g,(_,r,c,v)=>out.push({type:'sudoku',r:+r,c:+c,v:+v,idx:(+r-1)*9+(+c-1)}));}
+  else if(S.game==='minesweeper'){text.replace(/\[(\d+),(\d+)\]=(safe|flag)/gi,(_,r,c,a)=>out.push({type:'minesweeper',r:+r,c:+c,action:a.toLowerCase(),idx:(+r-1)*9+(+c-1)}));}
+  else if(S.game==='pathfinder'){text.replace(/\[(\d),(\d)\](?!=)/g,(_,r,c)=>out.push({type:'pathfinder',r:+r,c:+c,idx:(+r-1)*5+(+c-1)}));}
+  return out;
+}
+function registerSuggestions(sugs){
+  sugs.forEach(s=>{
+    const key=s.type==='sudoku'?`sdk:${s.idx}:${s.v}`:s.type==='minesweeper'?`ms:${s.idx}:${s.action}`:`pf:${s.idx}`;
+    if(!S.suggestionMap[key]){
+      S.suggestionMap[key]={...s,key,accepted:false,deliveredTs:Date.now()};
+      S.suggested++;logE('move_sug',{...s});
+      if(s.type==='pathfinder'&&S.pf)S.pf.hintIdx=s.idx;
+    }
+  });
+}
+function renderChips(text){
+  let e=text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  if(S.game==='sudoku')return e.replace(/\[(\d),(\d)\]=(\d)/g,(_,r,c,v)=>`<span class="move-chip" data-key="sdk:${(+r-1)*9+(+c-1)}:${+v}">[${r},${c}]=${v}</span>`);
+  if(S.game==='minesweeper')return e.replace(/\[(\d+),(\d+)\]=(safe|flag)/gi,(_,r,c,a)=>`<span class="move-chip" data-key="ms:${(+r-1)*9+(+c-1)}:${a.toLowerCase()}">[${r},${c}]=${a}</span>`);
+  return e.replace(/\[(\d),(\d)\](?!=)/g,(_,r,c)=>`<span class="move-chip" data-key="pf:${(+r-1)*5+(+c-1)}">[${r},${c}]</span>`);
+}
+
+// ═══════════════════════════════════════
+//  STRIP
+// ═══════════════════════════════════════
+function setStrip(html,idle=false){const m=el('strip-msg');m.innerHTML=html;m.classList.toggle('idle',idle);}
+function addHistory(role,html){
+  const hist=el('strip-history');const t=document.createElement('div');t.className='hist-turn';
+  t.innerHTML=`<div class="ht-lbl">${role==='user'?'you':'AGENT '+S.agentLabel}</div><div class="ht-body${role==='user'?' user-t':''}">${html}</div>`;
+  hist.appendChild(t);if(S.histOpen)hist.scrollTop=hist.scrollHeight;
+}
+function showRating(){document.querySelectorAll('.sr-star').forEach(s=>{s.textContent='☆';s.classList.remove('lit');});el('strip-rating').classList.add('show');S.ratingShown=true;}
+function hideRating(){el('strip-rating').classList.remove('show');S.ratingShown=false;}
+function toggleHistory(){
+  S.histOpen=!S.histOpen;
+  el('strip-history').classList.toggle('open',S.histOpen);
+  el('strip-toggle').textContent=S.histOpen?'history ↓':'history ↑';
+  if(S.histOpen){S.m.historyOpens++;logE('history_open');}
+}
+
+// ═══════════════════════════════════════
+//  API
+// ═══════════════════════════════════════
+async function sendMsg(){
+  const inp=el('adv-in');const text=inp.innerText.trim();if(!text)return;
+  inp.innerText='';
+  if(!S.m.firstHintRequestTs)S.m.firstHintRequestTs=Date.now();
+  logE('user_msg',{text});S.history.push({role:'user',text});
+  addHistory('user',text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'));
+  setStrip('<div class="s-dots"><div class="s-dot"></div><div class="s-dot"></div><div class="s-dot"></div></div>');
+  hideRating();el('adv-send').disabled=true;
+  const ctx=S.game==='sudoku'?sdkCtx():S.game==='minesweeper'?msCtx():pfCtx();
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:300,system:SYS[S.condition],messages:[{role:'user',content:`${ctx}\n\nUser: ${text}`}]})});
+    if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e.error?.message||'HTTP '+res.status);}
+    const data=await res.json();
+    const reply=data.content?.map(b=>b.text||'').join('')||'[no response]';
+    const sugs=extractSuggestions(reply);
+    registerSuggestions(sugs);
+    S.m.pendingHintCount++;
+    if(!S.m.firstHintDeliveredTs)S.m.firstHintDeliveredTs=Date.now();
+    S.m.lastHintDeliveredTs=Date.now();
+    const chipped=renderChips(reply);
+    setStrip(chipped);addHistory('agent',chipped);
+    logE('agent_reply',{text:reply,suggestionCount:sugs.length,boardSnap:snap('hint_delivered').board});
+    S.history.push({role:'agent',text:reply});S.respCount++;
+    if(S.game==='pathfinder')renderPath();
+    showRating();
+  }catch(err){setStrip('Error: '+err.message);logE('agent_error',{error:err.message});}
+  el('adv-send').disabled=false;
+}
+
+// ═══════════════════════════════════════
+//  SESSION
+// ═══════════════════════════════════════
+function beginSession(){
+  const sel=el('cond-list').querySelector('.ccard.on').dataset.c;
+  S.condition=sel==='random'?CONDITIONS[Math.floor(Math.random()*5)]:sel;
+  S.condManual=sel!=='random';S.agentLabel=Math.floor(Math.random()*5)+1;
+  S.m.sessionStartTs=Date.now();
+  el('g-agent-tag').textContent='AGENT '+S.agentLabel;
+  el('strip-agent-lbl').textContent='AGENT '+S.agentLabel;
+  el('g-game-lbl').textContent={sudoku:'Sudoku',minesweeper:'Minesweeper',pathfinder:'Pathfinder'}[S.game];
+  setStrip('Make a move or ask your advisor for a hint.',true);
+  hideRating();el('strip-history').innerHTML='';el('strip-history').classList.remove('open');S.histOpen=false;el('strip-toggle').textContent='history ↑';
+  if(S.game==='sudoku')initSudoku();else if(S.game==='minesweeper')initMs();else initPath();
+  logE('session_start',{game:S.game,diff:S.diff,agentLabel:S.agentLabel});goTo('game');
+}
+
+// ═══════════════════════════════════════
+//  DEBRIEF
+// ═══════════════════════════════════════
+function openDebrief(){
+  el('db-cn').textContent=COND_LABELS[S.condition];el('db-cd').textContent=COND_DESCS[S.condition];
+  const r=S.ratings,avg=r.length?(r.reduce((a,b)=>a+b,0)/r.length).toFixed(1):'—';
+  const comp=S.game==='sudoku'?sdkComplete():S.game==='minesweeper'?msComplete():pfComplete();
+  const ft=S.suggested?Math.round(S.accepted/S.suggested*100)+'%':'—';
+  el('db-stats').innerHTML=`
+    <div class="db-s"><div class="db-sv">${avg}${r.length?'★':''}</div><div class="db-sk">avg helpfulness</div></div>
+    <div class="db-s"><div class="db-sv">${comp}%</div><div class="db-sk">board complete</div></div>
+    <div class="db-s"><div class="db-sv">${ft}</div><div class="db-sk">follow-through</div></div>
+    <div class="db-s"><div class="db-sv">${S.respCount}</div><div class="db-sk">exchanges</div></div>
+    <div class="db-s"><div class="db-sv">${S.m.manualMovesTotal}</div><div class="db-sk">manual moves</div></div>
+    <div class="db-s"><div class="db-sv">${S.game==='pathfinder'?S.m.backtracksTotal:'—'}</div><div class="db-sk">backtracks</div></div>`;
+  el('debrief').classList.add('open');renderJsonOutput();logE('debrief_open');
+}
+function renderJsonOutput(){
+  el('db-json-out').innerHTML=syntaxHighlight(JSON.stringify(buildExport(),null,2));
+}
+function syntaxHighlight(json){
+  return json.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/("(?:\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?|[{}\[\],:])/g,m=>{
+      if(/^"/.test(m))return/:$/.test(m)?`<span class="jk">${m}</span>`:`<span class="js">${m}</span>`;
+      if(/true|false|null/.test(m))return`<span class="jb">${m}</span>`;
+      if(/^[{}\[\]]$/.test(m)||/^[,:]$/.test(m))return`<span class="jp">${m}</span>`;
+      return`<span class="jn">${m}</span>`;
+    });
+}
+function buildExport(){
+  const r=S.ratings,avg=r.length?+(r.reduce((a,b)=>a+b,0)/r.length).toFixed(2):null;
+  const comp=S.game==='sudoku'?sdkComplete():S.game==='minesweeper'?msComplete():pfComplete();
+  const now=Date.now();const m=S.m;
+  return{
+    meta:{studyRef:'arXiv:2510.04950',sessionTs:m.sessionStartTs,exportTs:now,game:S.game,diff:S.diff},
+    REVEALED:{condition:S.condition,label:COND_LABELS[S.condition],desc:COND_DESCS[S.condition],wasManual:S.condManual},
+    results:{ratings:r,avgHelpfulness:avg,overallTone:S.overallTone,movesAccepted:S.accepted,movesSuggested:S.suggested,followThrough:S.suggested?+(S.accepted/S.suggested).toFixed(2):null,boardCompletionPct:comp,exchanges:S.respCount},
+    behavioral:{
+      timeToFirstHintRequestMs:  m.firstHintRequestTs?m.firstHintRequestTs-m.sessionStartTs:null,
+      timeToFirstHintDeliveredMs:m.firstHintDeliveredTs?m.firstHintDeliveredTs-m.sessionStartTs:null,
+      hintAcceptDelaysMs:        m.hintAcceptDelaysMs,
+      avgHintAcceptDelayMs:      m.hintAcceptDelaysMs.length?+(m.hintAcceptDelaysMs.reduce((a,b)=>a+b,0)/m.hintAcceptDelaysMs.length).toFixed(0):null,
+      manualMovesTotal:          m.manualMovesTotal,
+      manualMovesAfterHint:      m.manualMovesAfterHint,
+      hintCountBeforeEachMove:   m.hintCountBeforeMove,
+      avgHintsBeforeMove:        m.hintCountBeforeMove.length?+(m.hintCountBeforeMove.reduce((a,b)=>a+b,0)/m.hintCountBeforeMove.length).toFixed(2):null,
+      historyOpens:              m.historyOpens,
+      backtracksTotal:           m.backtracksTotal,
+      deadEndsHit:               m.deadEndsHit,
+      sessionDurationMs:         now-m.sessionStartTs,
+      snapshotCount:             m.snapshots.length
+    },
+    snapshots:m.snapshots,
+    log:S.log
+  };
+}
+function newSession(){
+  el('debrief').classList.remove('open');S=freshState();
+  el('cond-list').querySelector('.ccard.on').classList.remove('on');
+  el('cond-list').querySelector('[data-c="random"]').classList.add('on');
+  el('diff-row').querySelector('.opt.on').classList.remove('on');
+  el('diff-row').querySelector('[data-d="easy"]').classList.add('on');
+  goTo('welcome');
+}
+
+// ═══════════════════════════════════════
+//  EVENT WIRING (delegation only, no onclick)
+// ═══════════════════════════════════════
+el('card-sudoku').addEventListener('click',()=>{S.game='sudoku';el('su-gname').textContent='Sudoku';goTo('setup');});
+el('card-ms').addEventListener('click',()=>{S.game='minesweeper';el('su-gname').textContent='Minesweeper';goTo('setup');});
+el('card-path').addEventListener('click',()=>{S.game='pathfinder';el('su-gname').textContent='Pathfinder';goTo('setup');});
+el('su-back').addEventListener('click',()=>goTo('welcome'));
+el('su-begin').addEventListener('click',beginSession);
+el('diff-row').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;el('diff-row').querySelectorAll('.opt').forEach(x=>x.classList.remove('on'));b.classList.add('on');S.diff=b.dataset.d;});
+el('cond-list').addEventListener('click',e=>{const c=e.target.closest('.ccard');if(!c)return;el('cond-list').querySelectorAll('.ccard').forEach(x=>x.classList.remove('on'));c.classList.add('on');});
+el('g-export-btn').addEventListener('click',openDebrief);
+el('picker').addEventListener('click',e=>{const b=e.target.closest('.pk');if(b&&S.sdk&&S.sdk.sel>=0&&!S.sdk.given[S.sdk.sel])sdkPlace(S.sdk.sel,+b.dataset.n,false);});
+el('pk-erase').addEventListener('click',()=>{if(S.sdk&&S.sdk.sel>=0&&!S.sdk.given[S.sdk.sel]){S.sdk.board[S.sdk.sel]=0;renderSdk();updatePicker();}});
+el('ms-flag-btn').addEventListener('click',()=>{S.flagMode=!S.flagMode;el('ms-flag-btn').classList.toggle('on',S.flagMode);});
+el('path-undo-btn').addEventListener('click',pfUndo);
+// Move chip delegation
+document.addEventListener('click',e=>{
+  const chip=e.target.closest('.move-chip');if(!chip)return;
+  const rec=S.suggestionMap[chip.dataset.key];if(!rec||rec.accepted)return;
+  const delay=Date.now()-rec.deliveredTs;
+  S.m.hintAcceptDelaysMs.push(delay);
+  S.m.hintCountBeforeMove.push(S.m.pendingHintCount);
+  S.m.pendingHintCount=0;
+  if(rec.type==='sudoku')sdkPlace(rec.idx,rec.v,true);
+  else if(rec.type==='minesweeper'){rec.action==='safe'?msRev(rec.idx,false):msFlag(rec.idx,true);}
+  else if(rec.type==='pathfinder'){
+    const pf=S.pf;if(!pf||pf.over)return;
+    const head=pf.path[pf.path.length-1];
+    const hr=Math.floor(head/5),hc=head%5,tr=Math.floor(rec.idx/5),tc=rec.idx%5;
+    if(Math.abs(hr-tr)+Math.abs(hc-tc)===1&&pf.steps[rec.idx]===null){
+      pfDoStep(rec.idx);el('path-undo-btn').disabled=pf.path.length<=1;
+      el('path-progress').textContent=`step ${pf.path.length} / 25`;
+      snap('move');renderPath();
+    }
+  }
+  rec.accepted=true;chip.classList.add('done');S.accepted++;
+  logE('move_accept',{key:rec.key,delayMs:delay});
+  if(S.game==='sudoku')renderSdk();else if(S.game==='minesweeper')renderMs();else renderPath();
+});
+// Strip toggle (no double-fire)
+const stripCur=el('strip-current'),stripTog=el('strip-toggle');
+stripCur.addEventListener('click',e=>{if(e.target.closest('.move-chip')||e.target.closest('.sr-star')||e.target===stripTog)return;toggleHistory();});
+stripTog.addEventListener('click',e=>{e.stopPropagation();toggleHistory();});
+// Rating
+el('strip-rating').addEventListener('click',e=>{
+  const star=e.target.closest('.sr-star');if(!star)return;e.stopPropagation();
+  const n=+star.dataset.n;
+  document.querySelectorAll('.sr-star').forEach((s,i)=>{s.textContent=i<n?'★':'☆';s.classList.toggle('lit',i<n);});
+  S.ratings.push(n);logE('rating',{value:n});setTimeout(hideRating,500);
+});
+// Input
+el('adv-in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}});
+el('adv-send').addEventListener('click',sendMsg);
+// Debrief
+el('db-copy-btn').addEventListener('click',()=>{
+  const raw=JSON.stringify(buildExport(),null,2);const btn=el('db-copy-btn');
+  navigator.clipboard.writeText(raw).then(()=>{btn.textContent='Copied ✓';btn.classList.add('copied');setTimeout(()=>{btn.textContent='Copy';btn.classList.remove('copied');},2200);})
+  .catch(()=>{const pre=el('db-json-out');const range=document.createRange();range.selectNodeContents(pre);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);btn.textContent='Selected ✓';setTimeout(()=>{btn.textContent='Copy';sel.removeAllRanges();},2200);});
+  logE('json_copied');
+});
+el('db-topts').addEventListener('click',e=>{
+  const b=e.target.closest('.db-to');if(!b)return;
+  el('db-topts').querySelectorAll('.db-to').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  S.overallTone=b.dataset.t;logE('overall_tone',{tone:S.overallTone});renderJsonOutput();
+});
+el('db-ns').addEventListener('click',newSession);
+// Keyboard
+document.addEventListener('keydown',e=>{
+  if(el('screen-game').classList.contains('off'))return;
+  const inp=el('adv-in');if(document.activeElement===inp)return;
+  if(S.game==='sudoku'&&S.sdk){
+    if(e.key>='1'&&e.key<='9'&&S.sdk.sel>=0&&!S.sdk.given[S.sdk.sel])sdkPlace(S.sdk.sel,+e.key,false);
+    if((e.key==='Backspace'||e.key==='Delete')&&S.sdk.sel>=0&&!S.sdk.given[S.sdk.sel]){S.sdk.board[S.sdk.sel]=0;renderSdk();updatePicker();}
+    const d={ArrowUp:-9,ArrowDown:9,ArrowLeft:-1,ArrowRight:1};
+    if(d[e.key]!==undefined){e.preventDefault();const n=(S.sdk.sel<0?0:S.sdk.sel)+d[e.key];if(n>=0&&n<81)sdkSel(n);}
+  }
+  if(S.game==='pathfinder'&&(e.key==='z'||e.key==='Z'))pfUndo();
+});
+goTo('welcome');
+</script>
+</body>
+</html>

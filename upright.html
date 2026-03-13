@@ -1,0 +1,2015 @@
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+    <title>ACHILLES SUBSTRATE // Distributed Worldtext</title>
+
+    <style>
+
+        :root {
+
+            --color-bg: #030405;
+
+            --color-manilla: #E9D7BE;
+
+            --color-cyan: #00ffff;
+
+            --color-danger: #ff3366;
+
+            --color-gold: #FFD700;
+
+            --color-bronze: #CD7F32;
+
+            --font-stack: 'Courier New', Courier, monospace;
+
+        }
+
+
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        
+
+        body {
+
+            font-family: var(--font-stack);
+
+            overflow: hidden;
+
+            background-color: var(--color-bg);
+
+            color: var(--color-manilla);
+
+            user-select: none;
+
+            touch-action: none;
+
+        }
+
+
+
+        /* ── OVERLAYS ───────────────────────────────────────── */
+
+        #canvas-container { position: absolute; inset: 0; z-index: 1; }
+
+        
+
+        .scanlines {
+
+            position: absolute; inset: 0; z-index: 100; pointer-events: none;
+
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(233, 215, 190, 0.03) 2px, rgba(233, 215, 190, 0.03) 4px);
+
+            opacity: 0.6;
+
+        }
+
+        
+
+        .crt-flicker {
+
+            position: absolute; inset: 0; z-index: 99; pointer-events: none;
+
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+
+            background-size: 100% 3px, 3px 100%;
+
+            opacity: 0.15;
+
+        }
+
+
+
+        .vignette {
+
+            position: absolute; inset: 0; z-index: 98; pointer-events: none;
+
+            background: radial-gradient(circle at center, transparent 30%, rgba(3,4,5,0.9) 100%);
+
+        }
+
+
+
+        .shutter-flash {
+
+            position: absolute; inset: 0; z-index: 200; pointer-events: none; background: #ffffff; opacity: 0;
+
+        }
+
+        .flash-active { opacity: 1; transition: opacity 0.05s ease-out; }
+
+
+
+        /* ── HUD CONTAINERS ─────────────────────────── */
+
+        .hud-element { position: fixed; z-index: 50; pointer-events: auto; }
+
+        .hud-layer { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+
+
+
+        /* Top Left: Brand & Stats */
+
+        #top-left-hud {
+
+            top: 20px; left: 20px;
+
+            display: flex; flex-direction: column; gap: 8px;
+
+            text-shadow: 1px 1px 4px rgba(0,0,0,0.8);
+
+        }
+
+        .brand { font-size: 14px; font-weight: bold; color: var(--color-cyan); letter-spacing: 0.1em; }
+
+        .sys-stats { display: flex; gap: 15px; font-size: 10px; color: rgba(233, 215, 190, 0.7); font-weight: bold; }
+
+        .stat-val { color: var(--color-manilla); }
+
+
+
+        /* Top Right: Achilles Modifiers */
+
+        #top-bar {
+
+            top: 20px; right: 20px;
+
+            display: flex; gap: 15px; padding: 10px 20px;
+
+            background: rgba(5, 4, 3, 0.7); backdrop-filter: blur(10px);
+
+            border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 4px;
+
+        }
+
+        
+
+        .menu-group { display: flex; flex-direction: column; gap: 6px; border-right: 1px solid rgba(255, 255, 255, 0.1); padding-right: 15px; }
+
+        .menu-group:last-child { border-right: none; padding-right: 0; }
+
+        .menu-row { display: flex; gap: 6px; align-items: center; }
+
+        
+
+        .ctrl-btn {
+
+            background: rgba(0,0,0,0.7); border: 1px solid currentColor; 
+
+            font-family: var(--font-stack); font-size: 10px; font-weight: bold;
+
+            cursor: pointer; text-transform: uppercase;
+
+            color: var(--color-manilla); padding: 6px 10px; outline: none; letter-spacing: 1px;
+
+            transition: all 0.2s; backdrop-filter: blur(4px);
+
+        }
+
+        .ctrl-btn:hover { background: currentColor; color: #000; box-shadow: 0 0 10px currentColor; }
+
+        .mode-lbl { font-size: 9px; color: #888; margin-bottom: 2px; letter-spacing: 1px; }
+
+
+
+        #btn-wrapper { color: var(--color-manilla); }
+
+        #btn-filter { color: var(--color-cyan); }
+
+        #btn-style { color: #bb88ff; } 
+
+        #btn-blend { color: var(--color-gold); }
+
+
+
+        /* Bottom Left: Log Panel */
+
+        #log-panel {
+
+            bottom: 30px; left: 20px; width: 320px; max-height: 200px;
+
+            background: linear-gradient(180deg, rgba(10,10,10,0.2) 0%, rgba(10,10,10,0.8) 100%);
+
+            border: 1px solid rgba(0, 255, 255, 0.15); border-radius: 4px;
+
+            backdrop-filter: blur(4px); display: flex; flex-direction: column;
+
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+
+        }
+
+        #chat-log { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+
+        .log-entry { font-size: 11px; line-height: 1.4; color: rgba(233, 215, 190, 0.9); }
+
+        .log-meta { display: flex; justify-content: space-between; font-size: 9px; color: rgba(233, 215, 190, 0.5); margin-bottom: 2px; }
+
+        .highlight-ent { color: var(--color-cyan); font-weight: bold; }
+
+
+
+        /* Holographic Selection Overlay State */
+
+        #hologram-ui {
+
+            position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+
+            display: none; flex-direction: column; align-items: center; z-index: 100;
+
+            pointer-events: none;
+
+        }
+
+        .hologram-msg {
+
+            background: rgba(0,0,0,0.8); border: 1px solid var(--color-danger);
+
+            color: var(--color-danger); padding: 10px 20px; font-weight: bold;
+
+            letter-spacing: 2px; box-shadow: 0 0 15px rgba(255, 51, 102, 0.4);
+
+            animation: pulse-red 1.5s infinite; text-align: center; font-size: 14px;
+
+        }
+
+        .hologram-sub { color: #fff; font-size: 10px; margin-top: 5px; text-shadow: 1px 1px 2px #000; }
+
+
+
+        @keyframes pulse-red {
+
+            0% { box-shadow: 0 0 10px rgba(255, 51, 102, 0.2); }
+
+            50% { box-shadow: 0 0 25px rgba(255, 51, 102, 0.6); }
+
+            100% { box-shadow: 0 0 10px rgba(255, 51, 102, 0.2); }
+
+        }
+
+
+
+        /* Hover Tooltip Canvas */
+
+        #hud-canvas { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 45; pointer-events: none; }
+
+        
+
+        /* ── FLOATING LABELS ────────────────────────────────── */
+
+        #html-labels { position: absolute; inset: 0; z-index: 90; pointer-events: none; }
+
+        .node-label {
+
+            position: absolute; padding: 4px 8px; background: rgba(10, 10, 10, 0.8); border: 1px solid rgba(0, 255, 255, 0.5);
+
+            font-family: inherit; font-size: 10px; color: var(--color-cyan); pointer-events: none;
+
+            border-radius: 2px; text-transform: uppercase; letter-spacing: 0.05em; transition: all 0.2s;
+
+            transform: translate(-50%, -50%); box-shadow: 2px 2px 8px rgba(0,0,0,0.8);
+
+            font-weight: bold; backdrop-filter: blur(2px);
+
+        }
+
+        .node-label::after { content:''; position:absolute; bottom:-16px; left:50%; width:1px; height:16px; background: rgba(0, 255, 255, 0.5); }
+
+
+
+    </style>
+
+    <!-- Import maps polyfill for Three.js -->
+
+    <script async src="https://unpkg.com/es-module-shims@1.8.0/dist/es-module-shims.js"></script>
+
+    <script type="importmap">
+
+        {
+
+            "imports": {
+
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+
+            }
+
+        }
+
+    </script>
+
+</head>
+
+<body>
+
+
+
+    <div class="scanlines"></div>
+
+    <div class="crt-flicker"></div>
+
+    <div class="vignette"></div>
+
+    <div class="shutter-flash" id="shutter"></div>
+
+
+
+    <div class="hud-layer">
+
+        <!-- Top Left: Brand & Vitals -->
+
+        <div id="top-left-hud" class="hud-element">
+
+            <div class="brand">GRID WORLDTEXT // DISTRIBUTED ARCHIVE</div>
+
+            <div class="sys-stats">
+
+                <div>ENTITIES: <span class="stat-val">3</span></div>
+
+                <div>UPTIME: <span class="stat-val" id="stat-uptime">0.00s</span></div>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- Top Right: Pipeline Controls -->
+
+        <div id="top-bar" class="hud-element">
+
+            <div class="menu-group">
+
+                <span class="mode-lbl">CONSTRAINTS & MODIFIERS</span>
+
+                <div class="menu-row">
+
+                    <button id="btn-wrapper" class="ctrl-btn">[W] RELIEF SCULPTURE...</button>
+
+                    <button id="btn-filter" class="ctrl-btn">[F] PURE VISUAL...</button>
+
+                    <button id="btn-style" class="ctrl-btn">[T] DEEP PATINA</button>
+
+                    <button id="btn-blend" class="ctrl-btn">[B] NORMAL</button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- Bottom Left: Semantic Log -->
+
+        <div id="log-panel" class="hud-element">
+
+            <div id="chat-log">
+
+                <div class="log-entry">
+
+                    <div class="log-meta"><span>SYSTEM</span><span>T=0.00</span></div>
+
+                    Achilles shield topology successfully mapped to all operative entities.
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- Holographic UI state overlay -->
+
+    <div id="hologram-ui">
+
+        <div class="hologram-msg">[ WORLDTEXT DIFFERENTIALS RENDERED ]</div>
+
+        <div class="hologram-sub">Select a holographic variant to stamp. Press [ESC] to discard.</div>
+
+    </div>
+
+
+
+    <canvas id="hud-canvas"></canvas>
+
+    <div id="html-labels"></div>
+
+    
+
+    <div id="canvas-container"></div>
+
+
+
+    <script type="module">
+
+        import * as THREE from 'three';
+
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+
+
+        // --- CONSTANTS & CONFIG ---
+
+        const zoneData =[
+
+            { id: "CORE", color: "#FFD700", text: "Therein he wrought the earth, therein the heavens, therein the sea, and the unwearied sun, and the moon at the full, and therein all the constellations wherewith heaven is crowned—the Pleiades, and the Hyades and the mighty Orion." },
+
+            { id: "INNER", color: "#FFFFFF", text: "Therein fashioned he also two cities of mortal men exceeding fair. In the one there were marriages and feastings, and by the light of the blazing torches they were leading the brides from their bowers through the city." },
+
+            { id: "MIDDLE", color: "#CD7F32", text: "Therein he set a soft fresh-ploughed field, rich tilth and wide, the third time ploughed; and many ploughers therein drave their yokes to and fro as they wheeled about. Therein he set also a king's estate." },
+
+            { id: "OUTER", color: "#A0B0C0", text: "Therein the renowned smith fashioned a dancing-floor, like unto that which once in wide Knossos Daedalus wrought for Ariadne of the lovely tresses. There were youths dancing and maidens of costly wooing." },
+
+            { id: "RIM", color: "#00ffff", text: "Therein he set also the great might of the river Oceanus, around the uttermost rim of the strongly-wrought shield." }
+
+        ];
+
+
+
+        const blendModes =['NORMAL', 'MULTIPLY', 'SCREEN', 'HARD_EDGE'];
+
+        let activeBlendMode = 0;
+
+        
+
+        const wrappers =[
+
+            "A highly detailed, realistic metallic relief sculpture depicting: ",
+
+            "Museum archive photography of a historical artifact depicting: ",
+
+            "Hyper-real vivid painting depicting: ",
+
+            "Raw textual extraction: "
+
+        ];
+
+        let activeWrapperMode = 0;
+
+
+
+        const filters =[
+
+            "NO TEXT. Pure visual scene, ancient engraving.",
+
+            "Clean, polished, museum-quality restoration.",
+
+            "Vivid colors. 8k render. Incredible detail.",
+
+            "Abstract, geometric interpretation."
+
+        ];
+
+        let activeFilterMode = 0;
+
+
+
+        const styleInjections =[
+
+            "Deep metallic patina. Photorealistic.", 
+
+            "Macro lens. Soft studio lighting.",
+
+            "Cinematic epic lighting. Volumetric rays.",
+
+            "Minimalist oxidized bronze."
+
+        ];
+
+        let activeStyleMode = 0;
+
+
+
+        // --- GLOBAL STATE ---
+
+        const State = {
+
+            uptime: 0,
+
+            entities:[],
+
+            isSelecting: false,
+
+            pendingEntity: null,
+
+            holographicVariants:[],
+
+            hologramGroup: new THREE.Group()
+
+        };
+
+
+
+        // --- SCENE SETUP ---
+
+        const container = document.getElementById('canvas-container');
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance", preserveDrawingBuffer: true });
+
+        renderer.setPixelRatio(window.devicePixelRatio);
+
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+        renderer.toneMappingExposure = 1.2;
+
+        container.appendChild(renderer.domElement);
+
+
+
+        const scene = new THREE.Scene();
+
+        scene.fog = new THREE.FogExp2(0x030405, 0.04);
+
+        scene.add(State.hologramGroup);
+
+
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 150);
+
+        camera.position.set(0, 6, 18);
+
+        
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+
+        controls.enableDamping = true;
+
+        controls.dampingFactor = 0.05;
+
+        controls.maxPolarAngle = Math.PI / 2 - 0.05; // Don't go below grid
+
+        controls.minDistance = 2;
+
+        controls.maxDistance = 40;
+
+
+
+        // Lighting
+
+        const ambientLight = new THREE.AmbientLight(0x1a1f2b, 1.5);
+
+        scene.add(ambientLight);
+
+
+
+        const moonLight = new THREE.DirectionalLight(0x00ffff, 2.0);
+
+        moonLight.position.set(10, 20, -10);
+
+        scene.add(moonLight);
+
+
+
+        // Environment Grid
+
+        const gridHelper = new THREE.GridHelper(100, 100, 0x00ffff, 0x002244);
+
+        gridHelper.position.y = -2;
+
+        gridHelper.material.transparent = true;
+
+        gridHelper.material.opacity = 0.3;
+
+        scene.add(gridHelper);
+
+
+
+        const floorPlane = new THREE.Mesh(
+
+            new THREE.PlaneGeometry(200, 200),
+
+            new THREE.MeshStandardMaterial({ color: 0x020202, roughness: 0.1, metalness: 0.8 })
+
+        );
+
+        floorPlane.rotation.x = -Math.PI / 2;
+
+        floorPlane.position.y = -2.1;
+
+        scene.add(floorPlane);
+
+
+
+        // --- TEXTURE GENERATORS ---
+
+        const textAtlas = (function createAtlas() {
+
+            const size = 4096;
+
+            const canvas = document.createElement('canvas');
+
+            canvas.width = size; canvas.height = size;
+
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#000000'; ctx.fillRect(0,0,size,size);
+
+            ctx.fillStyle = '#FFFFFF';
+
+            ctx.font = 'bold 96px "Times New Roman", serif';
+
+            ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+
+            const bH = size / 5;
+
+            
+
+            for(let i=0; i<5; i++) {
+
+                let txt = zoneData[i].text.repeat(15);
+
+                let words = txt.split(/\s+/);
+
+                zoneData[i].wordsArray = words; 
+
+                
+
+                let x = 40, y = i * bH + 40, line = "";
+
+                for (let w of words) {
+
+                    if (ctx.measureText(line + w + " ").width > size - 80) {
+
+                        ctx.fillText(line, x, y); line = w + " "; y += 110;
+
+                        if (y > (i+1)*bH - 110) break;
+
+                    } else line += w + " ";
+
+                }
+
+                ctx.fillText(line, x, y);
+
+            }
+
+            const t = new THREE.CanvasTexture(canvas);
+
+            t.wrapS = t.wrapT = THREE.RepeatWrapping;
+
+            t.anisotropy = 16;
+
+            return t;
+
+        })();
+
+
+
+        function createTextRingTexture(text, colorHex) {
+
+            const canvas = document.createElement('canvas');
+
+            canvas.width = 1024; canvas.height = 64;
+
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = 'rgba(0,0,0,0)';
+
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            
+
+            ctx.shadowColor = colorHex; ctx.shadowBlur = 8;
+
+            ctx.font = 'bold 32px "Courier New", monospace';
+
+            ctx.fillStyle = colorHex;
+
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+
+            
+
+            const repeatedText = (text + " // ").repeat(8);
+
+            ctx.fillText(repeatedText, canvas.width/2, canvas.height/2);
+
+            
+
+            const tex = new THREE.CanvasTexture(canvas);
+
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+
+            tex.repeat.set(2, 1);
+
+            return tex;
+
+        }
+
+
+
+        function createHolographicTextTexture(label, promptStr, colorHex) {
+
+            const canvas = document.createElement('canvas');
+
+            canvas.width = 1024; canvas.height = 512;
+
+            const ctx = canvas.getContext('2d');
+
+            
+
+            ctx.fillStyle = 'rgba(5, 10, 15, 0.85)';
+
+            ctx.fillRect(0, 0, 1024, 512);
+
+            ctx.strokeStyle = colorHex; ctx.lineWidth = 4;
+
+            ctx.strokeRect(4, 4, 1016, 504);
+
+
+
+            ctx.fillStyle = 'rgba(255,255,255,0.05)';
+
+            for(let i=0; i<512; i+=8) ctx.fillRect(0, i, 1024, 2);
+
+
+
+            ctx.fillStyle = colorHex;
+
+            ctx.font = 'bold 42px Courier New';
+
+            ctx.fillText(`[ ${label} ]`, 30, 60);
+
+
+
+            ctx.fillStyle = '#ffffff';
+
+            ctx.font = '28px Courier New';
+
+            
+
+            const words = promptStr.split(' '); let line = ''; let currentY = 120;
+
+            for(let n = 0; n < words.length; n++) {
+
+                const testLine = line + words[n] + ' ';
+
+                if (ctx.measureText(testLine).width > 960 && n > 0) {
+
+                    ctx.fillText(line.trim(), 30, currentY);
+
+                    line = words[n] + ' '; currentY += 40;
+
+                } else line = testLine;
+
+            }
+
+            ctx.fillText(line.trim(), 30, currentY);
+
+
+
+            const tex = new THREE.CanvasTexture(canvas);
+
+            tex.anisotropy = 16;
+
+            return tex;
+
+        }
+
+
+
+        // --- SHIELD MATERIAL FACTORY ---
+
+        const SHIELD_RADIUS = 2.0;
+
+        const CORE_PHYSICAL_RADIUS = SHIELD_RADIUS * Math.sin(0.09 * Math.PI); 
+
+
+
+        function createSemanticMaterial(tMosaic, tCore) {
+
+            return new THREE.ShaderMaterial({
+
+                uniforms: { 
+
+                    tText: { value: textAtlas }, tMosaic: { value: tMosaic }, tCore: { value: tCore },
+
+                    uHighlightZone: { value: -1.0 }, uTime: { value: 0 },
+
+                    uHoverUv: { value: new THREE.Vector2(0.5, 0.5) }, uHoverZone: { value: -1.0 },
+
+                    uShowPreview: { value: 0.0 }, uIsGenerating: { value: 0.0 }, 
+
+                    uCoreRadius: { value: CORE_PHYSICAL_RADIUS }
+
+                },
+
+                side: THREE.DoubleSide, transparent: true,
+
+                vertexShader: `
+
+                    varying vec2 vUv; varying vec3 vNormal; varying vec3 vLocalPos;
+
+                    void main() { 
+
+                        vUv = uv; vLocalPos = position; vNormal = normalize(normalMatrix * normal); 
+
+                        gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); 
+
+                    }
+
+                `,
+
+                fragmentShader: `
+
+                    uniform sampler2D tText, tMosaic, tCore; 
+
+                    uniform float uHighlightZone, uTime, uShowPreview, uHoverZone, uIsGenerating, uCoreRadius; 
+
+                    uniform vec2 uHoverUv;
+
+                    varying vec2 vUv; varying vec3 vNormal; varying vec3 vLocalPos;
+
+                    
+
+                    void main() {
+
+                        float zoneY = (1.0 - vUv.y) * 5.0;
+
+                        float zoneIndex = min(floor(zoneY), 4.0);
+
+                        
+
+                        vec3 col = vec3(1.0, 0.84, 0.0); 
+
+                        if (zoneIndex >= 4.0) col = vec3(0.0, 1.0, 1.0);      
+
+                        else if (zoneIndex >= 3.0) col = vec3(0.7, 0.8, 0.9); 
+
+                        else if (zoneIndex >= 2.0) col = vec3(0.8, 0.5, 0.2); 
+
+                        else if (zoneIndex >= 1.0) col = vec3(0.9, 0.9, 1.0); 
+
+
+
+                        float isForging = (uIsGenerating > 0.5 && zoneIndex == uHoverZone) ? 1.0 : 0.0;
+
+
+
+                        if (uHighlightZone > -0.5 && abs(zoneIndex - uHighlightZone) < 0.1) {
+
+                            if (isForging > 0.5) {
+
+                                col = mix(col, vec3(1.0, 0.95, 0.8), 0.6 + sin(uTime * 25.0) * 0.4); col *= 1.8; 
+
+                            } else {
+
+                                col *= (1.3 + sin(uTime * 8.0) * 0.1);
+
+                            }
+
+                        }
+
+
+
+                        vec2 textUv = vec2(fract(vUv.x * 4.0), vUv.y);
+
+                        vec4 tex = texture2D(tText, textUv);
+
+                        
+
+                        vec4 mos;
+
+                        if (zoneIndex == 0.0) {
+
+                            vec2 coreUv = (vLocalPos.xy / uCoreRadius) * 0.5 + 0.5;
+
+                            mos = texture2D(tCore, coreUv);
+
+                            float dist = length(coreUv - 0.5);
+
+                            mos.a *= smoothstep(0.5, 0.48, dist);
+
+                        } else {
+
+                            mos = texture2D(tMosaic, vUv);
+
+                        }
+
+                        
+
+                        if (mos.a < 0.1 && tex.r < 0.2) discard; 
+
+                        
+
+                        float light = dot(vNormal, normalize(vec3(1.0, 1.0, 1.0))) * 0.4 + 0.6;
+
+                        vec3 finalColor = mix(col * light, mos.rgb * light * 1.4, mos.a);
+
+                        
+
+                        if (uShowPreview > 0.5 && zoneIndex == uHoverZone) {
+
+                            float dx = 0.0, dy = 0.0, sHalf = 0.0;
+
+                            if (zoneIndex == 0.0) {
+
+                                vec2 coreUv = (vLocalPos.xy / uCoreRadius) * 0.5 + 0.5;
+
+                                dx = abs(coreUv.x - uHoverUv.x); dy = abs(coreUv.y - uHoverUv.y); sHalf = 0.25; 
+
+                            } else {
+
+                                dx = abs(vUv.x - uHoverUv.x); if (dx > 0.5) dx = 1.0 - dx; 
+
+                                dy = abs(vUv.y - uHoverUv.y); sHalf = 0.125; 
+
+                            }
+
+                            
+
+                            if (isForging > 0.5) sHalf += sin(uTime * 30.0) * 0.015;
+
+
+
+                            if (dx < sHalf && dy < sHalf) {
+
+                                float distToEdgeX = sHalf - dx; float distToEdgeY = sHalf - dy; float minDist = min(distToEdgeX, distToEdgeY);
+
+                                if (minDist < 0.002) finalColor = mix(finalColor, vec3(0.0, 1.0, 1.0), 0.7);
+
+                                bool cornerX = dx > sHalf - 0.02; bool cornerY = dy > sHalf - 0.02;
+
+                                if (minDist < 0.006 && cornerX && cornerY) finalColor = vec3(1.0, 1.0, 1.0);
+
+                                
+
+                                if (isForging > 0.5) finalColor += vec3(1.0, 0.5, 0.0) * (0.6 + sin(uTime * 20.0) * 0.4); 
+
+                                else finalColor += vec3(0.0, 0.2, 0.3) * (0.3 + sin(uTime * 10.0) * 0.2); 
+
+                            }
+
+                        }
+
+                        gl_FragColor = vec4(finalColor, 1.0);
+
+                    }
+
+                `
+
+            });
+
+        }
+
+
+
+        // --- WORLDTEXT ENTITY CLASS ---
+
+        class WorldtextEntity {
+
+            constructor(id, name, colorHex, position) {
+
+                this.id = id;
+
+                this.name = name;
+
+                this.colorHex = colorHex;
+
+                
+
+                this.group = new THREE.Group();
+
+                this.group.position.copy(position);
+
+                this.baseY = position.y;
+
+                
+
+                // Textures for isolated shield states
+
+                this.mosaicCanvas = document.createElement('canvas');
+
+                this.mosaicCanvas.width = 1024; this.mosaicCanvas.height = 1024;
+
+                this.mosaicCtx = this.mosaicCanvas.getContext('2d');
+
+                this.tMosaic = new THREE.CanvasTexture(this.mosaicCanvas);
+
+                this.tMosaic.wrapS = this.tMosaic.wrapT = THREE.RepeatWrapping;
+
+
+
+                this.coreCanvas = document.createElement('canvas');
+
+                this.coreCanvas.width = 512; this.coreCanvas.height = 512;
+
+                this.coreCtx = this.coreCanvas.getContext('2d');
+
+                this.tCore = new THREE.CanvasTexture(this.coreCanvas);
+
+
+
+                // Shield Mesh
+
+                this.material = createSemanticMaterial(this.tMosaic, this.tCore);
+
+                const shieldGeo = new THREE.SphereGeometry(SHIELD_RADIUS, 128, 64, 0, Math.PI*2, 0, Math.PI*0.45);
+
+                shieldGeo.rotateX(Math.PI/2); 
+
+                
+
+                this.shield = new THREE.Mesh(shieldGeo, this.material);
+
+                this.shield.rotation.x = -0.3;
+
+                this.shield.userData = { isShield: true, entity: this };
+
+                this.group.add(this.shield);
+
+
+
+                // Floating Text Rings
+
+                this.rings =[];
+
+                for(let i=0; i<4; i++) {
+
+                    const tex = createTextRingTexture(name, colorHex);
+
+                    const mat = new THREE.MeshBasicMaterial({ 
+
+                        map: tex, color: 0xffffff, transparent: true, opacity: 0.6, 
+
+                        side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending 
+
+                    });
+
+                    const rRadius = SHIELD_RADIUS + 0.3 + (i * 0.15);
+
+                    const ringGeo = new THREE.CylinderGeometry(rRadius, rRadius, 0.15, 64, 1, true);
+
+                    const ring = new THREE.Mesh(ringGeo, mat);
+
+                    ring.userData = { index: i, baseY: (i - 1.5) * 0.8 };
+
+                    this.group.add(ring);
+
+                    this.rings.push(ring);
+
+                }
+
+
+
+                // Inner Core Light
+
+                const pointLight = new THREE.PointLight(parseInt(colorHex.replace('#','0x')), 2, 8);
+
+                this.group.add(pointLight);
+
+
+
+                // HTML Label
+
+                this.labelElement = document.createElement('div');
+
+                this.labelElement.className = 'node-label';
+
+                this.labelElement.innerText = name;
+
+                document.getElementById('html-labels').appendChild(this.labelElement);
+
+                
+
+                scene.add(this.group);
+
+            }
+
+
+
+            update(time, dt) {
+
+                // Bobbing and rotation
+
+                this.group.position.y = this.baseY + Math.sin(time + this.id.charCodeAt(0)) * 0.3;
+
+                this.shield.rotation.y += dt * 0.1;
+
+
+
+                this.material.uniforms.uTime.value = time;
+
+
+
+                // Ring animations
+
+                this.rings.forEach((ring, i) => {
+
+                    ring.position.y = ring.userData.baseY + Math.sin(time * 2 + i) * 0.1;
+
+                    ring.rotation.y = time * (i % 2 === 0 ? 0.3 : -0.3);
+
+                });
+
+
+
+                // Update label position
+
+                const vec = this.group.position.clone();
+
+                vec.y += SHIELD_RADIUS + 1.5; // Float above
+
+                vec.project(camera);
+
+                if (vec.z > 1) { this.labelElement.style.display = 'none'; }
+
+                else {
+
+                    this.labelElement.style.display = 'block';
+
+                    const x = (vec.x * .5 + .5) * window.innerWidth;
+
+                    const y = (vec.y * -.5 + .5) * window.innerHeight;
+
+                    this.labelElement.style.left = `${x}px`;
+
+                    this.labelElement.style.top = `${y}px`;
+
+                }
+
+            }
+
+        }
+
+
+
+        State.entities.push(new WorldtextEntity('E1', 'ARCHIVIST ELIAS', '#00ffff', new THREE.Vector3(-6, 2, 0)));
+
+        State.entities.push(new WorldtextEntity('E2', 'LIZER SUBSYSTEM', '#FFD700', new THREE.Vector3(0, 2, -5)));
+
+        State.entities.push(new WorldtextEntity('E3', 'RESEARCHER B', '#ff3366', new THREE.Vector3(6, 2, 0)));
+
+
+
+        // --- UI LOGIC & EVENTS ---
+
+        const btnWrapper = document.getElementById('btn-wrapper');
+
+        const btnFilter = document.getElementById('btn-filter');
+
+        const btnStyle = document.getElementById('btn-style');
+
+        const btnBlend = document.getElementById('btn-blend');
+
+        const chatLog = document.getElementById('chat-log');
+
+        const hudCanvas = document.getElementById('hud-canvas'), hudCtx = hudCanvas.getContext('2d');
+
+        const hologramUI = document.getElementById('hologram-ui');
+
+
+
+        function appendLog(text, entityName) {
+
+            const div = document.createElement('div');
+
+            div.className = 'log-entry';
+
+            div.innerHTML = `<div class="log-meta"><span>${entityName || 'SYSTEM'}</span><span>T=${State.uptime.toFixed(2)}</span></div>${text}`;
+
+            chatLog.appendChild(div);
+
+            chatLog.scrollTop = chatLog.scrollHeight;
+
+        }
+
+
+
+        const actionToggleWrapper = () => {
+
+            activeWrapperMode = (activeWrapperMode + 1) % wrappers.length;
+
+            btnWrapper.innerText = `[W] ${wrappers[activeWrapperMode].split(' ')[1].toUpperCase()}...`;
+
+            updatePromptAnatomy();
+
+        };
+
+
+
+        const actionToggleFilter = () => {
+
+            activeFilterMode = (activeFilterMode + 1) % filters.length;
+
+            btnFilter.innerText = `[F] ${filters[activeFilterMode].split('.')[0].substring(0, 15).toUpperCase()}...`;
+
+            updatePromptAnatomy();
+
+        };
+
+
+
+        const actionToggleStyle = () => {
+
+            activeStyleMode = (activeStyleMode + 1) % styleInjections.length;
+
+            btnStyle.innerText = `[T] ${styleInjections[activeStyleMode].split('.')[0].toUpperCase()}`;
+
+            updatePromptAnatomy();
+
+        };
+
+
+
+        const actionToggleBlend = () => {
+
+            activeBlendMode = (activeBlendMode + 1) % blendModes.length;
+
+            btnBlend.innerText = `[B] ${blendModes[activeBlendMode]}`;
+
+        };
+
+
+
+        btnWrapper.addEventListener('click', actionToggleWrapper);
+
+        btnFilter.addEventListener('click', actionToggleFilter);
+
+        btnStyle.addEventListener('click', actionToggleStyle);
+
+        btnBlend.addEventListener('click', actionToggleBlend);
+
+
+
+        window.addEventListener('keydown', e => {
+
+            const k = e.key.toLowerCase();
+
+            if (State.isSelecting && k === 'escape') { cancelHolograms(); return; }
+
+            if (State.isSelecting) return;
+
+            if (k === 'w') actionToggleWrapper();
+
+            else if (k === 'f') actionToggleFilter();
+
+            else if (k === 't') actionToggleStyle();
+
+            else if (k === 'b') actionToggleBlend();
+
+        });
+
+
+
+        // --- RAYCASTING & INTERACTION ---
+
+        const raycaster = new THREE.Raycaster();
+
+        const pointer = new THREE.Vector2();
+
+        let hoverEntity = null;
+
+        let hZone = -1, mX = 0, mY = 0, lastM = 0;
+
+        let activeUx = 0.5, activeUy = 0.5, hitLocalPoint = new THREE.Vector3();
+
+        let spatialSnippet = "", promptWrapper = "", promptFilter = "", promptStyle = "", currentFullPrompt = "";
+
+
+
+        function updatePromptAnatomy() {
+
+            if (hZone === -1 || !spatialSnippet) return;
+
+            promptWrapper = wrappers[activeWrapperMode];
+
+            promptFilter = filters[activeFilterMode];
+
+            promptStyle = styleInjections[activeStyleMode];
+
+            currentFullPrompt = `${promptWrapper}${spatialSnippet}. ${promptFilter} ${promptStyle}`;
+
+        }
+
+
+
+        window.addEventListener('pointermove', e => {
+
+            if (e.target.closest('.hud-element') || State.isSelecting) {
+
+                // Handle hover on holograms if selecting
+
+                if (State.isSelecting) {
+
+                    pointer.set((e.clientX/window.innerWidth)*2-1, -(e.clientY/window.innerHeight)*2+1);
+
+                    raycaster.setFromCamera(pointer, camera);
+
+                    const hologramHits = raycaster.intersectObjects(State.holographicVariants, true);
+
+                    State.holographicVariants.forEach(v => { v.scale.set(1,1,1); v.children[1].material.opacity = 0.6; });
+
+                    if (hologramHits.length > 0) {
+
+                        let hitGroup = hologramHits[0].object.parent;
+
+                        hitGroup.scale.set(1.1, 1.1, 1.1);
+
+                        hitGroup.children[1].material.opacity = 1.0; 
+
+                    }
+
+                }
+
+                return;
+
+            }
+
+
+
+            mX = e.clientX; mY = e.clientY; lastM = performance.now();
+
+            pointer.set((e.clientX/window.innerWidth)*2-1, -(e.clientY/window.innerHeight)*2+1);
+
+
+
+            raycaster.setFromCamera(pointer, camera);
+
+            const intersects = raycaster.intersectObjects(scene.children, true);
+
+            
+
+            // Find first shield hit
+
+            let hit = intersects.find(ix => ix.object.userData.isShield);
+
+
+
+            // Reset all materials
+
+            State.entities.forEach(ent => {
+
+                ent.material.uniforms.uShowPreview.value = 0.0;
+
+                ent.material.uniforms.uHighlightZone.value = -1.0;
+
+            });
+
+
+
+            if (hit) {
+
+                hoverEntity = hit.object.userData.entity;
+
+                const uv = hit.uv;
+
+                hitLocalPoint.copy(hit.point); 
+
+                
+
+                hZone = Math.min(4, Math.floor((1.0 - uv.y) * 5.0));
+
+                if (hZone === 0) {
+
+                    const localP = hit.point.clone(); hoverEntity.shield.worldToLocal(localP);
+
+                    activeUx = (localP.x / CORE_PHYSICAL_RADIUS) * 0.5 + 0.5;
+
+                    activeUy = (localP.y / CORE_PHYSICAL_RADIUS) * 0.5 + 0.5;
+
+                } else {
+
+                    activeUx = uv.x; activeUy = uv.y;
+
+                }
+
+
+
+                // Update only the hovered entity
+
+                hoverEntity.material.uniforms.uHoverUv.value.set(activeUx, activeUy);
+
+                hoverEntity.material.uniforms.uHoverZone.value = hZone;
+
+                hoverEntity.material.uniforms.uShowPreview.value = 1.0;
+
+                hoverEntity.material.uniforms.uHighlightZone.value = hZone;
+
+
+
+                // Extract text
+
+                const z = zoneData[hZone];
+
+                const words = z.wordsArray; 
+
+                const localY = ((1.0 - activeUy) * 5.0) % 1.0; 
+
+                const lineIdx = Math.floor(localY * 7);
+
+                const wordsPerLine = Math.max(1, Math.floor(words.length / 7));
+
+                const colIdx = Math.floor(activeUx * wordsPerLine);
+
+                let startIdx = (lineIdx * wordsPerLine) + colIdx;
+
+                startIdx = Math.max(0, Math.min(startIdx, words.length - 1));
+
+                
+
+                spatialSnippet = words.slice(startIdx, startIdx + 6).join(" ");
+
+                updatePromptAnatomy();
+
+            } else {
+
+                hoverEntity = null; hZone = -1; spatialSnippet = "";
+
+            }
+
+        });
+
+
+
+        // Procedural generation to mock the API and provide immediate artistic feedback
+
+        function generateProceduralArtifact(promptStr, colorHex) {
+
+            return new Promise(resolve => {
+
+                setTimeout(() => {
+
+                    const c = document.createElement('canvas');
+
+                    c.width = 512; c.height = 512;
+
+                    const ctx = c.getContext('2d');
+
+                    
+
+                    ctx.fillStyle = '#050a0f'; ctx.fillRect(0,0,512,512);
+
+                    
+
+                    ctx.save();
+
+                    ctx.translate(256, 256);
+
+                    ctx.strokeStyle = colorHex;
+
+                    ctx.lineWidth = 3;
+
+                    
+
+                    const seed = promptStr.length;
+
+                    for(let i=0; i<16; i++) {
+
+                        ctx.rotate(Math.PI / 8 + seed*0.01);
+
+                        ctx.strokeRect(-120 + Math.sin(i)*20, -120, 240, 240);
+
+                        ctx.beginPath(); ctx.arc(0, 180 + Math.cos(i)*30, 25, 0, Math.PI*2); ctx.stroke();
+
+                        
+
+                        ctx.fillStyle = colorHex;
+
+                        ctx.font = '10px Courier';
+
+                        ctx.fillText(promptStr.substring(i*2, i*2+5), 0, 140);
+
+                    }
+
+                    ctx.beginPath(); ctx.arc(0,0, 230, 0, Math.PI*2); ctx.stroke();
+
+                    ctx.restore();
+
+                    
+
+                    resolve(c.toDataURL('image/png'));
+
+                }, 600); // Artificial delay
+
+            });
+
+        }
+
+
+
+        window.addEventListener('click', async (e) => {
+
+            if(e.target.closest('.hud-element')) return;
+
+
+
+            // Handle Hologram Click
+
+            if (State.isSelecting) {
+
+                raycaster.setFromCamera(pointer, camera);
+
+                const hologramHits = raycaster.intersectObjects(State.holographicVariants, true);
+
+                if (hologramHits.length > 0) {
+
+                    let hitGroup = hologramHits[0].object.parent;
+
+                    stampHologram(hitGroup.userData);
+
+                }
+
+                return;
+
+            }
+
+
+
+            // Handle Shield Click
+
+            if (hoverEntity && hZone !== -1 && spatialSnippet !== "") {
+
+                const targetEntity = hoverEntity;
+
+                const activeZone = hZone; 
+
+                const uX = activeUx; const uY = activeUy;
+
+                const reqSnippet = spatialSnippet;
+
+                
+
+                State.pendingEntity = targetEntity;
+
+                State.isSelecting = true;
+
+                targetEntity.material.uniforms.uIsGenerating.value = 1.0; 
+
+
+
+                const differentialConfigs =[
+
+                    { label: "USER ACTIVE", color: "#ff3366" },
+
+                    { label: "MUSEUM ARCHIVE", color: "#00ffff" },
+
+                    { label: "HYPER-REAL", color: "#FFD700" },
+
+                    { label: "ABSTRACT / RAW", color: "#bb88ff" }
+
+                ];
+
+
+
+                appendLog(`Forging differentials based on: "${reqSnippet}"...`, `[${targetEntity.name}]`);
+
+
+
+                try {
+
+                    const promises = differentialConfigs.map(c => generateProceduralArtifact(currentFullPrompt, c.color));
+
+                    const results = await Promise.all(promises);
+
+
+
+                    State.hologramGroup.clear();
+
+                    State.holographicVariants =[];
+
+                    
+
+                    // Anchor above the specific entity
+
+                    const anchorPoint = targetEntity.group.position.clone();
+
+                    anchorPoint.y += SHIELD_RADIUS + 2.0;
+
+                    State.hologramGroup.position.copy(anchorPoint);
+
+                    
+
+                    const positions =[
+
+                        new THREE.Vector3(-1.4, 1.4, 0), new THREE.Vector3(1.4, 1.4, 0),
+
+                        new THREE.Vector3(-1.4, -1.4, 0), new THREE.Vector3(1.4, -1.4, 0)
+
+                    ];
+
+
+
+                    results.forEach((dataUrl, i) => {
+
+                        const config = differentialConfigs[i];
+
+                        const variantGroup = new THREE.Group();
+
+                        variantGroup.position.copy(positions[i]);
+
+                        variantGroup.userData = { 
+
+                            entity: targetEntity, activeZone, uX, uY, 
+
+                            promptStr: currentFullPrompt, label: config.label, dataUrl: dataUrl 
+
+                        };
+
+                        
+
+                        const img = new Image(); img.src = dataUrl;
+
+                        const imgTex = new THREE.Texture(img); imgTex.needsUpdate = true;
+
+                        const imgMat = new THREE.MeshBasicMaterial({ map: imgTex, transparent: true, opacity: 0.95, side: THREE.DoubleSide });
+
+                        const imgMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), imgMat);
+
+                        variantGroup.add(imgMesh);
+
+
+
+                        const textTex = createHolographicTextTexture(config.label, currentFullPrompt, config.color);
+
+                        const textMat = new THREE.MeshBasicMaterial({ 
+
+                            map: textTex, transparent: true, opacity: 0.7, 
+
+                            blending: THREE.AdditiveBlending, depthTest: false, side: THREE.DoubleSide 
+
+                        });
+
+                        const textMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.2), textMat);
+
+                        textMesh.position.set(0, -1.8, 0.5); 
+
+                        variantGroup.add(textMesh);
+
+
+
+                        State.hologramGroup.add(variantGroup);
+
+                        State.holographicVariants.push(variantGroup);
+
+                    });
+
+
+
+                    hologramUI.style.display = 'flex';
+
+
+
+                } catch (e) { 
+
+                    console.error(e); cancelHolograms();
+
+                }
+
+            }
+
+        });
+
+
+
+        function stampHologram(data) {
+
+            hologramUI.style.display = 'none';
+
+            State.isSelecting = false;
+
+
+
+            const targetEntity = data.entity;
+
+            const targetCtx = data.activeZone === 0 ? targetEntity.coreCtx : targetEntity.mosaicCtx;
+
+            const targetTex = data.activeZone === 0 ? targetEntity.tCore : targetEntity.tMosaic;
+
+            
+
+            const img = new Image();
+
+            img.onload = () => {
+
+                let s = data.activeZone === 0 ? 128 : 256; 
+
+                let atlasSize = data.activeZone === 0 ? 512 : 1024;
+
+                let stampX = data.uX * atlasSize - s/2;
+
+                let stampY = (1.0 - data.uY) * atlasSize - s/2;
+
+                
+
+                const tempCanvas = document.createElement('canvas');
+
+                tempCanvas.width = s; tempCanvas.height = s;
+
+                const tempCtx = tempCanvas.getContext('2d');
+
+                tempCtx.drawImage(img, 0, 0, s, s);
+
+                
+
+                if (activeBlendMode !== 3) {
+
+                    tempCtx.globalCompositeOperation = 'destination-in';
+
+                    const grad = tempCtx.createRadialGradient(s/2, s/2, s*0.1, s/2, s/2, s*0.48);
+
+                    grad.addColorStop(0, 'rgba(0,0,0,1)'); grad.addColorStop(0.7, 'rgba(0,0,0,0.8)'); grad.addColorStop(1, 'rgba(0,0,0,0)');   
+
+                    tempCtx.fillStyle = grad; tempCtx.fillRect(0, 0, s, s);
+
+                }
+
+
+
+                targetCtx.globalAlpha = 1.0;
+
+                if (activeBlendMode === 0 || activeBlendMode === 3) targetCtx.globalCompositeOperation = 'source-over';
+
+                if (activeBlendMode === 1) targetCtx.globalCompositeOperation = 'multiply';
+
+                if (activeBlendMode === 2) targetCtx.globalCompositeOperation = 'screen';
+
+
+
+                targetCtx.drawImage(tempCanvas, stampX, stampY, s, s);
+
+                if (data.activeZone !== 0) {
+
+                    if (stampX < 0) targetCtx.drawImage(tempCanvas, stampX + atlasSize, stampY, s, s);
+
+                    else if (stampX + s > atlasSize) targetCtx.drawImage(tempCanvas, stampX - atlasSize, stampY, s, s);
+
+                }
+
+
+
+                targetTex.needsUpdate = true; 
+
+                targetEntity.material.uniforms.uIsGenerating.value = 0.0;
+
+                
+
+                appendLog(`Embedded artifact [${data.label}] onto shield topology.`, `<span class="highlight-ent">[${targetEntity.name}]</span>`);
+
+                
+
+                // Flash effect
+
+                document.getElementById('shutter').classList.add('flash-active');
+
+                setTimeout(() => document.getElementById('shutter').classList.remove('flash-active'), 50);
+
+
+
+                State.hologramGroup.clear();
+
+                State.holographicVariants =[];
+
+                State.pendingEntity = null;
+
+            };
+
+            img.src = data.dataUrl;
+
+        }
+
+
+
+        function cancelHolograms() {
+
+            hologramUI.style.display = 'none';
+
+            State.isSelecting = false;
+
+            if(State.pendingEntity) State.pendingEntity.material.uniforms.uIsGenerating.value = 0.0;
+
+            State.hologramGroup.clear();
+
+            State.holographicVariants =[];
+
+            State.pendingEntity = null;
+
+        }
+
+
+
+        // --- HUD DRAWING ---
+
+        function drawHUD() {
+
+            hudCtx.clearRect(0,0,hudCanvas.width,hudCanvas.height);
+
+            if (State.isSelecting) return;
+
+
+
+            const idle = performance.now() - lastM;
+
+            const alpha = Math.min(1.0, idle / 200);
+
+            
+
+            hudCtx.strokeStyle = hZone !== -1 ? zoneData[hZone].color : 'rgba(0, 255, 255, 0.5)';
+
+            hudCtx.lineWidth = 1; hudCtx.globalAlpha = alpha;
+
+            
+
+            hudCtx.beginPath(); hudCtx.moveTo(mX-10, mY); hudCtx.lineTo(mX+10, mY); hudCtx.stroke();
+
+            hudCtx.beginPath(); hudCtx.moveTo(mX, mY-10); hudCtx.lineTo(mX, mY+10); hudCtx.stroke();
+
+
+
+            if (hoverEntity && hZone !== -1 && spatialSnippet !== "") {
+
+                const z = zoneData[hZone];
+
+                let tx = mX + 20; let ty = mY + 20;
+
+                
+
+                const boxW = 400; const boxH = 260;
+
+                if (tx + boxW > hudCanvas.width) tx = mX - (boxW + 20);
+
+                if (ty + boxH > hudCanvas.height) ty = mY - (boxH + 20);
+
+                if (ty < 80) ty = 80; 
+
+
+
+                hudCtx.fillStyle = 'rgba(10, 10, 15, 0.85)'; hudCtx.strokeStyle = hoverEntity.colorHex;
+
+                hudCtx.lineWidth = 1; hudCtx.fillRect(tx, ty, boxW, boxH); hudCtx.strokeRect(tx, ty, boxW, boxH);
+
+                
+
+                hudCtx.fillStyle = z.color; hudCtx.font = "bold 13px Courier New";
+
+                hudCtx.fillText(`[${z.id}] TOPOLOGY ZONE // ${hoverEntity.name}`, tx + 15, ty + 25);
+
+                
+
+                hudCtx.fillStyle = '#ffffff'; hudCtx.font = "11px Courier New";
+
+                hudCtx.fillText(`[+] SOURCE SHARD:`, tx + 15, ty + 50);
+
+                hudCtx.fillStyle = '#cccccc';
+
+                
+
+                let line = '', cy = ty + 68;
+
+                spatialSnippet.split(' ').forEach(w => {
+
+                    if(hudCtx.measureText(line + w + ' ').width > boxW - 40) { hudCtx.fillText(line, tx+25, cy); line=w+' '; cy+=14; } 
+
+                    else line += w + ' ';
+
+                });
+
+                hudCtx.fillText(line, tx+25, cy);
+
+                
+
+                let yOff = cy + 25;
+
+                hudCtx.fillStyle = '#ff3366'; hudCtx.font = "bold 11px Courier New";
+
+                hudCtx.fillText(`[!] OPERATIVE PIPELINE[!]`, tx + 15, yOff); yOff += 20;
+
+                
+
+                hudCtx.fillStyle = '#888888'; hudCtx.font = "10px Courier New";
+
+                hudCtx.fillText(`[W] WRAPPER: "${promptWrapper}"`, tx + 25, yOff); yOff += 14;
+
+                hudCtx.fillStyle = '#bb88ff';
+
+                hudCtx.fillText(`[I] STYLE  : "${promptStyle}"`, tx + 25, yOff); yOff += 14;
+
+                hudCtx.fillStyle = '#00ffff';
+
+                hudCtx.fillText(`[F] FILTER : "${promptFilter}"`, tx + 25, yOff); yOff += 20;
+
+
+
+                hudCtx.fillStyle = '#ffffff'; hudCtx.font = "bold 10px Courier New";
+
+                hudCtx.fillText(`[=] COMPILED PAYLOAD (CLICK SHIELD TO FORGE):`, tx + 15, yOff); yOff += 14;
+
+                hudCtx.fillStyle = 'rgba(233, 215, 190, 0.7)'; hudCtx.font = "10px Courier New";
+
+                
+
+                line = '';
+
+                currentFullPrompt.split(' ').forEach(w => {
+
+                    if(hudCtx.measureText(line + w + ' ').width > boxW - 40) { hudCtx.fillText(line, tx+25, yOff); line=w+' '; yOff+=12; } 
+
+                    else line += w + ' ';
+
+                });
+
+                hudCtx.fillText(line, tx+25, yOff);
+
+            }
+
+        }
+
+
+
+        // --- POST PROCESSING ---
+
+        const renderScene = new RenderPass(scene, camera);
+
+        const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.8, 0.4, 0.85);
+
+        const composer = new EffectComposer(renderer);
+
+        composer.addPass(renderScene); composer.addPass(bloomPass);
+
+
+
+        // --- ANIMATION LOOP ---
+
+        const clock = new THREE.Clock();
+
+
+
+        function animate() {
+
+            requestAnimationFrame(animate);
+
+            const dt = clock.getDelta();
+
+            const time = clock.getElapsedTime();
+
+            State.uptime += dt;
+
+
+
+            document.getElementById('stat-uptime').innerText = State.uptime.toFixed(2) + 's';
+
+
+
+            State.entities.forEach(ent => ent.update(time, dt));
+
+
+
+            if (State.isSelecting) {
+
+                State.hologramGroup.children.forEach(variant => variant.lookAt(camera.position));
+
+                State.hologramGroup.position.y += Math.sin(time * 3) * 0.005;
+
+            }
+
+
+
+            controls.update();
+
+            drawHUD();
+
+            composer.render();
+
+        }
+
+
+
+        window.addEventListener('resize', () => {
+
+            camera.aspect = window.innerWidth / window.innerHeight;
+
+            camera.updateProjectionMatrix();
+
+            renderer.setSize(window.innerWidth, window.innerHeight);
+
+            composer.setSize(window.innerWidth, window.innerHeight);
+
+            hudCanvas.width = window.innerWidth; hudCanvas.height = window.innerHeight;
+
+        }, false);
+
+
+
+        hudCanvas.width = window.innerWidth; hudCanvas.height = window.innerHeight;
+
+        animate();
+
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TCHAIKOVSKY_RIPPLE_SIMULATOR // Manilla Substrate</title>
+    <style>
+        /* Base styles from Manilla Office Aesthetic */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            color: #E9D7BE;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+        ::-webkit-scrollbar-thumb { background: rgba(233, 215, 190, 0.3); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #CCBBAA; }
+
+        /* ── OVERLAYS ───────────────────────────────────────── */
+        #canvas-container { position: absolute; inset: 0; z-index: 1; }
+        
+        .scanlines {
+            position: absolute; inset: 0; z-index: 100; pointer-events: none;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(233, 215, 190, 0.03) 2px, rgba(233, 215, 190, 0.03) 4px);
+            opacity: 0.6;
+        }
+        
+        .vignette {
+            position: absolute; inset: 0; z-index: 99; pointer-events: none;
+            background: radial-gradient(circle at center, transparent 30%, rgba(20,20,20,0.85) 100%);
+        }
+
+        #loading {
+            position: absolute; inset: 0; z-index: 1000; background: #1a1a1a;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            color: #CCBBAA; letter-spacing: 2px; font-weight: bold;
+            transition: opacity 1s ease;
+        }
+
+        /* ── TOP BAR ────────────────────────────────────────── */
+        #top-bar {
+            position: fixed; top: 0; left: 0; right: 0; height: 40px; z-index: 50;
+            background: rgba(26, 26, 26, 0.8); border-bottom: 1px dashed rgba(233, 215, 190, 0.3);
+            display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
+            backdrop-filter: blur(5px);
+        }
+        .brand { font-size: 16px; font-weight: bold; color: #E9D7BE; letter-spacing: 0.1em; }
+        .sys-stats { display: flex; gap: 20px; font-size: 12px; color: rgba(233, 215, 190, 0.7); }
+        .stat-val { color: #CCBBAA; font-weight: bold; }
+
+        /* ── LEFT PANEL (CHAT/LOG) ──────────────────────────── */
+        #log-panel {
+            position: fixed; left: 20px; top: 60px; bottom: 80px;
+            width: 340px; z-index: 40; display: flex; flex-direction: column;
+            background: rgba(26, 26, 26, 0.65); border: 1px solid #CCBBAA; border-radius: 4px;
+            backdrop-filter: blur(8px); overflow: hidden;
+            box-shadow: 4px 4px 15px rgba(0,0,0,0.5);
+        }
+        .panel-header {
+            padding: 12px 15px; border-bottom: 1px solid rgba(233, 215, 190, 0.3);
+            font-size: 12px; color: #CCBBAA; letter-spacing: 0.1em;
+            text-transform: uppercase; display: flex; justify-content: space-between;
+            font-weight: bold; background: rgba(0,0,0,0.2);
+        }
+        #chat-log { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+        
+        .log-entry { 
+            font-size: 12px; line-height: 1.5; padding: 10px; 
+            border-left: 3px solid transparent; background: rgba(233, 215, 190, 0.05); 
+            animation: slideIn 0.3s ease-out; border-radius: 0 4px 4px 0;
+        }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+        
+        .type-sys { color: rgba(233, 215, 190, 0.8); border-color: rgba(233, 215, 190, 0.3); }
+        .type-stone { color: #E9D7BE; border-color: #CCBBAA; background: rgba(204, 187, 170, 0.15); font-weight: bold; }
+        .type-fragment { color: #DDBB99; border-color: #DDBB99; }
+        .type-alert { color: #AA4433; border-color: #AA4433; background: rgba(170, 68, 51, 0.1); }
+
+        .log-meta { display: flex; justify-content: space-between; font-size: 10px; color: rgba(233, 215, 190, 0.5); margin-bottom: 6px; text-transform: uppercase; }
+
+        /* ── RIGHT PANEL (CONTROLS) ─────────────────────────── */
+        #ctrl-panel {
+            position: fixed; right: 20px; top: 60px; width: 260px; z-index: 40;
+            background: rgba(26, 26, 26, 0.65); border: 1px solid #CCBBAA; border-radius: 4px;
+            backdrop-filter: blur(8px); padding: 15px;
+            box-shadow: 4px 4px 15px rgba(0,0,0,0.5);
+        }
+        .ctrl-group { margin-bottom: 20px; }
+        .ctrl-group:last-child { margin-bottom: 0; }
+        .ctrl-title { font-size: 12px; color: #CCBBAA; font-weight: bold; margin-bottom: 12px; text-transform: uppercase; border-bottom: 1px dashed rgba(233, 215, 190, 0.3); padding-bottom: 5px; }
+        
+        .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        button {
+            background: rgba(233, 215, 190, 0.1); border: 1px solid rgba(233, 215, 190, 0.3); color: #E9D7BE;
+            padding: 8px; font-family: inherit; font-size: 11px; text-transform: uppercase;
+            cursor: pointer; border-radius: 2px; transition: all 0.2s; font-weight: bold;
+        }
+        button:hover { background: rgba(204, 187, 170, 0.3); border-color: #CCBBAA; }
+        button.active { background: #CCBBAA; color: #1a1a1a; border-color: #CCBBAA; }
+        button.danger:hover { background: #AA4433; border-color: #AA4433; color: #fff;}
+
+        .pressure-bar { width: 100%; height: 6px; background: rgba(0,0,0,0.5); border: 1px solid rgba(233, 215, 190, 0.2); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+        .pressure-fill { height: 100%; background: #CCBBAA; width: 0%; transition: width 0.3s; }
+
+        /* ── BOTTOM INPUT BAR ───────────────────────────────── */
+        #bottom-bar {
+            position: fixed; bottom: 0; left: 0; right: 0; height: 60px; z-index: 50;
+            background: rgba(26, 26, 26, 0.9); border-top: 1px solid #CCBBAA;
+            display: flex; backdrop-filter: blur(8px);
+        }
+        .input-prefix {
+            padding: 0 25px; display: flex; align-items: center; justify-content: center;
+            font-size: 14px; font-weight: bold; color: #CCBBAA;
+            border-right: 1px dashed rgba(233, 215, 190, 0.3); background: rgba(0,0,0,0.2);
+        }
+        #stone-input {
+            flex: 1; background: transparent; border: none; outline: none; padding: 0 25px;
+            font-family: inherit; font-size: 16px; color: #E9D7BE; font-weight: bold;
+        }
+        #stone-input::placeholder { color: rgba(233, 215, 190, 0.4); font-weight: normal; }
+        #btn-submit {
+            background: rgba(233, 215, 190, 0.1); border: none; border-left: 1px solid #CCBBAA; padding: 0 35px;
+            font-family: inherit; font-size: 14px; font-weight: bold; color: #E9D7BE; cursor: pointer;
+            text-transform: uppercase; transition: all 0.2s; border-radius: 0; margin: 0;
+        }
+        #btn-submit:hover { background: #CCBBAA; color: #1a1a1a; }
+
+        /* ── FLOATING LABELS ────────────────────────────────── */
+        .node-label {
+            position: absolute; padding: 6px 10px; background: rgba(26, 26, 26, 0.85); border: 1px solid #CCBBAA;
+            font-family: inherit; font-size: 10px; color: #E9D7BE; pointer-events: none;
+            border-radius: 2px; text-transform: uppercase; letter-spacing: 0.05em; transition: all 0.2s;
+            transform: translate(-50%, -50%); box-shadow: 2px 2px 8px rgba(0,0,0,0.6);
+            font-weight: bold;
+        }
+        .node-label.highlight { background: #CCBBAA; color: #1a1a1a; }
+        .node-label::after { content:''; position:absolute; bottom:-15px; left:50%; width:1px; height:15px; background: #CCBBAA; }
+
+    </style>
+</head>
+<body>
+
+    <div id="loading">ASSEMBLING MANILLA SUBSTRATE...</div>
+
+    <!-- UI Overlay -->
+    <div class="scanlines"></div>
+    <div class="vignette"></div>
+
+    <div id="top-bar">
+        <div class="brand">TCHAIKOVSKY_RIPPLE_SIMULATOR // MK. II</div>
+        <div class="sys-stats">
+            <div>ERA: <span class="stat-val">ARCHIVE</span></div>
+            <div>NODES: <span class="stat-val" id="stat-nodes">4</span></div>
+            <div>RIPPLES: <span class="stat-val" id="stat-ripples">0</span></div>
+            <div>UPTIME: <span class="stat-val" id="stat-uptime">0.00s</span></div>
+        </div>
+    </div>
+
+    <div id="log-panel">
+        <div class="panel-header">
+            <span>Semantic Record</span>
+            <span>LIVE</span>
+        </div>
+        <div id="chat-log">
+            <div class="log-entry type-sys">
+                <div class="log-meta"><span>SYSTEM</span><span>T=0.00</span></div>
+                Standardized wisdom loaded. Commuter substrate ready.
+            </div>
+        </div>
+    </div>
+
+    <div id="ctrl-panel">
+        <div class="ctrl-group">
+            <div class="ctrl-title">Camera Optics</div>
+            <div class="btn-grid">
+                <button class="cam-btn active" data-view="aisle">Aisle View</button>
+                <button class="cam-btn" data-view="reading">Reading</button>
+                <button class="cam-btn" data-view="top">Overhead</button>
+                <button class="cam-btn" data-view="wide">Wide Angle</button>
+            </div>
+        </div>
+        <div class="ctrl-group">
+            <div class="ctrl-title">Field Tension</div>
+            <div style="font-size:11px; color:rgba(233,215,190,0.7); display:flex; justify-content:space-between; font-weight:bold;">
+                <span>STRESS</span><span id="pressure-val">12%</span>
+            </div>
+            <div class="pressure-bar"><div class="pressure-fill" id="pressure-fill" style="width: 12%;"></div></div>
+        </div>
+        <div class="ctrl-group">
+            <div class="ctrl-title">System Actions</div>
+            <div class="btn-grid">
+                <button id="btn-auto">Auto-Tick</button>
+                <button id="btn-clear-sim" class="danger">Flush Memory</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="bottom-bar">
+        <div class="input-prefix">INPUT &gt;</div>
+        <input type="text" id="stone-input" placeholder="Drop a thought into the carriage..." autocomplete="off">
+        <button id="btn-submit">Send THEREFORE</button>
+    </div>
+
+    <div id="html-labels"></div>
+    <div id="canvas-container"></div>
+
+    <!-- Three.js Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // --- CONSTANTS & COLORS (Manilla Theme) ---
+        const manillaPaperColor_hex = 0xE9D7BE;
+        const darkOfficeGrey_hex = 0x1a1a1a;
+        const mediumOfficeGrey_hex = 0x2d2d2d;
+        const lightOfficeGrey_hex = 0x4a4a4a;
+        const edgeColor_hex = 0xCCBBAA;
+
+        const manillaColor = new THREE.Color(manillaPaperColor_hex);
+        const darkGrey = new THREE.Color(darkOfficeGrey_hex);
+        const midGrey = new THREE.Color(mediumOfficeGrey_hex);
+        const accentColor = new THREE.Color(edgeColor_hex);
+
+        // --- STATE & DATA ---
+        const State = {
+            ripples: [],
+            floatingTexts:[],
+            uptime: 0,
+            pressure: 12,
+            autoTick: false
+        };
+
+        const phrases =[
+            "THE CAT APPROACHES CAUTIOUSLY.",
+            "A FLICKER OF HOPE IN THE DISTANCE.",
+            "A SHADOW LURKS JUST BEYOND THE LIGHT.",
+            "THE AIR IS THICK WITH SMOKE AND DANGER.",
+            "STANDARDIZED WISDOM PERSISTS.",
+            "CONSEQUENCE PROPAGATES THROUGH THE CABIN."
+        ];
+
+        // --- SCENE SETUP ---
+        const container = document.getElementById('canvas-container');
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        const scene = new THREE.Scene();
+        scene.background = darkGrey;
+        scene.fog = new THREE.FogExp2(darkOfficeGrey_hex, 0.025);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.maxPolarAngle = Math.PI / 2 + 0.1;
+
+        // Camera Views
+        const CameraViews = {
+            aisle:   { pos: new THREE.Vector3(0, 3.5, 12), target: new THREE.Vector3(0, 1.5, -4) },
+            reading: { pos: new THREE.Vector3(-1.5, 2.5, 4), target: new THREE.Vector3(-3.5, 1.5, 0) },
+            top:     { pos: new THREE.Vector3(0, 14, -2), target: new THREE.Vector3(0, 0, -2.1) },
+            wide:    { pos: new THREE.Vector3(6, 4, 10), target: new THREE.Vector3(0, 1.5, -2) }
+        };
+
+        function setView(key) {
+            document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.view === key));
+            const view = CameraViews[key];
+            // Simple ease would be better, but direct set for stability
+            camera.position.copy(view.pos);
+            controls.target.copy(view.target);
+            controls.update();
+        }
+        setView('aisle');
+
+        document.querySelectorAll('.cam-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => setView(e.target.dataset.view));
+        });
+
+        // --- TEXTURE GENERATION ---
+        function createSpeckleTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256; canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = `#2d2d2d`; // base medium grey
+            ctx.fillRect(0, 0, 256, 256);
+
+            for (let i = 0; i < 1500; i++) {
+                const x = Math.random() * 256;
+                const y = Math.random() * 256;
+                const opacity = Math.random() * 0.1;
+                ctx.fillStyle = Math.random() > 0.5 ? `rgba(233, 215, 190, ${opacity})` : `rgba(0, 0, 0, ${opacity*2})`;
+                ctx.fillRect(x, y, 1.5, 1.5);
+            }
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            texture.repeat.set(4, 12);
+            return texture;
+        }
+        const paperSpeckle = createSpeckleTexture();
+
+        // --- MATERIALS ---
+        const Mats = {
+            cabinWall: new THREE.MeshLambertMaterial({ color: midGrey, map: paperSpeckle }),
+            cabinFloor: new THREE.MeshLambertMaterial({ color: 0x111111, map: paperSpeckle }),
+            seatBody: new THREE.MeshLambertMaterial({ color: 0x3a3a3a }),
+            tableBody: new THREE.MeshLambertMaterial({ color: 0x222222 }),
+            tableGlow: new THREE.MeshLambertMaterial({ color: manillaPaperColor_hex, emissive: 0x554433, transparent: true, opacity: 0.8 }),
+            skin: new THREE.MeshLambertMaterial({ color: 0xd2b48c }),
+            clothing1: new THREE.MeshLambertMaterial({ color: 0x222222 }),
+            clothing2: new THREE.MeshLambertMaterial({ color: 0x444444 }),
+            bookPaper: new THREE.MeshLambertMaterial({ color: manillaPaperColor_hex }),
+            rippleCore: new THREE.MeshBasicMaterial({ color: edgeColor_hex, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })
+        };
+
+        const sceneGroup = new THREE.Group();
+        scene.add(sceneGroup);
+
+        // --- GEOMETRY HELPERS ---
+        function createMesh(geo, mat, cast = true, rcv = true) {
+            const m = new THREE.Mesh(geo, mat);
+            m.castShadow = cast;
+            m.receiveShadow = rcv;
+            // Add wireframe edge for architectural look
+            const edges = new THREE.EdgesGeometry(geo);
+            const outline = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: edgeColor_hex, transparent: true, opacity: 0.3 }));
+            m.add(outline);
+            return m;
+        }
+
+        // --- ENVIRONMENT: VINTAGE COMMUTER CABIN ---
+        // Floor
+        const floor = createMesh(new THREE.BoxGeometry(10, 0.4, 30), Mats.cabinFloor);
+        floor.position.set(0, -0.2, -4);
+        sceneGroup.add(floor);
+
+        // Ceiling
+        const ceiling = createMesh(new THREE.BoxGeometry(10, 0.4, 30), Mats.cabinWall);
+        ceiling.position.set(0, 5.5, -4);
+        sceneGroup.add(ceiling);
+
+        // Walls (Left/Right)
+        const wallGeo = new THREE.BoxGeometry(0.4, 5.5, 30);
+        const wallL = createMesh(wallGeo, Mats.cabinWall); wallL.position.set(-5.2, 2.75, -4);
+        const wallR = createMesh(wallGeo, Mats.cabinWall); wallR.position.set(5.2, 2.75, -4);
+        sceneGroup.add(wallL, wallR);
+
+        // Back Door/Wall
+        const backWall = createMesh(new THREE.BoxGeometry(10, 5.5, 0.4), Mats.cabinWall);
+        backWall.position.set(0, 2.75, -18.8);
+        sceneGroup.add(backWall);
+
+        // Windows & Posts
+        const postGeo = new THREE.BoxGeometry(0.5, 5.5, 1.2);
+        for(let z = -16; z <= 8; z += 5) {
+            const postL = createMesh(postGeo, Mats.cabinWall); postL.position.set(-4.9, 2.75, z);
+            const postR = createMesh(postGeo, Mats.cabinWall); postR.position.set(4.9, 2.75, z);
+            sceneGroup.add(postL, postR);
+            
+            // Add window glass panels
+            if(z < 8) {
+                const glass = new THREE.Mesh(
+                    new THREE.PlaneGeometry(0.1, 2.5),
+                    new THREE.MeshBasicMaterial({ color: 0x444444, transparent: true, opacity: 0.2, side: THREE.DoubleSide })
+                );
+                glass.scale.set(1, 1, 3.8);
+                glass.rotation.y = Math.PI / 2;
+                glass.position.set(-5.0, 3, z + 2.5);
+                sceneGroup.add(glass);
+                
+                const glassR = glass.clone();
+                glassR.position.set(5.0, 3, z + 2.5);
+                sceneGroup.add(glassR);
+            }
+        }
+
+        // Seats (Facing pairs)
+        const seatGeo = new THREE.BoxGeometry(3.0, 1.0, 1.8);
+        const backGeo = new THREE.BoxGeometry(3.0, 2.0, 0.4);
+        
+        function createSeatRow(zOffset, facingForward) {
+            const row = new THREE.Group();
+            const zDir = facingForward ? 1 : -1;
+            
+            // Left seat
+            const sL = createMesh(seatGeo, Mats.seatBody); sL.position.set(-3.1, 0.5, 0);
+            const bL = createMesh(backGeo, Mats.seatBody); bL.position.set(-3.1, 1.5, -0.7 * zDir);
+            
+            // Right seat
+            const sR = createMesh(seatGeo, Mats.seatBody); sR.position.set(3.1, 0.5, 0);
+            const bR = createMesh(backGeo, Mats.seatBody); bR.position.set(3.1, 1.5, -0.7 * zDir);
+            
+            row.add(sL, bL, sR, bR);
+            row.position.z = zOffset;
+            return row;
+        }
+
+        // Layout rows
+        sceneGroup.add(createSeatRow(-13, true));
+        sceneGroup.add(createSeatRow(-9, false));
+        sceneGroup.add(createSeatRow(-4, true)); // Center left
+        sceneGroup.add(createSeatRow(0, false)); // Center right
+        sceneGroup.add(createSeatRow(5, true));
+
+        // The Interface Table (Lower Center Foreground)
+        const tableGroup = new THREE.Group();
+        tableGroup.position.set(0, 0, -2);
+        
+        const tableBase = createMesh(new THREE.BoxGeometry(2.2, 0.8, 1.6), Mats.tableBody);
+        tableBase.position.y = 0.4;
+        const tableTop = createMesh(new THREE.BoxGeometry(2.6, 0.1, 2.0), Mats.tableGlow, false, true);
+        tableTop.position.y = 0.85;
+        
+        tableGroup.add(tableBase, tableTop);
+        sceneGroup.add(tableGroup);
+
+        // --- CHARACTERS (Stylized blocky mannequins) ---
+        function createPassenger(colorMat) {
+            const p = new THREE.Group();
+            const torso = createMesh(new THREE.BoxGeometry(1.0, 1.3, 0.6), colorMat); torso.position.y = 1.2;
+            const head = createMesh(new THREE.BoxGeometry(0.5, 0.6, 0.5), Mats.skin); head.position.y = 2.15; head.position.z = 0.1;
+            const leg = createMesh(new THREE.BoxGeometry(0.9, 0.6, 0.9), colorMat); leg.position.set(0, 0.3, 0.4);
+            p.add(torso, head, leg);
+            return p;
+        }
+
+        // 1. Older man reading (Left Front)
+        const pass1 = createPassenger(Mats.clothing1);
+        pass1.position.set(-3.1, 0, 5);
+        pass1.children[1].rotation.x = 0.3; // Looking down
+        const book1 = createMesh(new THREE.BoxGeometry(0.6, 0.05, 0.5), Mats.bookPaper);
+        book1.position.set(0, 1.1, 0.6); book1.rotation.x = 0.2;
+        pass1.add(book1);
+        sceneGroup.add(pass1);
+
+        // 2. Woman at table (Right Center)
+        const pass2 = createPassenger(Mats.clothing2);
+        pass2.position.set(3.1, 0, 0);
+        pass2.rotation.y = Math.PI; // Facing forward
+        pass2.children[1].rotation.x = 0.2; // Looking at table
+        sceneGroup.add(pass2);
+
+        // 3. Man opposite at table (Left Center)
+        const pass3 = createPassenger(Mats.clothing1);
+        pass3.position.set(-3.1, 0, -4);
+        pass3.children[1].rotation.x = 0.1;
+        sceneGroup.add(pass3);
+
+        // 4. Distant ghostlike reader
+        const pass4 = createPassenger(Mats.clothing2);
+        pass4.position.set(3.1, 0, -13);
+        pass4.children[1].rotation.x = 0.2;
+        sceneGroup.add(pass4);
+
+
+        // --- LIGHTING ---
+        const ambient = new THREE.AmbientLight(0x2a2a2a, 1.2);
+        scene.add(ambient);
+
+        // Ceiling panels (warm incandescent)
+        const cLight1 = new THREE.PointLight(0xffeacc, 0.8, 15); cLight1.position.set(0, 4.5, -11); cLight1.castShadow = true; cLight1.shadow.bias = -0.002;
+        const cLight2 = new THREE.PointLight(0xffeacc, 0.8, 15); cLight2.position.set(0, 4.5, -2); cLight2.castShadow = true; cLight2.shadow.bias = -0.002;
+        const cLight3 = new THREE.PointLight(0xffeacc, 0.8, 15); cLight3.position.set(0, 4.5, 7); cLight3.castShadow = true; cLight3.shadow.bias = -0.002;
+        scene.add(cLight1, cLight2, cLight3);
+
+        // UI Table Glow (Warm Amber)
+        const tableLight = new THREE.PointLight(0xccaabb, 1.5, 8);
+        tableLight.position.set(0, 1.5, -2);
+        tableLight.castShadow = true;
+        scene.add(tableLight);
+
+
+        // --- HTML LABELS (Diegetic floating UI) ---
+        const htmlLabels = document.getElementById('html-labels');
+        const nodes =[
+            { id: 'node-1', text: 'PRINT ERA', pos: new THREE.Vector3(-3.5, 4.2, -2) },
+            { id: 'node-2', text: 'MANUAL PAPER', pos: new THREE.Vector3(3.5, 3.8, -5) },
+            { id: 'node-3', text: 'CHECKPOINT', pos: new THREE.Vector3(0, 4.5, -12) },
+            { id: 'node-4', text: 'RADIO ERA', pos: new THREE.Vector3(-2.0, 4.5, 2) }
+        ];
+
+        nodes.forEach(n => {
+            const el = document.createElement('div');
+            el.className = 'node-label';
+            el.id = n.id;
+            el.innerText = n.text;
+            htmlLabels.appendChild(el);
+            n.element = el;
+        });
+
+        function updateHtmlLabels() {
+            nodes.forEach(n => {
+                const vec = n.pos.clone();
+                vec.project(camera);
+                // Check if behind camera
+                if (vec.z > 1) {
+                    n.element.style.display = 'none';
+                    return;
+                }
+                n.element.style.display = 'block';
+                const x = (vec.x * .5 + .5) * window.innerWidth;
+                const y = (vec.y * -.5 + .5) * window.innerHeight;
+                n.element.style.left = `${x}px`;
+                n.element.style.top = `${y}px`;
+            });
+        }
+
+
+        // --- RIPPLE & FX SYSTEM ---
+        function spawnRipple(cx, cz) {
+            State.ripples.push({
+                x: cx, z: cz, time: 0, maxTime: 3.5,
+                mesh: createMesh(new THREE.RingGeometry(0.1, 0.3, 40), Mats.rippleCore, false, false)
+            });
+            const r = State.ripples[State.ripples.length - 1];
+            r.mesh.rotation.x = -Math.PI / 2;
+            r.mesh.position.set(cx, 0.95, cz); // Just above table
+            scene.add(r.mesh);
+
+            State.pressure = Math.min(100, State.pressure + 15);
+            document.getElementById('stat-ripples').innerText = State.ripples.length;
+        }
+
+        // Generate Text Texture using Canvas (Manilla Style)
+        function createTextSprite(text) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024; canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            
+            // Dark solid background
+            ctx.fillStyle = '#1a1a1a';
+            ctx.fillRect(0, 0, 1024, 128);
+            // Manilla border
+            ctx.strokeStyle = '#CCBBAA';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(3, 3, 1018, 122);
+            // Text
+            ctx.font = 'bold 36px "Courier New", monospace';
+            ctx.fillStyle = '#E9D7BE';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text.toUpperCase(), 512, 64);
+            
+            const tex = new THREE.CanvasTexture(canvas);
+            const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.9 });
+            const sprite = new THREE.Sprite(mat);
+            sprite.scale.set(4, 0.5, 1);
+            return sprite;
+        }
+
+        function spawnFloatingText(text) {
+            const sprite = createTextSprite(text);
+            sprite.position.set((Math.random()-0.5)*2.0, 1.2, -2 + (Math.random()-0.5)*1.5);
+            scene.add(sprite);
+            State.floatingTexts.push({
+                mesh: sprite,
+                time: 0,
+                maxTime: 10 + Math.random() * 4,
+                baseY: sprite.position.y
+            });
+        }
+
+        // --- INTERACTION LOGIC ---
+        const chatLog = document.getElementById('chat-log');
+        
+        function appendLog(text, type='stone') {
+            const div = document.createElement('div');
+            div.className = `log-entry type-${type}`;
+            const meta = document.createElement('div');
+            meta.className = 'log-meta';
+            meta.innerHTML = `<span>[${type}]</span><span>T=${State.uptime.toFixed(2)}</span>`;
+            div.appendChild(meta);
+            div.appendChild(document.createTextNode(text));
+            chatLog.appendChild(div);
+            chatLog.scrollTop = chatLog.scrollHeight;
+        }
+
+        function processInput(text) {
+            if(!text.trim()) return;
+            document.getElementById('stone-input').value = '';
+            
+            appendLog(text, 'stone');
+            spawnRipple((Math.random()-0.5)*1.5, -2 + (Math.random()-0.5));
+            spawnFloatingText(text);
+
+            // Highlight random node
+            const n = nodes[Math.floor(Math.random()*nodes.length)];
+            n.element.classList.add('highlight');
+            setTimeout(() => n.element.classList.remove('highlight'), 2000);
+
+            // Simulate Engine Response
+            setTimeout(() => {
+                const response = phrases[Math.floor(Math.random() * phrases.length)];
+                appendLog(response, 'fragment');
+                spawnFloatingText(response);
+                spawnRipple((Math.random()-0.5)*2, -2 + (Math.random()-0.5)*1.5);
+            }, 800);
+        }
+
+        document.getElementById('btn-submit').addEventListener('click', () => {
+            processInput(document.getElementById('stone-input').value);
+        });
+        document.getElementById('stone-input').addEventListener('keydown', (e) => {
+            if(e.key === 'Enter') processInput(e.target.value);
+        });
+
+        document.getElementById('btn-clear-sim').addEventListener('click', () => {
+            State.floatingTexts.forEach(f => { scene.remove(f.mesh); f.mesh.material.map.dispose(); f.mesh.material.dispose(); });
+            State.floatingTexts =[];
+            State.pressure = 0;
+            chatLog.innerHTML = '';
+            appendLog('Memory flushed. Topography reset.', 'sys');
+        });
+
+        document.getElementById('btn-auto').addEventListener('click', (e) => {
+            State.autoTick = !State.autoTick;
+            e.target.classList.toggle('active', State.autoTick);
+            appendLog(`Auto-tick ${State.autoTick ? 'engaged' : 'suspended'}.`, 'sys');
+        });
+
+        // Initialize with data
+        setTimeout(() => {
+            document.getElementById('loading').style.opacity = '0';
+            setTimeout(() => document.getElementById('loading').remove(), 1000);
+            
+            setTimeout(() => processInput("THE CAT APPROACHES CAUTIOUSLY."), 1000);
+        }, 1500);
+
+
+        // --- ANIMATION LOOP ---
+        const clock = new THREE.Clock();
+        let autoTimer = 0;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = clock.getDelta();
+            const time = clock.getElapsedTime();
+            State.uptime += dt;
+
+            // UI Updates
+            document.getElementById('stat-uptime').innerText = State.uptime.toFixed(2) + 's';
+            if (State.pressure > 0) State.pressure -= dt * 1.5; // Decay
+            document.getElementById('pressure-val').innerText = Math.floor(State.pressure) + '%';
+            document.getElementById('pressure-fill').style.width = Math.max(0, Math.min(100, State.pressure)) + '%';
+            
+            // Auto Tick
+            if(State.autoTick) {
+                autoTimer += dt;
+                if(autoTimer > 4) {
+                    processInput(phrases[Math.floor(Math.random() * phrases.length)]);
+                    autoTimer = 0;
+                }
+            }
+
+            // Ripple Physics
+            for(let i = State.ripples.length - 1; i >= 0; i--) {
+                const r = State.ripples[i];
+                r.time += dt;
+                if(r.time > r.maxTime) {
+                    scene.remove(r.mesh);
+                    r.mesh.geometry.dispose();
+                    State.ripples.splice(i, 1);
+                    document.getElementById('stat-ripples').innerText = State.ripples.length;
+                    continue;
+                }
+                const progress = r.time / r.maxTime;
+                const scale = 1 + Math.pow(progress, 0.6) * 12; // Expand outward
+                r.mesh.scale.set(scale, scale, 1);
+                r.mesh.material.opacity = 0.8 * (1 - progress);
+            }
+
+            // Floating Text Physics
+            for(let i = State.floatingTexts.length - 1; i >= 0; i--) {
+                const f = State.floatingTexts[i];
+                f.time += dt;
+                if(f.time > f.maxTime) {
+                    scene.remove(f.mesh);
+                    f.mesh.material.map.dispose();
+                    f.mesh.material.dispose();
+                    State.floatingTexts.splice(i, 1);
+                    continue;
+                }
+                // Slow drift up
+                f.mesh.position.y = f.baseY + (f.time * 0.08) + Math.sin(time * 1.5 + f.time) * 0.05;
+                // Fade out
+                const fadeStart = f.maxTime - 2;
+                if (f.time > fadeStart) {
+                    f.mesh.material.opacity = 1 - ((f.time - fadeStart) / 2);
+                }
+            }
+
+            // Train subtle motion (bump)
+            sceneGroup.position.y = Math.sin(time * 6) * 0.01;
+            sceneGroup.position.x = Math.cos(time * 4) * 0.005;
+
+            // Table Glow pulse
+            tableLight.intensity = 1.5 + Math.sin(time * 2) * 0.3;
+
+            controls.update();
+            updateHtmlLabels();
+            renderer.render(scene, camera);
+        }
+
+        // Handle Resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }, false);
+
+        animate();
+    </script>
+</body>
+</html>

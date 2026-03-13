@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OMEGA CONVERGENCE // Chamber Train Field</title>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
+
+    :root {
+      --bg: #110d0b;
+      --bg-2: #1b1512;
+      --panel: rgba(32, 24, 20, 0.88);
+      --panel-2: rgba(25, 21, 18, 0.96);
+      --line: rgba(233, 220, 196, 0.16);
+      --line-strong: rgba(233, 220, 196, 0.3);
+      --ink: #f2e4cf;
+      --muted: #c5b39b;
+      --soft: #8c7b6c;
+      --cyan: #73d4d0;
+      --ember: #d28d63;
+      --moss: #8ca87b;
+      --violet: #a88bc2;
+      --gold: #d0ad67;
+      --shadow: 0 22px 55px rgba(0, 0, 0, 0.32);
+      --radius: 18px;
+      --mono: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace;
+      --serif: "Fraunces", Georgia, serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(115, 212, 208, 0.1), transparent 24%),
+        radial-gradient(circle at 84% 16%, rgba(210, 141, 99, 0.12), transparent 28%),
+        linear-gradient(180deg, #17110f 0%, #110d0b 42%, #0b0908 100%);
+      color: var(--ink);
+      font-family: var(--mono);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(180deg, transparent, transparent 4px, rgba(255, 255, 255, 0.02) 4px, rgba(255, 255, 255, 0.02) 8px);
+      opacity: 0.25;
+      mix-blend-mode: screen;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .page {
+      position: relative;
+      width: min(1520px, calc(100vw - 24px));
+      margin: 12px auto 24px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 36%),
+        var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .hero {
+      padding: 22px 24px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .hero-top,
+    .toolbar-row,
+    .metric-row,
+    .legend-row,
+    .input-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .eyebrow,
+    .micro {
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .hero h1,
+    .panel h2,
+    .panel h3 {
+      margin: 0;
+      font-family: var(--serif);
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .hero h1 {
+      font-size: clamp(28px, 4vw, 54px);
+      line-height: 0.98;
+      max-width: 12ch;
+    }
+
+    .hero p,
+    .copy,
+    .prompt-copy,
+    .card-copy {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--muted);
+    }
+
+    .metric-row {
+      justify-content: flex-start;
+    }
+
+    .metric-pill,
+    .chip,
+    .legend-chip,
+    .seed-btn,
+    .mode-btn,
+    .tone-btn,
+    .branch-tag {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .metric-pill {
+      padding: 8px 12px;
+      min-width: 120px;
+      display: grid;
+      gap: 4px;
+    }
+
+    .metric-pill strong {
+      font-size: 22px;
+      font-family: var(--serif);
+      color: var(--ink);
+    }
+
+    .toolbar {
+      padding: 16px 18px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .mode-group {
+      display: grid;
+      gap: 8px;
+    }
+
+    .mode-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .mode-btn,
+    .tone-btn,
+    .seed-btn {
+      padding: 9px 12px;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .mode-btn.active,
+    .tone-btn.active,
+    .seed-btn:hover {
+      border-color: var(--line-strong);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .shell {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: 310px minmax(0, 1.3fr) 380px;
+      align-items: start;
+    }
+
+    .left,
+    .center,
+    .right {
+      display: grid;
+      gap: 14px;
+    }
+
+    .left,
+    .right {
+      position: sticky;
+      top: 12px;
+    }
+
+    .section {
+      padding: 18px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .section-head {
+      display: flex;
+      gap: 10px;
+      align-items: start;
+      justify-content: space-between;
+    }
+
+    .section-title {
+      font-size: 22px;
+    }
+
+    .car-list,
+    .passenger-list,
+    .timeline-list,
+    .chat-log,
+    .source-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .car-card,
+    .passenger-card,
+    .timeline-card,
+    .message,
+    .source-card,
+    .summary-card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .car-card {
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .car-card.active,
+    .passenger-card.active,
+    .timeline-card.active {
+      border-color: var(--line-strong);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .car-top {
+      display: flex;
+      gap: 10px;
+      align-items: start;
+      justify-content: space-between;
+    }
+
+    .car-title {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.4;
+    }
+
+    .accent-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      flex: 0 0 auto;
+      margin-top: 4px;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    .bar {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .fill {
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, rgba(255,255,255,0.05), currentColor);
+    }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .summary-card {
+      padding: 12px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .summary-card strong,
+    .message strong,
+    .timeline-card strong,
+    .source-card strong,
+    .prompt-block strong {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .passenger-card {
+      padding: 12px;
+      display: grid;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .field-wrap {
+      overflow: auto;
+      padding-bottom: 4px;
+    }
+
+    .stage-wrap {
+      overflow: auto;
+      padding-bottom: 4px;
+    }
+
+    #stage-svg,
+    #field-svg {
+      width: 100%;
+      min-width: 760px;
+      display: block;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+    }
+
+    #stage-svg {
+      height: 320px;
+      background:
+        radial-gradient(circle at 16% 18%, rgba(115, 212, 208, 0.07), transparent 22%),
+        radial-gradient(circle at 84% 14%, rgba(210, 141, 99, 0.08), transparent 24%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.01));
+    }
+
+    #field-svg {
+      height: 430px;
+      display: block;
+      border-radius: 16px;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(115, 212, 208, 0.08), transparent 28%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.01));
+    }
+
+    .timeline-card {
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .branch-tag {
+      padding: 6px 9px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--ink);
+    }
+
+    .timeline-chain {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .message {
+      padding: 12px 14px;
+      display: grid;
+      gap: 6px;
+      border-left: 3px solid transparent;
+    }
+
+    .message.user { border-left-color: var(--cyan); }
+    .message.fragment { border-left-color: var(--gold); }
+    .message.dialogue { border-left-color: var(--moss); }
+    .message.therefore { border-left-color: var(--ember); }
+    .message.spawn { border-left-color: var(--violet); }
+    .message.system { border-left-color: var(--soft); }
+
+    .message-head {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .source-card {
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+
+    pre {
+      margin: 0;
+      padding: 16px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(8, 7, 7, 0.44);
+      color: #f0e2cb;
+      font-size: 12px;
+      line-height: 1.62;
+    }
+
+    .prompt-block {
+      display: grid;
+      gap: 8px;
+    }
+
+    .input-panel {
+      padding: 16px 18px;
+    }
+
+    .input-row {
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    #stone-input {
+      flex: 1 1 420px;
+      min-height: 56px;
+      padding: 0 16px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(11, 10, 10, 0.4);
+      color: var(--ink);
+    }
+
+    #fire-btn {
+      min-width: 160px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(115, 212, 208, 0.22), rgba(115, 212, 208, 0.08));
+      color: var(--ink);
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      padding: 0 18px;
+    }
+
+    .small-link {
+      color: var(--muted);
+      text-decoration: none;
+      border-bottom: 1px dotted currentColor;
+    }
+
+    @media (max-width: 1300px) {
+      .shell {
+        grid-template-columns: 1fr;
+      }
+
+      .left,
+      .right {
+        position: static;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .page {
+        width: min(100vw - 14px, 1520px);
+      }
+
+      .hero,
+      .toolbar,
+      .section,
+      .input-panel {
+        padding: 16px;
+      }
+
+      .mini-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero h1 {
+        max-width: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="panel hero">
+      <div class="hero-top">
+        <div class="eyebrow">OMEGA build / synthesis demo / local-first differential router</div>
+        <div class="micro" id="hero-mode-readout"></div>
+      </div>
+      <h1>Fire one stone. Watch a train ripple.</h1>
+      <p>
+        This demo treats the target as a contract, not a metaphor. A real train body is on stage, a ripple is live on load, and every fire must visibly change three things at once: chat, rail pressure, and branch field memory. The prompt stack stays visible. Remote logic is simulated as a router layer, but local invariants always remain authoritative.
+      </p>
+      <div class="metric-row" id="metric-row"></div>
+    </section>
+
+    <section class="panel toolbar">
+      <div class="toolbar-row">
+        <div class="mode-group">
+          <div class="eyebrow">Differential router</div>
+          <div class="mode-wrap" id="router-wrap"></div>
+        </div>
+        <div class="mode-group">
+          <div class="eyebrow">Tone condition</div>
+          <div class="mode-wrap" id="tone-wrap"></div>
+        </div>
+      </div>
+      <div class="mode-group">
+        <div class="eyebrow">Quick seeds</div>
+        <div class="mode-wrap" id="seed-wrap"></div>
+      </div>
+    </section>
+
+    <section class="shell">
+      <aside class="left">
+        <section class="panel section">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">Train ecology</div>
+              <h2 class="section-title">Cars and pressure</h2>
+            </div>
+            <div class="micro" id="car-count"></div>
+          </div>
+          <div class="car-list" id="car-list"></div>
+        </section>
+        <section class="panel section">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">Chamber embodiment</div>
+              <h2 class="section-title">Passenger focus</h2>
+            </div>
+          </div>
+          <div class="passenger-list" id="passenger-list"></div>
+        </section>
+      </aside>
+
+      <main class="center">
+        <section class="panel section">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">Legible target</div>
+              <h2 class="section-title">Train and ripple stage</h2>
+            </div>
+            <div class="micro">source car, target car, ripple pulse, field trace</div>
+          </div>
+          <div class="stage-wrap">
+            <svg id="stage-svg" viewBox="0 0 980 320" preserveAspectRatio="none" aria-label="Train and ripples"></svg>
+          </div>
+        </section>
+
+        <section class="panel section">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">Field memory</div>
+              <h2 class="section-title">Branch topography</h2>
+            </div>
+            <div class="micro" id="field-summary"></div>
+          </div>
+          <div class="legend-row">
+            <span class="legend-chip" style="color: var(--cyan);">user stone</span>
+            <span class="legend-chip" style="color: var(--gold);">fragment</span>
+            <span class="legend-chip" style="color: var(--moss);">dialogue</span>
+            <span class="legend-chip" style="color: var(--ember);">therefore</span>
+            <span class="legend-chip" style="color: var(--violet);">spawn</span>
+          </div>
+          <div class="field-wrap">
+            <svg id="field-svg" viewBox="0 0 940 430" preserveAspectRatio="none" aria-label="Branch field"></svg>
+          </div>
+        </section>
+
+        <section class="panel section">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">Shared memory</div>
+              <h2 class="section-title">Branch timeline</h2>
+            </div>
+            <div class="micro">click a branch to inspect it</div>
+          </div>
+          <div class="timeline-list" id="timeline-list"></div>
+        </section>
+
+        <section class="panel section">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">Tri-channel chat</div>
+              <h2 class="section-title">Transcript, ledger, and branch voice</h2>
+            </div>
+            <div class="micro" id="chat-summary"></div>
+          </div>
+          <div class="chat-log" id="chat-log"></div>
+        </section>
+      </main>
+
+      <aside class="right">
+        <section class="panel section">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">Selected chamber</div>
+              <h2 class="section-title" id="focus-title"></h2>
+            </div>
+            <div class="branch-tag" id="focus-tag"></div>
+          </div>
+          <p class="card-copy" id="focus-copy"></p>
+          <div class="mini-grid" id="focus-metrics"></div>
+        </section>
+
+        <section class="panel section">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">Inspectable router</div>
+              <h2 class="section-title">Prompt stack</h2>
+            </div>
+          </div>
+          <div class="prompt-block">
+            <strong>Active layers</strong>
+            <pre id="prompt-view"></pre>
+          </div>
+        </section>
+
+        <section class="panel section">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">Session export</div>
+              <h2 class="section-title">Selected branch packet</h2>
+            </div>
+          </div>
+          <pre id="export-view"></pre>
+          <p class="copy">
+            This is where Alpha's record habit, the rail console's ecology habit, and COLAB's instrumentation habit start to share the same packet.
+          </p>
+        </section>
+      </aside>
+    </section>
+
+    <section class="panel input-panel">
+      <div class="input-row">
+        <input id="stone-input" type="text" placeholder="Type a premise and fire a visible ripple from one named car into another.">
+        <button id="fire-btn">Fire train ripple</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const TYPE_COLORS = {
+      stone: "#73d4d0",
+      fragment: "#d0ad67",
+      dialogue: "#8ca87b",
+      therefore: "#d28d63",
+      spawn: "#a88bc2",
+      system: "#8c7b6c"
+    };
+
+    const ROUTERS = [
+      {
+        id: "local",
+        label: "Local invariants",
+        note: "No remote voice. The world answers from its own semantic reserves."
+      },
+      {
+        id: "role",
+        label: "Role prompt",
+        note: "Passenger identity becomes the active authoring layer."
+      },
+      {
+        id: "tone",
+        label: "Tone condition",
+        note: "The social register changes while the branch logic stays fixed."
+      },
+      {
+        id: "hybrid",
+        label: "Hybrid synthesis",
+        note: "Local branch law, passenger voice, and tone condition are all allowed to speak."
+      }
+    ];
+
+    const TONES = [
+      { id: "warm", label: "Warm" },
+      { id: "neutral", label: "Neutral" },
+      { id: "severe", label: "Severe" }
+    ];
+
+    const QUICK_SEEDS = [
+      "Send a visible ripple from Print Car to Broadcast and make the field remember it.",
+      "Make the locomotive feel the afterimage as a route pressure change.",
+      "Turn one passenger reply into a train-wide wake across named cars.",
+      "Fire a premise that redraws the map and heats two cars at once."
+    ];
+
+    const STARTER_STONE =
+      "Starter fire: a visible ripple leaves the Print Car, crosses into Broadcast, and writes a bright branch into the field.";
+
+    const WORLD = {
+      invariants: [
+        "Every utterance writes to shared event memory.",
+        "The same branch must be readable as chamber, train, and field.",
+        "Remote style may vary; local world law may not break.",
+        "Dialogue must alter route pressure, presence, or topology.",
+        "Prompt layers and export state remain inspectable."
+      ],
+      cars: [
+        {
+          id: "loco",
+          label: "Locomotive",
+          subtitle: "traction logic and route authority",
+          accent: "#d0ad67",
+          fragments: [
+            "traction answers before explanation",
+            "the engine keeps a memory of load and delay",
+            "coupling is also a social technology"
+          ],
+          therefores: [
+            "the route tightens around the new premise",
+            "what moved as ambience now enters the timetable",
+            "the front of the train becomes answerable"
+          ],
+          spawn: [
+            "traction throws the question into the print car",
+            "the engine leaks a directive into the network car"
+          ],
+          passengers: [
+            {
+              id: "maelin",
+              name: "Maelin",
+              role: "Conductor",
+              note: "Treats every conversation as a coupling problem.",
+              responses: [
+                "I hear weight redistribution, not just language.",
+                "A route only changes when a person can carry it.",
+                "The front of the train dislikes decorative premises."
+              ]
+            }
+          ]
+        },
+        {
+          id: "print",
+          label: "Print Car",
+          subtitle: "indexes, annotations, and stable shelves",
+          accent: "#73d4d0",
+          fragments: [
+            "margins begin speaking before the paragraph catches up",
+            "history arrives already arranged into shelves",
+            "paper remembers where pressure was applied"
+          ],
+          therefores: [
+            "the shelf becomes a branch register",
+            "annotation turns into route logic",
+            "the car starts indexing the current mood as evidence"
+          ],
+          spawn: [
+            "a margin note travels into broadcast glare",
+            "a shelf vibration reaches the afterimage car"
+          ],
+          passengers: [
+            {
+              id: "elias",
+              name: "Elias",
+              role: "Archivist",
+              note: "Answers with custody, sequence, and paper heat.",
+              responses: [
+                "If it matters, I will have to shelve it twice.",
+                "The dangerous thing about memory is its confidence.",
+                "A catalog entry is only a slowed-down argument."
+              ]
+            },
+            {
+              id: "nara",
+              name: "Nara",
+              role: "Margin Reader",
+              note: "Listens to what notes do to books over time.",
+              responses: [
+                "The side-note usually knows before the author does.",
+                "I trust the stain before I trust the summary.",
+                "What you call residue is often the actual event."
+              ]
+            }
+          ]
+        },
+        {
+          id: "broadcast",
+          label: "Broadcast Car",
+          subtitle: "lights, replay, spectacle pressure",
+          accent: "#d28d63",
+          fragments: [
+            "glow installs itself as a second hearth",
+            "spectacle outruns explanation by design",
+            "the replay becomes furniture for public feeling"
+          ],
+          therefores: [
+            "the branch gains audience before consensus",
+            "attention starts behaving like propulsion",
+            "politics tilts toward staging"
+          ],
+          spawn: [
+            "broadcast glare spills into the network car",
+            "the set light warms the locomotive shell"
+          ],
+          passengers: [
+            {
+              id: "vera",
+              name: "Vera",
+              role: "Signal Host",
+              note: "Frames every answer as a scene transition.",
+              responses: [
+                "If it cannot survive framing, it was never stable.",
+                "People believe the angle before the argument.",
+                "I watch certainty arrive wearing make-up."
+              ]
+            }
+          ]
+        },
+        {
+          id: "network",
+          label: "Network Car",
+          subtitle: "latency, recursion, and many-to-many leakage",
+          accent: "#8ca87b",
+          fragments: [
+            "every node asks to be both sender and witness",
+            "latency becomes part of the emotion",
+            "branching looks like gossip at scale"
+          ],
+          therefores: [
+            "the question propagates as relation, not statement",
+            "neighbors become co-authors by accident",
+            "response arrives as topology change"
+          ],
+          spawn: [
+            "the network mutters into the afterimage car",
+            "signal overflow returns to the print shelves"
+          ],
+          passengers: [
+            {
+              id: "morse",
+              name: "Morse",
+              role: "Mesh Listener",
+              note: "Hears systems as overheard collective weather.",
+              responses: [
+                "The crowd writes with delay but reads in a rush.",
+                "A network confesses by changing its path length.",
+                "Most messages are really routing decisions in costume."
+              ]
+            }
+          ]
+        },
+        {
+          id: "afterimage",
+          label: "Afterimage Car",
+          subtitle: "echo, residue, and the emotional tail",
+          accent: "#a88bc2",
+          fragments: [
+            "afterimages preserve what certainty sheds",
+            "echo is memory learning to glow at the edges",
+            "residue becomes the true witness once the event passes"
+          ],
+          therefores: [
+            "the branch leaves a visible emotional wake",
+            "what seemed concluded starts flickering again",
+            "the train acquires a second memory of the same moment"
+          ],
+          spawn: [
+            "the wake returns to the print car as residue",
+            "afterglow touches the locomotive timing"
+          ],
+          passengers: [
+            {
+              id: "sio",
+              name: "Sio",
+              role: "Echo Keeper",
+              note: "Collects the emotional trail of finished scenes.",
+              responses: [
+                "What remains after the answer is usually the real answer.",
+                "I work on the tail of events, not their headlines.",
+                "A finished scene keeps radiating if it mattered."
+              ]
+            }
+          ]
+        }
+      ]
+    };
+
+    const links = {
+      loco: "print",
+      print: "broadcast",
+      broadcast: "network",
+      network: "afterimage",
+      afterimage: "loco"
+    };
+
+    const state = {
+      router: "hybrid",
+      tone: "neutral",
+      focusCarId: "print",
+      focusPassengerId: "elias",
+      branchCounter: 1,
+      eventCounter: 1,
+      simTime: 0,
+      selectedBranchId: null,
+      events: [],
+      chat: [],
+      ripples: [],
+      rippleCounter: 1,
+      carState: Object.fromEntries(
+        WORLD.cars.map((car) => [
+          car.id,
+          {
+            pressure: 0.18,
+            heat: 0.16,
+            branches: 0
+          }
+        ])
+      ),
+      passengerState: Object.fromEntries(
+        WORLD.cars.flatMap((car) =>
+          car.passengers.map((passenger) => [
+            passenger.id,
+            {
+              presence: 0.24
+            }
+          ])
+        )
+      )
+    };
+
+    const el = {
+      metricRow: document.getElementById("metric-row"),
+      routerWrap: document.getElementById("router-wrap"),
+      toneWrap: document.getElementById("tone-wrap"),
+      seedWrap: document.getElementById("seed-wrap"),
+      carList: document.getElementById("car-list"),
+      passengerList: document.getElementById("passenger-list"),
+      stageSvg: document.getElementById("stage-svg"),
+      timelineList: document.getElementById("timeline-list"),
+      chatLog: document.getElementById("chat-log"),
+      fieldSvg: document.getElementById("field-svg"),
+      promptView: document.getElementById("prompt-view"),
+      exportView: document.getElementById("export-view"),
+      focusTitle: document.getElementById("focus-title"),
+      focusTag: document.getElementById("focus-tag"),
+      focusCopy: document.getElementById("focus-copy"),
+      focusMetrics: document.getElementById("focus-metrics"),
+      stoneInput: document.getElementById("stone-input"),
+      heroModeReadout: document.getElementById("hero-mode-readout"),
+      carCount: document.getElementById("car-count"),
+      fieldSummary: document.getElementById("field-summary"),
+      chatSummary: document.getElementById("chat-summary")
+    };
+
+    function sample(list) {
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function getCar(carId = state.focusCarId) {
+      return WORLD.cars.find((car) => car.id === carId);
+    }
+
+    function getPassenger(car = getCar(), passengerId = state.focusPassengerId) {
+      return car.passengers.find((passenger) => passenger.id === passengerId) || car.passengers[0];
+    }
+
+    function formatTime(seconds) {
+      const s = Math.floor(seconds);
+      const minutes = Math.floor(s / 60);
+      const remainder = s % 60;
+      return `${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
+    }
+
+    function nextTime(step = 8) {
+      state.simTime += step;
+      return state.simTime;
+    }
+
+    function routerNote() {
+      return ROUTERS.find((router) => router.id === state.router)?.note || "";
+    }
+
+    function toneIntro() {
+      if (state.tone === "warm") return "I can stay close to this.";
+      if (state.tone === "severe") return "No drift.";
+      return "Observation held.";
+    }
+
+    function adaptPassengerReply(car, passenger, text) {
+      const echo = text.replace(/\s+/g, " ").trim().slice(0, 72);
+      const localReply = `${sample(passenger.responses)} ${sample(car.therefores)}.`;
+      const roleReply = `I am ${passenger.name}, ${passenger.role.toLowerCase()} in ${car.label}. ${sample(passenger.responses)} I hear "${echo}" as route material.`;
+      const toneReply = `${toneIntro()} ${sample(passenger.responses)}`;
+      const hybridReply = `${toneIntro()} I am ${passenger.name}, ${passenger.role.toLowerCase()} here. ${sample(passenger.responses)} I would route "${echo}" through ${car.label.toLowerCase()} before letting it spread.`;
+
+      if (state.router === "local") return localReply;
+      if (state.router === "role") return roleReply;
+      if (state.router === "tone") return toneReply;
+      return hybridReply;
+    }
+
+    function buildPromptStack(inputText) {
+      const car = getCar();
+      const passenger = getPassenger(car);
+      const payload = {
+        latentTarget:
+          "one utterance must become chamber scene, train ecology event, and field-memory branch",
+        invariants: WORLD.invariants,
+        focus: {
+          car: car.label,
+          passenger: passenger.name,
+          router: state.router,
+          tone: state.tone
+        },
+        localSemanticLayer: {
+          fragments: car.fragments.slice(0, 2),
+          therefore: car.therefores.slice(0, 2),
+          spawnBias: links[car.id]
+        },
+        roleLayer:
+          state.router === "role" || state.router === "hybrid"
+            ? `You are ${passenger.name}, ${passenger.role.toLowerCase()} in ${car.label}. Speak in first person.`
+            : "disabled",
+        toneLayer:
+          state.router === "tone" || state.router === "hybrid"
+            ? `Condition: ${state.tone}. Keep world law fixed while social register shifts.`
+            : "disabled",
+        execution:
+          state.router === "hybrid"
+            ? "local branch bundle first, then passenger voice, then shared export packet"
+            : state.router === "local"
+            ? "local deterministic branch bundle only"
+            : state.router === "role"
+            ? "role prompt interpretation over local branch scaffold"
+            : "tone-conditioned phrasing over local branch scaffold",
+        operatorStone: inputText || "(awaiting input)"
+      };
+      return JSON.stringify(payload, null, 2);
+    }
+
+    function branchPacket(branchId) {
+      const branchEvents = state.events.filter((event) => event.branchId === branchId);
+      const entry = branchEvents[0];
+      const car = entry ? getCar(entry.carId) : getCar();
+      return {
+        selectedBranch: branchId,
+        router: state.router,
+        tone: state.tone,
+        focusCar: car.label,
+        eventCount: branchEvents.length,
+        worldCount: state.events.length,
+        chatCount: state.chat.length,
+        ecology: Object.fromEntries(
+          Object.entries(state.carState).map(([id, info]) => [
+            id,
+            {
+              pressure: Number(info.pressure.toFixed(2)),
+              heat: Number(info.heat.toFixed(2)),
+              branches: info.branches
+            }
+          ])
+        ),
+        branchEvents: branchEvents.map((event) => ({
+          type: event.type,
+          carId: event.carId,
+          time: formatTime(event.time),
+          text: event.text
+        }))
+      };
+    }
+
+    function pushEvent(type, text, carId, branchId, seq, targetCarId = null) {
+      const event = {
+        id: `E${state.eventCounter++}`,
+        type,
+        text,
+        carId,
+        branchId,
+        seq,
+        targetCarId,
+        time: nextTime(seq === 0 ? 7 : 3)
+      };
+      state.events.push(event);
+      return event;
+    }
+
+    function pushChat(type, label, text, branchId, carId) {
+      state.chat.push({
+        id: `C${state.chat.length + 1}`,
+        type,
+        label,
+        text,
+        branchId,
+        carId,
+        time: formatTime(state.simTime)
+      });
+      if (state.chat.length > 36) state.chat.shift();
+    }
+
+    function createBranch(inputText) {
+      const text = inputText.trim();
+      if (!text) return;
+
+      const car = getCar();
+      const passenger = getPassenger(car);
+      const branchId = `Ω${state.branchCounter++}`;
+      const targetCarId = links[car.id];
+      const targetCar = getCar(targetCarId);
+
+      const fragment = sample(car.fragments);
+      const reply = adaptPassengerReply(car, passenger, text);
+      const therefore = `Therefore, ${sample(car.therefores)}.`;
+      const spawn = `Spawn -> ${targetCar.label}: ${sample(car.spawn)}.`;
+
+      pushEvent("stone", text, car.id, branchId, 0);
+      pushEvent("fragment", fragment, car.id, branchId, 1);
+      pushEvent("dialogue", reply, car.id, branchId, 2);
+      pushEvent("therefore", therefore, car.id, branchId, 3);
+      pushEvent("spawn", spawn, targetCar.id, branchId, 4, targetCar.id);
+
+      pushChat("user", "OPERATOR", text, branchId, car.id);
+      pushChat("fragment", "FRAGMENT", fragment, branchId, car.id);
+      pushChat("dialogue", passenger.name.toUpperCase(), reply, branchId, car.id);
+      pushChat("therefore", "THEREFORE", therefore, branchId, car.id);
+      pushChat("spawn", "ROUTE LEAK", spawn, branchId, targetCar.id);
+
+      state.selectedBranchId = branchId;
+      state.ripples.push({
+        id: `R${state.rippleCounter++}`,
+        carId: car.id,
+        targetCarId,
+        branchId
+      });
+      if (state.ripples.length > 8) state.ripples.shift();
+
+      state.carState[car.id].pressure = clamp(state.carState[car.id].pressure + 0.18, 0, 1);
+      state.carState[car.id].heat = clamp(state.carState[car.id].heat + 0.12, 0, 1);
+      state.carState[car.id].branches += 1;
+      state.carState[targetCar.id].pressure = clamp(state.carState[targetCar.id].pressure + 0.1, 0, 1);
+      state.carState[targetCar.id].heat = clamp(state.carState[targetCar.id].heat + 0.06, 0, 1);
+      state.passengerState[passenger.id].presence = clamp(state.passengerState[passenger.id].presence + 0.14, 0, 1.2);
+
+      Object.keys(state.carState).forEach((carId) => {
+        if (carId === car.id || carId === targetCar.id) return;
+        state.carState[carId].pressure = clamp(state.carState[carId].pressure * 0.98, 0.08, 1);
+        state.carState[carId].heat = clamp(state.carState[carId].heat * 0.985, 0.05, 1);
+      });
+
+      el.stoneInput.value = "";
+      renderAll();
+    }
+
+    function boot() {
+      const car = getCar();
+      const passenger = getPassenger(car);
+      pushChat("system", "BOOT", "Omega convergence shell online. Chamber, train, and field are synchronized.", "BOOT", car.id);
+      pushChat("system", "TARGET", "Visible train. Visible ripple. Visible field mark. Every fire must hit all three.", "BOOT", car.id);
+      pushChat("system", "ROUTER", "Local invariants remain primary even when voice layers change.", "BOOT", car.id);
+      pushChat("dialogue", passenger.name.toUpperCase(), "I am here to make the branch legible as a person, a route, and a field mark.", "BOOT", car.id);
+      state.selectedBranchId = "BOOT";
+      createBranch(STARTER_STONE);
+    }
+
+    function renderMetrics() {
+      const branchIds = new Set(state.events.map((event) => event.branchId));
+      const activePresence = Object.values(state.passengerState)
+        .reduce((sum, value) => sum + value.presence, 0) / Object.keys(state.passengerState).length;
+      const avgPressure = Object.values(state.carState)
+        .reduce((sum, car) => sum + car.pressure, 0) / WORLD.cars.length;
+
+      el.metricRow.innerHTML = [
+        { label: "Branches", value: branchIds.size },
+        { label: "Events", value: state.events.length },
+        { label: "Ripples", value: state.ripples.length },
+        { label: "Presence", value: `${Math.round(activePresence * 100)}%` },
+        { label: "Pressure", value: `${Math.round(avgPressure * 100)}%` }
+      ]
+        .map(
+          (item) => `
+            <div class="metric-pill">
+              <div class="micro">${item.label}</div>
+              <strong>${item.value}</strong>
+            </div>
+          `
+        )
+        .join("");
+
+      el.heroModeReadout.textContent = `${state.router} router / ${state.tone} tone / ${getCar().label}`;
+      el.carCount.textContent = `${WORLD.cars.length} cars active`;
+      el.fieldSummary.textContent = `${new Set(state.events.map((event) => event.branchId)).size || 0} branch traces visible`;
+      el.chatSummary.textContent = `${state.chat.length} messages in rolling memory`;
+    }
+
+    function renderRouterControls() {
+      el.routerWrap.innerHTML = ROUTERS
+        .map(
+          (router) => `
+            <button class="mode-btn ${router.id === state.router ? "active" : ""}" data-router="${router.id}">
+              ${router.label}
+            </button>
+          `
+        )
+        .join("");
+      document.querySelectorAll("[data-router]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.router = button.dataset.router;
+          renderAll();
+        });
+      });
+    }
+
+    function renderToneControls() {
+      el.toneWrap.innerHTML = TONES
+        .map(
+          (tone) => `
+            <button class="tone-btn ${tone.id === state.tone ? "active" : ""}" data-tone="${tone.id}">
+              ${tone.label}
+            </button>
+          `
+        )
+        .join("");
+      document.querySelectorAll("[data-tone]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.tone = button.dataset.tone;
+          renderAll();
+        });
+      });
+    }
+
+    function renderSeedButtons() {
+      el.seedWrap.innerHTML = QUICK_SEEDS
+        .map(
+          (seed) => `
+            <button class="seed-btn" data-seed="${seed}">
+              ${seed}
+            </button>
+          `
+        )
+        .join("");
+      document.querySelectorAll("[data-seed]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const value = button.dataset.seed;
+          el.stoneInput.value = value;
+          createBranch(value);
+        });
+      });
+    }
+
+    function renderCars() {
+      el.carList.innerHTML = WORLD.cars
+        .map((car) => {
+          const info = state.carState[car.id];
+          const active = car.id === state.focusCarId;
+          return `
+            <article class="car-card ${active ? "active" : ""}" data-car="${car.id}">
+              <div class="car-top">
+                <div>
+                  <div style="display:flex; gap:10px; align-items:flex-start;">
+                    <span class="accent-dot" style="background:${car.accent};"></span>
+                    <div>
+                      <h3 class="car-title">${car.label}</h3>
+                      <div class="micro">${car.subtitle}</div>
+                    </div>
+                  </div>
+                </div>
+                <span class="branch-tag">${info.branches} branch${info.branches === 1 ? "" : "es"}</span>
+              </div>
+              <div class="summary-card">
+                <strong>Pressure</strong>
+                <div class="bar" style="color:${car.accent};"><div class="fill" style="width:${info.pressure * 100}%;"></div></div>
+              </div>
+              <div class="summary-card">
+                <strong>Heat</strong>
+                <div class="bar" style="color:${car.accent};"><div class="fill" style="width:${info.heat * 100}%;"></div></div>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+
+      document.querySelectorAll("[data-car]").forEach((card) => {
+        card.addEventListener("click", () => {
+          state.focusCarId = card.dataset.car;
+          state.focusPassengerId = getCar(card.dataset.car).passengers[0].id;
+          renderAll();
+        });
+      });
+    }
+
+    function renderPassengers() {
+      const car = getCar();
+      el.passengerList.innerHTML = car.passengers
+        .map((passenger) => {
+          const active = passenger.id === state.focusPassengerId;
+          const presence = state.passengerState[passenger.id].presence;
+          return `
+            <article class="passenger-card ${active ? "active" : ""}" data-passenger="${passenger.id}">
+              <div class="section-head" style="margin:0;">
+                <div>
+                  <h3 class="car-title">${passenger.name}</h3>
+                  <div class="micro">${passenger.role}</div>
+                </div>
+                <span class="branch-tag">${Math.round(presence * 100)}% presence</span>
+              </div>
+              <p class="card-copy">${passenger.note}</p>
+              <div class="bar" style="color:${car.accent};"><div class="fill" style="width:${clamp(presence, 0, 1) * 100}%;"></div></div>
+            </article>
+          `;
+        })
+        .join("");
+
+      document.querySelectorAll("[data-passenger]").forEach((card) => {
+        card.addEventListener("click", () => {
+          state.focusPassengerId = card.dataset.passenger;
+          renderAll();
+        });
+      });
+    }
+
+    function renderFocus() {
+      const car = getCar();
+      const passenger = getPassenger(car);
+      const info = state.carState[car.id];
+      const branchEvents = state.selectedBranchId
+        ? state.events.filter((event) => event.branchId === state.selectedBranchId)
+        : [];
+
+      el.focusTitle.textContent = `${car.label} / ${passenger.name}`;
+      el.focusTag.textContent = state.selectedBranchId || "BOOT";
+      el.focusCopy.textContent = `${passenger.note} ${routerNote()}`;
+      el.focusMetrics.innerHTML = [
+        { label: "Pressure", value: `${Math.round(info.pressure * 100)}%` },
+        { label: "Heat", value: `${Math.round(info.heat * 100)}%` },
+        { label: "Presence", value: `${Math.round(state.passengerState[passenger.id].presence * 100)}%` },
+        { label: "Selected events", value: String(branchEvents.length) }
+      ]
+        .map(
+          (item) => `
+            <div class="summary-card">
+              <strong>${item.label}</strong>
+              <div>${item.value}</div>
+            </div>
+          `
+        )
+        .join("");
+    }
+
+    function renderTimeline() {
+      const branchIds = Array.from(new Set(state.events.map((event) => event.branchId))).reverse();
+      const chatBoot = state.selectedBranchId === "BOOT";
+
+      if (!branchIds.length && !chatBoot) {
+        el.timelineList.innerHTML = `<div class="copy">No branches yet. Fire the first premise.</div>`;
+        return;
+      }
+
+      el.timelineList.innerHTML = branchIds
+        .map((branchId) => {
+          const branchEvents = state.events.filter((event) => event.branchId === branchId).sort((a, b) => a.seq - b.seq);
+          const first = branchEvents[0];
+          const active = branchId === state.selectedBranchId;
+          return `
+            <article class="timeline-card ${active ? "active" : ""}" data-branch="${branchId}">
+              <div class="section-head" style="margin:0;">
+                <div>
+                  <strong>${branchId}</strong>
+                  <div class="micro">${first ? `${getCar(first.carId).label} / ${formatTime(first.time)}` : "boot"}</div>
+                </div>
+                <span class="branch-tag">${branchEvents.length} events</span>
+              </div>
+              <div class="timeline-chain">
+                ${branchEvents
+                  .map(
+                    (event) => `
+                      <span class="chip" style="border-color:${TYPE_COLORS[event.type]}; color:${TYPE_COLORS[event.type]};">
+                        ${event.type}
+                      </span>
+                    `
+                  )
+                  .join("")}
+              </div>
+              <div class="card-copy">${first ? first.text : "Boot channel"}</div>
+            </article>
+          `;
+        })
+        .join("");
+
+      document.querySelectorAll("[data-branch]").forEach((card) => {
+        card.addEventListener("click", () => {
+          state.selectedBranchId = card.dataset.branch;
+          renderAll();
+        });
+      });
+    }
+
+    function renderChat() {
+      const filterBranch = state.selectedBranchId;
+      const rows = state.chat.filter((message) => {
+        if (!filterBranch || filterBranch === "BOOT") return true;
+        return message.branchId === filterBranch || message.branchId === "BOOT";
+      });
+      el.chatLog.innerHTML = rows
+        .slice(-18)
+        .map(
+          (message) => `
+            <article class="message ${message.type}">
+              <div class="message-head">
+                <strong>${message.label}</strong>
+                <div class="micro">${message.time} / ${message.branchId}</div>
+              </div>
+              <div>${message.text}</div>
+            </article>
+          `
+        )
+        .join("");
+    }
+
+    function renderStage() {
+      const width = 980;
+      const height = 320;
+      const railY = 252;
+      const carStart = 70;
+      const gap = 18;
+      const latestRipple = state.ripples[state.ripples.length - 1] || null;
+      const stageCars = WORLD.cars.map((car, index) => {
+        const isLoco = car.id === "loco";
+        const bodyW = isLoco ? 126 : 150;
+        const bodyH = isLoco ? 88 : 80;
+        const x = index === 0 ? carStart : carStart + 126 + gap + (index - 1) * (150 + gap);
+        const y = isLoco ? 126 : 134;
+        return { car, x, y, w: bodyW, h: bodyH, cx: x + bodyW / 2, cy: y + bodyH / 2, isLoco };
+      });
+
+      const parts = [];
+      parts.push(`<rect x="0" y="0" width="${width}" height="${height}" rx="18" fill="transparent"></rect>`);
+      parts.push(`<rect x="48" y="88" width="${width - 96}" height="124" rx="26" fill="rgba(255,255,255,0.025)" stroke="rgba(255,255,255,0.06)"></rect>`);
+      parts.push(`<line x1="42" y1="${railY}" x2="${width - 42}" y2="${railY}" stroke="rgba(233,220,196,0.35)" stroke-width="3"></line>`);
+      parts.push(`<line x1="42" y1="${railY + 18}" x2="${width - 42}" y2="${railY + 18}" stroke="rgba(233,220,196,0.18)" stroke-width="3"></line>`);
+
+      for (let i = 0; i < 20; i += 1) {
+        const x = 58 + i * 44;
+        parts.push(`<line x1="${x}" y1="${railY - 8}" x2="${x}" y2="${railY + 26}" stroke="rgba(233,220,196,0.14)" stroke-width="4"></line>`);
+      }
+
+      state.ripples.forEach((ripple) => {
+        const source = stageCars.find((item) => item.car.id === ripple.carId);
+        const target = stageCars.find((item) => item.car.id === ripple.targetCarId);
+        if (!source) return;
+        const color = source.car.accent;
+        parts.push(`<circle cx="${source.cx}" cy="${source.cy}" r="12" fill="none" stroke="${color}" stroke-width="2.2" opacity="0.9">
+          <animate attributeName="r" values="12;58" dur="2.4s" begin="0s" repeatCount="indefinite"></animate>
+          <animate attributeName="opacity" values="0.9;0" dur="2.4s" begin="0s" repeatCount="indefinite"></animate>
+        </circle>`);
+        parts.push(`<circle cx="${source.cx}" cy="${source.cy}" r="20" fill="none" stroke="${color}" stroke-width="1.2" opacity="0.45">
+          <animate attributeName="r" values="20;86" dur="2.8s" begin="0s" repeatCount="indefinite"></animate>
+          <animate attributeName="opacity" values="0.45;0" dur="2.8s" begin="0s" repeatCount="indefinite"></animate>
+        </circle>`);
+
+        if (target) {
+          parts.push(`<path d="M ${source.cx} ${source.cy - 34} C ${source.cx + 38} ${source.cy - 76}, ${target.cx - 38} ${target.cy - 76}, ${target.cx} ${target.cy - 34}" fill="none" stroke="${color}" stroke-width="1.4" stroke-dasharray="5 5" opacity="0.6"></path>`);
+        }
+      });
+
+      stageCars.forEach((item, index) => {
+        const { car, x, y, w, h, cx, cy, isLoco } = item;
+        const active = car.id === state.focusCarId;
+        const isFireSource = latestRipple && car.id === latestRipple.carId;
+        const isRippleTarget = latestRipple && car.id === latestRipple.targetCarId;
+        const info = state.carState[car.id];
+        const glowOpacity = clamp(info.heat, 0.12, 0.8);
+
+        parts.push(`<ellipse cx="${cx}" cy="${y + h - 4}" rx="${w * 0.42}" ry="20" fill="${car.accent}" opacity="${glowOpacity * 0.18}"></ellipse>`);
+        parts.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18" fill="rgba(20,16,14,0.92)" stroke="${isFireSource || isRippleTarget || active ? car.accent : "rgba(233,220,196,0.24)"}" stroke-width="${isFireSource || isRippleTarget ? 3.2 : active ? 2.6 : 1.4}"></rect>`);
+        parts.push(`<path d="M ${x + 18} ${y} Q ${x + w / 2} ${y - 18} ${x + w - 18} ${y}" fill="none" stroke="rgba(233,220,196,0.22)" stroke-width="2"></path>`);
+
+        const windows = isLoco ? 2 : 3;
+        for (let i = 0; i < windows; i += 1) {
+          const wx = x + 20 + i * ((w - 54) / Math.max(1, windows - 1));
+          const wy = y + 18;
+          parts.push(`<rect x="${wx}" y="${wy}" width="${isLoco ? 24 : 26}" height="24" rx="6" fill="rgba(115,212,208,0.18)" stroke="rgba(255,255,255,0.1)"></rect>`);
+        }
+
+        if (!isLoco) {
+          const bodies = getCar(car.id).passengers.length;
+          for (let i = 0; i < bodies; i += 1) {
+            const px = x + 36 + i * 34;
+            parts.push(`<circle cx="${px}" cy="${y + 56}" r="7" fill="rgba(233,220,196,0.12)"></circle>`);
+            parts.push(`<line x1="${px}" y1="${y + 63}" x2="${px}" y2="${y + 76}" stroke="rgba(233,220,196,0.15)" stroke-width="2"></line>`);
+          }
+        }
+
+        parts.push(`<circle cx="${x + 30}" cy="${y + h + 18}" r="13" fill="rgba(20,16,14,0.96)" stroke="rgba(233,220,196,0.22)"></circle>`);
+        parts.push(`<circle cx="${x + w - 30}" cy="${y + h + 18}" r="13" fill="rgba(20,16,14,0.96)" stroke="rgba(233,220,196,0.22)"></circle>`);
+        parts.push(`<text x="${cx}" y="${y + h + 48}" text-anchor="middle" fill="${active ? car.accent : "rgba(233,220,196,0.76)"}" font-family="IBM Plex Mono, monospace" font-size="11">${car.label}</text>`);
+        parts.push(`<text x="${cx}" y="${y - 14}" text-anchor="middle" fill="rgba(233,220,196,0.58)" font-family="IBM Plex Mono, monospace" font-size="10">${Math.round(info.pressure * 100)}% pressure</text>`);
+        if (isFireSource) {
+          parts.push(`<text x="${cx}" y="${y - 34}" text-anchor="middle" fill="${car.accent}" font-family="IBM Plex Mono, monospace" font-size="10">FIRE SOURCE</text>`);
+        }
+        if (isRippleTarget) {
+          parts.push(`<text x="${cx}" y="${y - 34}" text-anchor="middle" fill="${car.accent}" font-family="IBM Plex Mono, monospace" font-size="10">RIPPLE TARGET</text>`);
+        }
+
+        if (index < stageCars.length - 1) {
+          const next = stageCars[index + 1];
+          parts.push(`<rect x="${x + w}" y="${y + h - 18}" width="${next.x - (x + w)}" height="6" rx="3" fill="rgba(233,220,196,0.16)"></rect>`);
+        }
+      });
+
+      const selectedText =
+        state.selectedBranchId && state.selectedBranchId !== "BOOT"
+          ? `${state.selectedBranchId} / ${state.router} / ${state.tone}`
+          : "Boot branch armed";
+      parts.push(`<text x="62" y="44" fill="rgba(242,228,207,0.82)" font-family="IBM Plex Mono, monospace" font-size="14">Target locked: train body, live ripple, and branch trace are already active</text>`);
+      parts.push(`<text x="62" y="64" fill="rgba(197,179,155,0.72)" font-family="IBM Plex Mono, monospace" font-size="11">${selectedText}</text>`);
+
+      el.stageSvg.innerHTML = parts.join("");
+    }
+
+    function renderPromptAndExport() {
+      const currentText =
+        state.selectedBranchId && state.selectedBranchId !== "BOOT"
+          ? state.events.find((event) => event.branchId === state.selectedBranchId && event.type === "stone")?.text || ""
+          : "";
+      el.promptView.textContent = buildPromptStack(currentText);
+      el.exportView.textContent = JSON.stringify(branchPacket(state.selectedBranchId || "BOOT"), null, 2);
+    }
+
+    function renderField() {
+      const branches = Array.from(new Set(state.events.map((event) => event.branchId))).slice(-10);
+      const width = 940;
+      const height = 430;
+      const rowGap = 72;
+      const rowTop = 54;
+      const carIndex = Object.fromEntries(WORLD.cars.map((car, index) => [car.id, index]));
+
+      const parts = [];
+      parts.push(`<rect x="0" y="0" width="${width}" height="${height}" rx="18" fill="transparent"></rect>`);
+
+      WORLD.cars.forEach((car, index) => {
+        const y = rowTop + index * rowGap;
+        parts.push(`<line x1="92" y1="${y}" x2="${width - 32}" y2="${y}" stroke="rgba(255,255,255,0.09)" stroke-dasharray="4 6"></line>`);
+        parts.push(`<text x="26" y="${y + 4}" fill="rgba(233,220,196,0.78)" font-family="IBM Plex Mono, monospace" font-size="11">${car.label}</text>`);
+      });
+
+      branches.forEach((branchId, branchIndex) => {
+        const events = state.events.filter((event) => event.branchId === branchId).sort((a, b) => a.seq - b.seq);
+        const points = events.map((event, seqIndex) => {
+          const x = 120 + branchIndex * 74 + seqIndex * 20;
+          const y = rowTop + carIndex[event.carId] * rowGap;
+          return { x, y, event };
+        });
+        const path = points.map((point) => `${point.x},${point.y}`).join(" ");
+        const active = branchId === state.selectedBranchId;
+        parts.push(`<polyline points="${path}" fill="none" stroke="${active ? "rgba(242,228,207,0.9)" : "rgba(242,228,207,0.24)"}" stroke-width="${active ? 2.4 : 1.4}"></polyline>`);
+        parts.push(`<text x="${points[0]?.x || 0}" y="${(points[0]?.y || 0) - 18}" fill="rgba(233,220,196,0.8)" font-family="IBM Plex Mono, monospace" font-size="10">${branchId}</text>`);
+        points.forEach((point) => {
+          parts.push(`<circle cx="${point.x}" cy="${point.y}" r="${active ? 6 : 4.5}" fill="${TYPE_COLORS[point.event.type]}"></circle>`);
+        });
+      });
+
+      if (!branches.length) {
+        parts.push(`<text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="rgba(233,220,196,0.5)" font-family="IBM Plex Mono, monospace" font-size="14">Field awaits first branch.</text>`);
+      }
+
+      el.fieldSvg.innerHTML = parts.join("");
+    }
+
+    function renderAll() {
+      renderMetrics();
+      renderRouterControls();
+      renderToneControls();
+      renderSeedButtons();
+      renderCars();
+      renderPassengers();
+      renderFocus();
+      renderStage();
+      renderTimeline();
+      renderChat();
+      renderPromptAndExport();
+      renderField();
+    }
+
+    document.getElementById("fire-btn").addEventListener("click", () => createBranch(el.stoneInput.value));
+    el.stoneInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") createBranch(el.stoneInput.value);
+    });
+
+    boot();
+    renderAll();
+  </script>
+</body>
+</html>

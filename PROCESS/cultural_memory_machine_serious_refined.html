@@ -1,0 +1,2454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CULTURAL MEMORY MACHINE // ARCHIVE RAIL SERIOUS</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=EB+Garamond:ital,wght@0,400;1,400&family=Cinzel:wght@400;700&display=swap');
+
+    :root{
+      --bg:#050505;
+      --surface:rgba(20,20,20,.9);
+      --surface-soft:rgba(12,12,12,.82);
+      --surface-faint:rgba(255,255,255,.03);
+      --border:rgba(233,215,190,.18);
+      --cyan:#48c9b0;
+      --amber:#f59e0b;
+      --ink:#E9D7BE;
+      --paper:#f1ede1;
+      --paper-dim:#cbbba1;
+      --red:#d0715c;
+      --violet:#9f8ac1;
+      --green:#8fc8a0;
+      --mono:'Share Tech Mono', monospace;
+      --serif:'EB Garamond', serif;
+      --display:'Cinzel', serif;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+      --radius:0px;
+      --header-h:56px;
+      --footer-h:52px;
+      --left-w:348px;
+      --right-w:330px;
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{
+      width:100%;
+      height:100%;
+      overflow:hidden;
+      background:var(--bg);
+      font-family:var(--mono);
+      color:var(--ink);
+      cursor:crosshair;
+    }
+
+    #canvas-container{
+      position:fixed;
+      inset:0;
+      z-index:1;
+      background:#050505;
+    }
+
+
+
+    #labelLayer{
+      position:fixed;
+      inset:0;
+      z-index:30;
+      pointer-events:none;
+    }
+    .scanlines{
+      position:fixed;
+      inset:0;
+      z-index:100;
+      pointer-events:none;
+      background:repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(233,215,190,.028) 2px,
+        rgba(233,215,190,.028) 4px
+      );
+      opacity:.7;
+    }
+
+    .grain{
+      position:fixed;
+      inset:0;
+      z-index:99;
+      pointer-events:none;
+      opacity:.06;
+      mix-blend-mode:screen;
+      background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .vignette{
+      position:fixed;
+      inset:0;
+      z-index:98;
+      pointer-events:none;
+      background:radial-gradient(circle at center, transparent 34%, rgba(0,0,0,.74) 100%);
+    }
+
+    #loading{
+      position:fixed;
+      inset:0;
+      z-index:200;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:#050505;
+      color:var(--paper-dim);
+      letter-spacing:2px;
+      font-size:12px;
+      transition:opacity .8s ease;
+    }
+
+    #ui-layer{
+      position:fixed;
+      inset:0;
+      z-index:10;
+      pointer-events:none;
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      padding:14px;
+    }
+
+    .panel{
+      background:var(--surface-soft);
+      border:1px solid var(--border);
+      box-shadow:var(--shadow);
+      backdrop-filter:blur(10px);
+    }
+
+    .hdr{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:16px;
+      min-height:var(--header-h);
+      padding:10px 16px;
+      background:var(--surface);
+      border:1px solid var(--border);
+      box-shadow:var(--shadow);
+      font-size:11px;
+      letter-spacing:1px;
+      text-transform:uppercase;
+      backdrop-filter:blur(10px);
+      pointer-events:auto;
+    }
+    .hdr .val{color:var(--cyan);font-weight:bold}
+    .hdr .alert{color:var(--amber)}
+    .hdr .danger{color:var(--red)}
+
+    .mid-wrap{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:14px;
+      height:calc(100% - var(--header-h) - var(--footer-h) - 38px);
+      margin:14px 0;
+    }
+
+    #left-stack,#right-stack{
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      pointer-events:auto;
+      min-height:0;
+    }
+    #left-stack{width:var(--left-w)}
+    #right-stack{width:var(--right-w)}
+
+    .panel-title{
+      padding:8px 12px;
+      background:rgba(233,215,190,.07);
+      border-bottom:1px solid rgba(255,255,255,.06);
+      border-top-left-radius:var(--radius);
+      border-top-right-radius:var(--radius);
+      font-size:10px;
+      text-transform:uppercase;
+      letter-spacing:1.5px;
+      color:var(--paper-dim);
+    }
+
+    #stats-panel{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      overflow:hidden;
+    }
+
+    .stat{
+      min-height:64px;
+      padding:10px 12px;
+      border-right:1px solid rgba(255,255,255,.06);
+      border-bottom:1px solid rgba(255,255,255,.06);
+      background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+    }
+    .stat:nth-child(2n){border-right:none}
+    .stat .k{
+      font-size:9px;
+      color:var(--paper-dim);
+      text-transform:uppercase;
+      letter-spacing:1px;
+      margin-bottom:6px;
+    }
+    .stat .v{
+      font-family:var(--serif);
+      font-size:18px;
+      color:#fff;
+      line-height:1.08;
+    }
+
+    #log-panel{
+      flex:1;
+      min-height:0;
+      display:flex;
+      flex-direction:column;
+      overflow:hidden;
+    }
+
+    #log-stream{
+      flex:1;
+      overflow-y:auto;
+      min-height:0;
+      padding:12px;
+      font-size:11px;
+      line-height:1.46;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+    }
+
+    .log-entry{
+      padding-left:8px;
+      border-left:2px solid var(--border);
+      animation:fadeIn .24s ease;
+      color:#fff;
+    }
+    .log-entry.sys{border-color:var(--paper-dim);color:var(--paper-dim)}
+    .log-entry.focus{border-color:var(--cyan);color:#dffaf5}
+    .log-entry.stone{border-color:var(--amber);color:#ffd9ae}
+    .log-entry.fragment{border-color:var(--green);color:#d9f0df}
+    .log-entry.therefore{border-color:var(--amber);color:#fff0d4}
+    .log-entry.obstacle{border-color:var(--red);color:#ffd9cf}
+    .log-entry.shift{border-color:var(--violet);color:#e6d9ff}
+    .log-entry.record{border-color:var(--cyan);color:#fff}
+
+    .tabs{
+      display:flex;
+      border-bottom:1px solid rgba(255,255,255,.06);
+    }
+    .tab{
+      flex:1;
+      border:none;
+      background:transparent;
+      color:var(--paper-dim);
+      font-family:var(--mono);
+      font-size:10px;
+      text-transform:uppercase;
+      letter-spacing:1px;
+      padding:10px 8px;
+      cursor:pointer;
+      pointer-events:auto;
+    }
+    .tab.active{
+      color:#fff;
+      background:rgba(255,255,255,.05);
+    }
+
+    #source-panel{
+      height:42%;
+      min-height:240px;
+      display:flex;
+      flex-direction:column;
+      overflow:hidden;
+    }
+    #source-view{
+      flex:1;
+      overflow:auto;
+      padding:12px;
+      white-space:pre-wrap;
+      font-size:10px;
+      line-height:1.48;
+      color:var(--paper-dim);
+      font-family:var(--mono);
+    }
+
+    #entity-panel{
+      flex:1;
+      min-height:0;
+      display:flex;
+      flex-direction:column;
+      overflow:hidden;
+    }
+
+    #entity-list{
+      overflow:auto;
+      padding:10px;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      min-height:0;
+    }
+
+    .entity-card{
+      padding:10px 11px;
+      border:1px solid rgba(255,255,255,.08);
+      background:rgba(255,255,255,.03);
+      cursor:pointer;
+      border-radius:10px;
+      transition:.16s ease;
+    }
+    .entity-card:hover{
+      border-color:rgba(72,201,176,.32);
+      background:rgba(72,201,176,.05);
+    }
+    .entity-card.active{
+      border-color:rgba(72,201,176,.45);
+      background:rgba(72,201,176,.08);
+    }
+    .entity-name{
+      font-size:11px;
+      color:#fff;
+      text-transform:uppercase;
+      letter-spacing:1px;
+      margin-bottom:5px;
+    }
+    .entity-meta{
+      font-size:10px;
+      color:var(--paper-dim);
+      line-height:1.4;
+    }
+
+    #thought-card{
+      position:fixed;
+      left:50%;
+      top:50%;
+      transform:translate(-50%,-50%);
+      width:400px;
+      max-width:calc(100vw - 40px);
+      background:var(--paper);
+      color:#111;
+      padding:20px;
+      border:3px solid #000;
+      box-shadow:12px 12px 0 rgba(0,0,0,.5);
+      pointer-events:auto;
+      display:none;
+      z-index:50;
+    }
+    #thought-card.active{display:block}
+    .thought-hdr{
+      font-size:10px;
+      font-weight:bold;
+      border-bottom:1px solid #aaa;
+      margin-bottom:10px;
+      padding-bottom:4px;
+      text-transform:uppercase;
+      font-family:var(--mono);
+      letter-spacing:1px;
+    }
+    .thought-sub{
+      font-size:10px;
+      color:#555;
+      margin-bottom:10px;
+      text-transform:uppercase;
+      letter-spacing:1px;
+      font-family:var(--mono);
+    }
+    .thought-txt{
+      font-family:var(--serif);
+      font-size:23px;
+      line-height:1.18;
+    }
+
+    footer.footer{
+      height:var(--footer-h);
+      display:flex;
+      gap:10px;
+      pointer-events:auto;
+    }
+
+    #stone-input{
+      flex:1;
+      background:#000;
+      border:1px solid var(--border);
+      color:var(--cyan);
+      padding:0 15px;
+      font-family:var(--mono);
+      font-size:14px;
+      outline:none;
+      border-radius:12px;
+    }
+
+    .btn{
+      background:var(--amber);
+      border:none;
+      padding:0 16px;
+      font-family:var(--mono);
+      font-weight:bold;
+      text-transform:uppercase;
+      cursor:pointer;
+      transition:.18s;
+      color:#111;
+      min-width:92px;
+      border-radius:12px;
+    }
+    .btn:hover{background:#fff}
+    .btn.alt{
+      background:rgba(255,255,255,.07);
+      color:var(--ink);
+      border:1px solid var(--border);
+    }
+    .btn.alt:hover{
+      background:rgba(255,255,255,.15);
+      color:#fff;
+    }
+
+    .floating-label{
+      position:fixed;
+      transform:translate(-50%,-50%);
+      z-index:30;
+      pointer-events:none;
+      background:rgba(10,10,10,.84);
+      border:1px solid var(--border);
+      color:var(--ink);
+      font-size:9px;
+      letter-spacing:1px;
+      text-transform:uppercase;
+      padding:4px 6px;
+      white-space:nowrap;
+      backdrop-filter:blur(6px);
+      border-radius:8px;
+    }
+
+    .floating-thought{
+      position:fixed;
+      transform:translate(-50%,-50%);
+      z-index:31;
+      pointer-events:none;
+      background:rgba(241,237,225,.94);
+      color:#111;
+      border:2px solid #000;
+      font-family:var(--serif);
+      font-size:16px;
+      line-height:1.15;
+      padding:10px 12px;
+      max-width:240px;
+      box-shadow:8px 8px 0 rgba(0,0,0,.35);
+    }
+
+    @keyframes fadeIn{
+      from{opacity:0;transform:translateY(5px)}
+      to{opacity:1;transform:translateY(0)}
+    }
+
+    @media (max-width: 980px){
+      :root{
+        --left-w:100%;
+        --right-w:100%;
+      }
+      #ui-layer{padding:10px}
+      .hdr{
+        flex-direction:column;
+        align-items:flex-start;
+        gap:6px;
+        min-height:auto;
+      }
+      .mid-wrap{
+        flex-direction:column;
+        height:auto;
+        overflow:hidden;
+      }
+      #left-stack,#right-stack{
+        width:100%;
+      }
+      #left-stack{height:42vh}
+      #right-stack{height:32vh}
+      .thought-txt{font-size:20px}
+      footer.footer{height:46px}
+      #stone-input{font-size:12px}
+      .btn{padding:0 12px;min-width:74px;font-size:10px}
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="labelLayer"></div>
+  <div class="grain"></div>
+  <div class="vignette"></div>
+  <div class="scanlines"></div>
+  <div id="loading">ASSEMBLING THE ARCHIVE...</div>
+
+  <div id="ui-layer">
+    <header class="hdr panel">
+      <div>NODE_STATUS: <span class="val">ACTIVE</span></div>
+      <div>SCENE_ID: <span id="scene-id-read" class="val">LOCOMOTIVE_NODE_00</span></div>
+      <div>TIMELINE_PHASE: <span id="phase-read" class="val">INITIATION</span></div>
+      <div>FIELD_STRESS: <span id="stress-read" class="val">14%</span></div>
+      <div>ACTIVE_EVENT: <span id="event-read" class="alert">BOOT_SEQUENCE</span></div>
+      <div>RIPPLE_COUNT: <span id="ripple-read" class="val">0</span></div>
+    </header>
+
+    <div class="mid-wrap">
+      <div id="left-stack">
+        <div id="stats-panel" class="panel">
+          <div class="stat"><div class="k">Focused Entity</div><div class="v" id="focused-car">Locomotive</div></div>
+          <div class="stat"><div class="k">Focused State</div><div class="v" id="focused-era">Traction</div></div>
+          <div class="stat"><div class="k">Triggered Passenger</div><div class="v" id="active-generator">none</div></div>
+          <div class="stat"><div class="k">Last Rule</div><div class="v" id="rule-read">wide</div></div>
+          <div class="stat"><div class="k">Route Position</div><div class="v" id="loop-read">0%</div></div>
+          <div class="stat"><div class="k">Last Thought</div><div class="v" id="last-thought-read">field awaiting catalyst</div></div>
+        </div>
+
+        <div id="log-panel" class="panel">
+          <div class="panel-title">Semantic Stream</div>
+          <div id="log-stream"></div>
+        </div>
+      </div>
+
+      <div id="right-stack">
+        <div id="source-panel" class="panel">
+          <div class="panel-title">World Pipeline</div>
+          <div class="tabs">
+            <button class="tab active" data-tab="worldtext">WorldText</button>
+            <button class="tab" data-tab="worldmodel">WorldModel</button>
+            <button class="tab" data-tab="rules">Rules</button>
+          </div>
+          <div id="source-view"></div>
+        </div>
+
+        <div id="entity-panel" class="panel">
+          <div class="panel-title">Ripple Generators</div>
+          <div id="entity-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="thought-card">
+      <div class="thought-hdr" id="thought-source">Source: Ripple Generator</div>
+      <div class="thought-sub" id="thought-meta">relation pending</div>
+      <div class="thought-txt" id="thought-content">The archive remains calm until a local generator is activated.</div>
+      <button class="btn" style="margin-top:15px;width:100%;font-size:10px;height:34px;" onclick="closeThought()">Dismiss</button>
+    </div>
+
+    <footer class="footer">
+      <input type="text" id="stone-input" placeholder="Drop a thought (stone) into the carriage..." autocomplete="off" />
+      <button class="btn alt" id="pause-btn">Pause</button>
+      <button class="btn alt" id="camera-btn">Focus</button>
+      <button class="btn alt" id="reset-btn">Reset</button>
+      <button class="btn" id="stone-btn">Send Stone</button>
+    </footer>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+  <script>
+  (() => {
+    'use strict';
+
+    const $ = (id) => document.getElementById(id);
+
+    const ERAS = [
+      {
+        key: 'Print',
+        label: 'Print Media',
+        color: 0x9d6b3d,
+        accent: '#d39b68',
+        personality: 'A carriage of binding, reference, pagination, and disciplined memory.',
+        fragments: [
+          'ink standardizes a thousand local memories into one shelf',
+          'margins become miniature theaters of dissent',
+          'binding slows panic into durable doctrine'
+        ],
+        therefore: [
+          'authority migrates from voice to page',
+          'the archive begins to outlive the witness',
+          'memory becomes portable, stackable, taxable'
+        ],
+        goals: [
+          'stabilize the account before rumor outruns type',
+          'bind testimony into a repeatable civic ritual'
+        ],
+        obstacles: [
+          'the page excludes whatever refuses the column',
+          'ink dries into orthodoxy before revision can breathe'
+        ],
+        shifts: [
+          'scriptorium dissolves into pressroom industry',
+          'private reading mutates into public alignment'
+        ],
+        generators: [
+          {
+            id:'archivist',
+            name:'ELIAS (ARCHIVIST)',
+            role:'stability engine',
+            style:'archival print logic',
+            thoughts:[
+              'Authority thickens when the page begins to circulate without its author.',
+              'The book turns recollection into a civic object.',
+              'Even silence acquires precedent once it is indexed.'
+            ]
+          },
+          {
+            id:'binder',
+            name:'COMPOSITOR',
+            role:'assembly discipline',
+            style:'material sequence',
+            thoughts:[
+              'Order is manufactured by spacing, margin, and repeatability.',
+              'A line break can govern a crowd more quietly than a decree.',
+              'The press makes rhythm visible.'
+            ]
+          },
+          {
+            id:'witness',
+            name:'MARGIN WITNESS',
+            role:'annotation fringe',
+            style:'private dissent',
+            thoughts:[
+              'The archive preserves authority and protest on the same leaf.',
+              'What the main text excludes returns in the margin.',
+              'Small notes survive empires.'
+            ]
+          }
+        ]
+      },
+      {
+        key: 'Radio',
+        label: 'Radio Era',
+        color: 0x5676bf,
+        accent: '#93b2ff',
+        personality: 'A carriage of broadcast presence, synchronized listening, and atmospheric command.',
+        fragments: [
+          'voices enter kitchens without asking permission',
+          'the nation learns to pulse on a shared clock',
+          'signal hiss becomes a texture of intimacy'
+        ],
+        therefore: [
+          'distance collapses into domestic theater',
+          'presence no longer requires a body in the room',
+          'repetition becomes emotional infrastructure'
+        ],
+        goals: [
+          'stitch dispersed listeners into one atmospheric crowd',
+          'turn the invisible wave into trust'
+        ],
+        obstacles: [
+          'the voice can command too quickly for reflection',
+          'static eats the margins of certainty'
+        ],
+        shifts: [
+          'the newspaper morning is pierced by the live bulletin',
+          'national rhythm replaces local tempo'
+        ],
+        generators: [
+          {
+            id:'announcer',
+            name:'ANNOUNCER',
+            role:'shared-clock issuer',
+            style:'public address',
+            thoughts:[
+              'Broadcast teaches distance to arrive as intimacy.',
+              'The room accepts authority once it becomes audible atmosphere.',
+              'A nation can be timed by the tone of a voice.'
+            ]
+          },
+          {
+            id:'listener',
+            name:'LISTENER',
+            role:'domestic receiver',
+            style:'gathered attention',
+            thoughts:[
+              'The household rearranges itself around an invisible source.',
+              'Signal turns furniture into witness.',
+              'Presence enters before understanding is complete.'
+            ]
+          },
+          {
+            id:'tuner',
+            name:'FREQUENCY TUNER',
+            role:'uncertainty negotiator',
+            style:'noise discipline',
+            thoughts:[
+              'Certainty is always bordered by static.',
+              'The dial is a politics of proximity.',
+              'Interference is part of the message.'
+            ]
+          }
+        ]
+      },
+      {
+        key: 'Television',
+        label: 'Television',
+        color: 0x8f63c8,
+        accent: '#d2b1ff',
+        personality: 'A carriage of framing, nightly ritual, and managed spectacle.',
+        fragments: [
+          'the image installs a second hearth in the house',
+          'spectacle competes with explanation and usually wins',
+          'history learns to arrive framed and lit'
+        ],
+        therefore: [
+          'politics becomes scenography',
+          'the witness is replaced by the broadcast angle',
+          'mass feeling can be televised into nightly ritual'
+        ],
+        goals: [
+          'convert events into recurring visual habit',
+          'render the distant undeniable by giving it a face'
+        ],
+        obstacles: [
+          'the screen flattens complexity into legible drama',
+          'the feed rewards spectacle over slow truth'
+        ],
+        shifts: [
+          'living rooms become audience chambers',
+          'reportage mutates into visual governance'
+        ],
+        generators: [
+          {
+            id:'anchor',
+            name:'ANCHOR',
+            role:'frame authority',
+            style:'composed certainty',
+            thoughts:[
+              'The image arranges trust before the sentence is finished.',
+              'Spectacle governs by repetition, framing, and glow.',
+              'The nightly sequence becomes a civic pulse.'
+            ]
+          },
+          {
+            id:'viewer',
+            name:'VIEWER',
+            role:'domestic witness',
+            style:'absorbed spectatorship',
+            thoughts:[
+              'The room learns to sit in formation around a rectangle.',
+              'Distant crisis becomes furniture once it repeats.',
+              'Seeing is staged before it becomes belief.'
+            ]
+          },
+          {
+            id:'editor',
+            name:'CUTTER',
+            role:'angle selector',
+            style:'governed visibility',
+            thoughts:[
+              'Every cut excludes a field of possible memory.',
+              'The camera angle is a decision about history.',
+              'What remains unseen still structures the event.'
+            ]
+          }
+        ]
+      },
+      {
+        key: 'Internet',
+        label: 'Networked Web',
+        color: 0x1ea7b8,
+        accent: '#7de7f1',
+        personality: 'A carriage of linkage, revision, search, and unstable continuity.',
+        fragments: [
+          'every archive grows a comment field and a crack',
+          'linkage turns shelves into weather systems',
+          'the user becomes operator, witness, editor, and residue'
+        ],
+        therefore: [
+          'publication dissolves into continuous revision',
+          'memory becomes searchable yet unstable',
+          'the page is replaced by the network condition'
+        ],
+        goals: [
+          'connect every fragment to a possible route',
+          'keep circulation alive through interaction'
+        ],
+        obstacles: [
+          'abundance erodes hierarchy without replacing judgment',
+          'the archive floods faster than any curator can breathe'
+        ],
+        shifts: [
+          'audience mutates into swarm',
+          'broadcast collapses into feedback ecology'
+        ],
+        generators: [
+          {
+            id:'operator',
+            name:'OPERATOR',
+            role:'interface handler',
+            style:'procedural clicking',
+            thoughts:[
+              'Search retrieves and destabilizes at the same time.',
+              'Each link is a promise to leave the page incomplete.',
+              'Revision becomes the default condition of public memory.'
+            ]
+          },
+          {
+            id:'crawler',
+            name:'CRAWLER',
+            role:'indexing engine',
+            style:'restless enumeration',
+            thoughts:[
+              'The archive becomes legible by decomposition.',
+              'To index is already to rank.',
+              'Nothing stays singular once it enters the graph.'
+            ]
+          },
+          {
+            id:'moderator',
+            name:'MODERATOR',
+            role:'threshold keeper',
+            style:'boundary maintenance',
+            thoughts:[
+              'Every open corridor quietly invents a gate.',
+              'Feedback ecology requires invisible thresholds.',
+              'The network remembers through filtering.'
+            ]
+          }
+        ]
+      },
+      {
+        key: 'Platform',
+        label: 'Platform Cloud',
+        color: 0x4ec97c,
+        accent: '#baf4c9',
+        personality: 'A carriage of optimization, ranking, prediction, and concealed route control.',
+        fragments: [
+          'feeds optimize mood into measurable retention',
+          'the archive learns to recommend itself',
+          'interface softness conceals hard logistical control'
+        ],
+        therefore: [
+          'attention becomes extractive infrastructure',
+          'memory is sorted by prediction instead of chronology',
+          'the route is secretly a ranking system'
+        ],
+        goals: [
+          'increase dwell without appearing coercive',
+          'translate behavior into model-readable residue'
+        ],
+        obstacles: [
+          'optimization corrodes unprofitable memory',
+          'users feel the rails while being told they are free'
+        ],
+        shifts: [
+          'public square becomes managed feedscape',
+          'curation dissolves into invisible tuning'
+        ],
+        generators: [
+          {
+            id:'optimizer',
+            name:'OPTIMIZER',
+            role:'retention tuner',
+            style:'soft coercion',
+            thoughts:[
+              'Convenience is the visible face of hidden route design.',
+              'Prediction reorders memory before memory can speak for itself.',
+              'Smoothness is a form of power.'
+            ]
+          },
+          {
+            id:'recommender',
+            name:'RECOMMENDER',
+            role:'attention shaper',
+            style:'ranked return',
+            thoughts:[
+              'What returns first acquires the aura of importance.',
+              'The feed teaches value through sequence.',
+              'Ranking is a silent architecture.'
+            ]
+          },
+          {
+            id:'analyst',
+            name:'BEHAVIOR ANALYST',
+            role:'residue interpreter',
+            style:'metric governance',
+            thoughts:[
+              'Traces become proxies for desire.',
+              'The user leaves more than intention behind.',
+              'Prediction accumulates where explanation fails.'
+            ]
+          }
+        ]
+      }
+    ];
+
+    const LOCOMOTIVE = {
+      key: 'Locomotive',
+      label: 'Locomotive',
+      color: 0xe9d7be,
+      accent: '#e9d7be',
+      personality: 'A carriage of traction, timing, gauge, and route integrity.',
+      fragments: [
+        'traction holds the archive to the rail',
+        'speed is a theory of sequence under load',
+        'every era rides on unseen mechanical trust'
+      ],
+      therefore: [
+        'without traction there is no carriage discourse',
+        'the route is prior to the commentary it carries'
+      ],
+      goals: [
+        'maintain continuity through all historical compartments',
+        'deliver memory without uncoupling its frames'
+      ],
+      obstacles: [
+        'mechanical certainty can conceal political selection',
+        'the engine moves all cars regardless of agreement'
+      ],
+      shifts: [
+        'force becomes schedule',
+        'motion becomes narrative'
+      ],
+      generators: [
+        {
+          id:'engineer',
+          name:'ENGINEER',
+          role:'route steward',
+          style:'traction discipline',
+          thoughts:[
+            'Every historical compartment depends on an unglamorous mechanics of continuity.',
+            'Route integrity is itself a politics of permitted movement.',
+            'The engine knows the weight of every argument behind it.'
+          ]
+        },
+        {
+          id:'gauge',
+          name:'GAUGE DESK',
+          role:'pressure interpreter',
+          style:'instrument reading',
+          thoughts:[
+            'Measurement precedes correction.',
+            'Pressure is only useful once it becomes a legible number.',
+            'Every dashboard is a compressed theology of what matters.'
+          ]
+        },
+        {
+          id:'headlamp',
+          name:'HEADLAMP',
+          role:'forward visibility',
+          style:'projected caution',
+          thoughts:[
+            'The beam does not reveal the world equally; it selects a corridor.',
+            'Illumination is directional, never neutral.',
+            'Forward sight is always a wager.'
+          ]
+        }
+      ]
+    };
+
+    const TYPE_CLASS = {
+      system:'sys',
+      focus:'focus',
+      stone:'stone',
+      fragment:'fragment',
+      therefore:'therefore',
+      obstacle:'obstacle',
+      shift:'shift',
+      record:'record'
+    };
+
+    const State = {
+      running: true,
+      time: 0,
+      progress: 0.13,
+      speed: 5.2,
+      focusCarId: 1,
+      selectedGeneratorKey: null,
+      currentTab: 'worldtext',
+      viewIndex: 1,
+      scenePhase: 'INITIATION',
+      lastEvent: 'BOOT_SEQUENCE',
+      stress: 0.14,
+      rippleCount: 0,
+      lastThought: 'field awaiting catalyst',
+      lastRule: 'CarFocus',
+      cars: [],
+      ripples: [],
+      floatingThoughts: [],
+      labels: [],
+      logs: [],
+      activitySeries: [0.14,0.16,0.18,0.15,0.2,0.22,0.18,0.24,0.21,0.16,0.19,0.14],
+      mobile: window.innerWidth < 980
+    };
+
+    const VIEW_MODES = ['wide','aisle','table','window'];
+    const INTERIOR_PRESENTATION = {
+      position: new THREE.Vector3(0, 0, 0),
+      yaw: -0.18
+    };
+    const WORLD = {
+      majorA: 39,
+      majorB: 24,
+      trackY: 1.3,
+      gauge: 2.7,
+      spacing: 0.074,
+      stationT: 0.21,
+      dustCount: 220
+    };
+
+    const dom = {
+      loading:$('loading'),
+      hover:$('hover-tip'),
+      sceneId:$('scene-id-read'),
+      phase:$('phase-read'),
+      stress:$('stress-read'),
+      event:$('event-read'),
+      ripple:$('ripple-read'),
+      focusedCar:$('focused-car'),
+      focusedEra:$('focused-era'),
+      activeGenerator:$('active-generator'),
+      ruleRead:$('rule-read'),
+      loopRead:$('loop-read'),
+      lastThought:$('last-thought-read'),
+      log:$('log-stream'),
+      source:$('source-view'),
+      entityList:$('entity-list'),
+      tabs:Array.from(document.querySelectorAll('.tab')),
+      pauseBtn:$('pause-btn'),
+      cameraBtn:$('camera-btn'),
+      resetBtn:$('reset-btn'),
+      stoneInput:$('stone-input'),
+      stoneBtn:$('stone-btn'),
+      thoughtCard:$('thought-card'),
+      thoughtSource:$('thought-source'),
+      thoughtMeta:$('thought-meta'),
+      thoughtContent:$('thought-content')
+    };
+
+    let scene, camera, renderer, controls, clock, raycaster;
+    let rootTrain, stationGroup, dustPoints, ringGroup;
+    const clickableCars = [];
+    const clickableGenerators = [];
+    const carLabelMap = new Map();
+
+    function closeThought(){
+      dom.thoughtCard.classList.remove('active');
+    }
+    window.closeThought = closeThought;
+
+    function wrap01(v){ return ((v % 1) + 1) % 1; }
+
+    function rand(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
+
+    function addLog(text, type='system'){
+      const node = document.createElement('div');
+      node.className = 'log-entry ' + (TYPE_CLASS[type] || 'sys');
+      node.textContent = `[${clock ? clock.getElapsedTime().toFixed(2) : '0.00'}] ${text}`;
+      dom.log.appendChild(node);
+      dom.log.scrollTop = dom.log.scrollHeight;
+      State.logs.push({text, type});
+      if (State.logs.length > 180) State.logs.shift();
+    }
+
+    function getFocusedCar(){
+      return State.cars[State.focusCarId] || State.cars[0];
+    }
+
+    function updateHeader(){
+      const car = getFocusedCar();
+      dom.sceneId.textContent = car.sceneId;
+      dom.phase.textContent = State.scenePhase;
+      dom.stress.textContent = `${Math.round(State.stress * 100)}%`;
+      dom.event.textContent = State.lastEvent;
+      dom.ripple.textContent = String(State.rippleCount);
+      dom.focusedCar.textContent = car.displayName;
+      dom.focusedEra.textContent = car.isLoco ? 'Traction' : car.era.label;
+      const gen = car.generators.find(g => g.key === State.selectedGeneratorKey);
+      dom.activeGenerator.textContent = gen ? gen.name.split(' ')[0].toLowerCase() : 'none';
+      dom.ruleRead.textContent = State.lastRule;
+      dom.loopRead.textContent = `${Math.round(car.t * 100)}%`;
+      dom.lastThought.textContent = State.lastThought;
+    }
+
+    function renderSource(){
+      const car = getFocusedCar();
+      dom.tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === State.currentTab));
+      if (State.currentTab === 'worldtext'){
+        dom.source.textContent = buildWorldText(car);
+      } else if (State.currentTab === 'worldmodel'){
+        dom.source.textContent = JSON.stringify(buildWorldModel(car), null, 2);
+      } else {
+        dom.source.textContent = buildRules(car);
+      }
+    }
+
+    function renderEntityList(){
+      const car = getFocusedCar();
+      dom.entityList.innerHTML = '';
+      car.generators.forEach(gen => {
+        const card = document.createElement('div');
+        card.className = 'entity-card' + (State.selectedGeneratorKey === gen.key ? ' active' : '');
+        card.innerHTML = `
+          <div class="entity-name">${gen.name}</div>
+          <div class="entity-meta">
+            role: ${gen.role}<br>
+            style: ${gen.style}<br>
+            carriage: ${car.displayName}
+          </div>
+        `;
+        card.onclick = () => {
+          State.selectedGeneratorKey = gen.key;
+          focusCar(car.id);
+          triggerGenerator(gen, 'manual');
+        };
+        dom.entityList.appendChild(card);
+      });
+    }
+
+    function openThought(source, thought, meta){
+      dom.thoughtSource.textContent = `Ripple Generator: ${source}`;
+      dom.thoughtMeta.textContent = meta;
+      dom.thoughtContent.textContent = thought;
+      dom.thoughtCard.classList.add('active');
+    }
+
+    function buildWorldText(car){
+      const era = car.isLoco ? LOCOMOTIVE : car.era;
+      const locations = car.generators.map((g,i) => `    <Location id="${g.key}_zone">interior station ${i + 1}</Location>`).join('\n');
+      const entities = car.generators.map(g => `    <Entity id="${g.key}" type="generator">${g.role}, ${g.style}</Entity>`).join('\n');
+      return `world <${car.sceneId}> {
+  meta {
+    genre: "serious semantic rail interior"
+    description: "${era.personality}"
+    carriage_label: "${car.displayName}"
+    route_role: "${car.isLoco ? 'traction and continuity' : 'historical compartment'}"
+    active_view: "${VIEW_MODES[State.viewIndex]}"
+  }
+
+  locations {
+${locations}
+    <Location id="window_band">exterior drift register</Location>
+    <Location id="aisle">longitudinal observation corridor</Location>
+    <Location id="table">interior argument surface</Location>
+  }
+
+  entities {
+    <Entity id="carriage" type="historical_node">${car.displayName}</Entity>
+${entities}
+    <Entity id="ripple_field" type="field">pressure carrier</Entity>
+    <Entity id="semantic_record" type="record_system">timeline inscription</Entity>
+  }
+
+  relations {
+    [focuses](<operator> -> <carriage>)
+    [activates](<stone> -> <generator>)
+    [emits](<generator> -> <ripple_field>)
+    [records](<semantic_record> -> <event>)
+    [frames](<window_band> -> <carriage>)
+  }
+
+  timeline {
+    <Timeline id="INITIATION">baseline carriage stability</Timeline>
+    <Timeline id="FOCUS">camera enters compartment</Timeline>
+    <Timeline id="CASCADE">generator-specific thought propagation</Timeline>
+    <Timeline id="AFTERGLOW">residual field memory</Timeline>
+  }
+}`;
+    }
+
+    function buildWorldModel(car){
+      const era = car.isLoco ? LOCOMOTIVE : car.era;
+      return {
+        scene_id: car.sceneId,
+        carriage: car.displayName,
+        era: era.label,
+        progress: Number(car.t.toFixed(3)),
+        focus: State.focusCarId,
+        camera: VIEW_MODES[State.viewIndex],
+        state: {
+          stress: Number(State.stress.toFixed(3)),
+          last_event: State.lastEvent,
+          last_rule: State.lastRule,
+          last_statement: State.lastThought,
+          ripple_count: State.rippleCount
+        },
+        generators: car.generators.map(g => ({
+          key: g.key,
+          name: g.name,
+          role: g.role,
+          style: g.style,
+          local_position: g.localPos.map(v => Number(v.toFixed(2)))
+        })),
+        semantic_material: {
+          personality: era.personality,
+          fragments: era.fragments,
+          therefore: era.therefore,
+          goals: era.goals,
+          obstacles: era.obstacles,
+          shifts: era.shifts
+        }
+      };
+    }
+
+    function buildRules(car){
+      return `CarFocus
+WHEN: operator selects carriage ${car.displayName}
+EFFECT: focusCar = ${car.id}; camera retargets to interior frame
+
+GeneratorActivation
+WHEN: stone is inscribed or generator is clicked
+EFFECT: selected generator emits one era-specific proposition
+
+ThoughtCreatesRipple
+WHEN: proposition is emitted
+EFFECT: local ring expands; field stress rises; thought card opens
+
+LogInscription
+WHEN: ripple is created
+EFFECT: semantic stream receives fragment / therefore / obstacle / shift traces
+
+WindowDrift
+WHEN: carriage loops through track tangent
+EFFECT: exterior strata slide across windows; historical scene remains in motion`;
+    }
+
+    function init(){
+      initThree();
+      buildWorld();
+      bindUI();
+      refreshUI();
+      addLog('ARCHIVE RAIL ENGAGED.', 'system');
+      addLog('CUTAWAY HISTORICAL COMPARTMENTS COUPLED TO THE LOOP.', 'record');
+      addLog('SELECT A CARRIAGE OR INSCRIBE A STONE.', 'focus');
+
+      setTimeout(() => {
+        dom.loading.style.opacity = '0';
+        setTimeout(() => dom.loading.remove(), 800);
+      }, 700);
+
+      animate();
+    }
+
+    function initThree(){
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x060709);
+      scene.fog = new THREE.FogExp2(0x060709, 0.014);
+
+      camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 300);
+      camera.position.set(32, 18, 34);
+
+      renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.04;
+      $('canvas-container').appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.target.set(0, 2, 0);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.minDistance = 12;
+      controls.maxDistance = 90;
+      controls.maxPolarAngle = Math.PI / 2 - 0.04;
+      controls.enabled = true;
+
+      clock = new THREE.Clock();
+      raycaster = new THREE.Raycaster();
+
+      const ambient = new THREE.AmbientLight(0x4b4034, 0.35);
+      scene.add(ambient);
+
+      const blueKey = new THREE.DirectionalLight(0x6c8fb3, 1.15);
+      blueKey.position.set(28, 20, -18);
+      blueKey.castShadow = true;
+      blueKey.shadow.mapSize.width = 1536;
+      blueKey.shadow.mapSize.height = 1536;
+      blueKey.shadow.camera.near = 0.5;
+      blueKey.shadow.camera.far = 120;
+      blueKey.shadow.camera.left = -40;
+      blueKey.shadow.camera.right = 40;
+      blueKey.shadow.camera.top = 40;
+      blueKey.shadow.camera.bottom = -40;
+      blueKey.shadow.bias = -0.001;
+      scene.add(blueKey);
+
+      const warmFill = new THREE.PointLight(0xd9a05a, 0.62, 85, 2);
+      warmFill.position.set(18, 11, 16);
+      scene.add(warmFill);
+
+      const floor = new THREE.Mesh(
+        new THREE.CircleGeometry(86, 96),
+        new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.98, metalness: 0.02, emissive: 0x121212, emissiveIntensity: 0.08 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const stationPad = new THREE.Mesh(
+        new THREE.RingGeometry(28, 33, 80),
+        new THREE.MeshBasicMaterial({ color: 0x241b16, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+      );
+      stationPad.rotation.x = -Math.PI / 2;
+      stationPad.position.y = 0.02;
+      scene.add(stationPad);
+    }
+
+    function buildWorld(){
+      buildTrack();
+      buildStation();
+      buildColumns();
+      buildDust();
+      buildSignalRings();
+      buildCars();
+      createCarLabels();
+    }
+
+    function getTrackPoint(t){
+      const angle = t * Math.PI * 2;
+      return new THREE.Vector3(Math.cos(angle) * WORLD.majorA, WORLD.trackY, Math.sin(angle) * WORLD.majorB);
+    }
+
+    function getTrackTangent(t){
+      const dt = 0.0005;
+      const p1 = getTrackPoint((t + dt) % 1);
+      const p0 = getTrackPoint((t - dt + 1) % 1);
+      return p1.sub(p0).normalize();
+    }
+
+    function addEdges(mesh, color = 0xccbbaa, opacity = 0.18){
+      if (!mesh.geometry) return;
+      const edges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(mesh.geometry),
+        new THREE.LineBasicMaterial({ color, transparent:true, opacity })
+      );
+      mesh.add(edges);
+    }
+
+    function buildTrack(){
+      const railMat = new THREE.MeshStandardMaterial({ color: 0x4a4f56, roughness: 0.52, metalness: 0.34 });
+      const sleeperMat = new THREE.MeshStandardMaterial({ color: 0x5b4a3c, roughness: 0.92, metalness: 0.02 });
+
+      const inner = [];
+      const outer = [];
+      for (let i = 0; i < 240; i++){
+        const t = i / 240;
+        const p = getTrackPoint(t);
+        const tangent = getTrackTangent(t);
+        const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+        inner.push(p.clone().addScaledVector(normal, -WORLD.gauge * 0.5));
+        outer.push(p.clone().addScaledVector(normal, WORLD.gauge * 0.5));
+      }
+
+      const innerRail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(inner, true), 240, 0.18, 10, true), railMat);
+      const outerRail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(outer, true), 240, 0.18, 10, true), railMat);
+      innerRail.receiveShadow = true;
+      outerRail.receiveShadow = true;
+      scene.add(innerRail, outerRail);
+
+      for (let i = 0; i < 92; i++){
+        const t = i / 92;
+        const p = getTrackPoint(t);
+        const tan = getTrackTangent(t);
+        const sleeper = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.24, 1.15), sleeperMat);
+        sleeper.position.set(p.x, WORLD.trackY - 0.42, p.z);
+        sleeper.rotation.y = Math.atan2(tan.z, tan.x) + Math.PI * 0.5;
+        sleeper.receiveShadow = true;
+        sleeper.castShadow = true;
+        scene.add(sleeper);
+      }
+    }
+
+    function buildStation(){
+      stationGroup = new THREE.Group();
+      const basePos = getTrackPoint(WORLD.stationT).clone().add(new THREE.Vector3(0, 0, 9));
+
+      const platform = new THREE.Mesh(
+        new THREE.BoxGeometry(19, 1.2, 11),
+        new THREE.MeshStandardMaterial({ color: 0x2d2c2b, roughness: 0.96, metalness: 0.03 })
+      );
+      platform.position.copy(basePos).add(new THREE.Vector3(0, 0.2, 0));
+      platform.castShadow = true;
+      platform.receiveShadow = true;
+      stationGroup.add(platform);
+
+      const hall = new THREE.Mesh(
+        new THREE.BoxGeometry(14, 7.2, 6.2),
+        new THREE.MeshStandardMaterial({ color: 0xb8a486, roughness: 0.92, metalness: 0.01 })
+      );
+      hall.position.copy(basePos).add(new THREE.Vector3(0, 4.5, -1.8));
+      hall.castShadow = true;
+      stationGroup.add(hall);
+
+      const canopy = new THREE.Mesh(
+        new THREE.BoxGeometry(22, 0.42, 8.4),
+        new THREE.MeshStandardMaterial({ color: 0x413b36, roughness: 0.7, metalness: 0.15 })
+      );
+      canopy.position.copy(basePos).add(new THREE.Vector3(0, 7.7, 1.4));
+      canopy.castShadow = true;
+      stationGroup.add(canopy);
+
+      for (let i = -3; i <= 3; i += 2){
+        const pillar = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.28, 0.34, 7, 12),
+          new THREE.MeshStandardMaterial({ color: 0x73685a, roughness: 0.84, metalness: 0.08 })
+        );
+        pillar.position.copy(basePos).add(new THREE.Vector3(i * 2.4, 4.1, 2.4));
+        pillar.castShadow = true;
+        stationGroup.add(pillar);
+      }
+
+      const sign = makeLabelPlane('CULTURAL MEMORY EXPRESS', '#48c9b0', 256, 46);
+      sign.position.copy(basePos).add(new THREE.Vector3(0, 5.8, 3.05));
+      stationGroup.add(sign);
+
+      const bulb = new THREE.PointLight(0xefc08d, 1.45, 28, 2);
+      bulb.position.copy(basePos).add(new THREE.Vector3(0, 6.5, 2.2));
+      stationGroup.add(bulb);
+
+      scene.add(stationGroup);
+    }
+
+    function buildColumns(){
+      const group = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color: 0x1b2027, roughness: 0.88, metalness: 0.16 });
+      const capMat = new THREE.MeshStandardMaterial({ color: 0xd0bd9d, roughness: 0.92, metalness: 0.02 });
+      for (let i = 0; i < 18; i++){
+        const angle = (i / 18) * Math.PI * 2;
+        const radius = 50 + (i % 2) * 5;
+        const x = Math.cos(angle) * radius;
+        const z = Math.sin(angle) * (32 + (i % 3) * 4);
+        const h = 6 + (i % 4) * 2.4;
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.15, h, 16), mat);
+        shaft.position.set(x, h * 0.5, z);
+        shaft.castShadow = true;
+        shaft.receiveShadow = true;
+        group.add(shaft);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, 0.55, 16), capMat);
+        cap.position.set(x, h + 0.2, z);
+        group.add(cap);
+      }
+      scene.add(group);
+    }
+
+    function buildDust(){
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(WORLD.dustCount * 3);
+      for (let i = 0; i < WORLD.dustCount; i++){
+        pos[i * 3] = (Math.random() - 0.5) * 120;
+        pos[i * 3 + 1] = Math.random() * 18 + 1.5;
+        pos[i * 3 + 2] = (Math.random() - 0.5) * 120;
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({ size: 0.18, color: 0xd9d0be, transparent: true, opacity: 0.28, depthWrite: false });
+      dustPoints = new THREE.Points(geo, mat);
+      scene.add(dustPoints);
+    }
+
+    function buildSignalRings(){
+      ringGroup = new THREE.Group();
+      for (let i = 0; i < 5; i++){
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(3.5 + i * 1.5, 0.04, 6, 60),
+          new THREE.MeshBasicMaterial({ color: i % 2 ? 0x48c9b0 : 0xe8d9be, transparent:true, opacity:0.06 })
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.06 + i * 0.02;
+        ringGroup.add(ring);
+      }
+      scene.add(ringGroup);
+    }
+
+    function makeLabelPlane(text, color, width, height){
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0,0,width,height);
+      ctx.font = '700 24px Share Tech Mono';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = color;
+      ctx.fillText(text, width / 2, height / 2);
+      const tex = new THREE.CanvasTexture(canvas);
+      return new THREE.Mesh(
+        new THREE.PlaneGeometry(width / 40, height / 40),
+        new THREE.MeshBasicMaterial({ map: tex, transparent:true })
+      );
+    }
+
+    function buildCars(){
+      rootTrain = new THREE.Group();
+      scene.add(rootTrain);
+      clickableCars.length = 0;
+      clickableGenerators.length = 0;
+      State.cars = [];
+
+      addCar({ type:'locomotive', index:0 });
+      ERAS.forEach((era, i) => addCar({ type:'car', era, index:i + 1 }));
+      focusCar(1, false);
+    }
+
+    function addCar({ type='car', era=null, index=0 }){
+      const isLoco = type === 'locomotive';
+      const semantic = isLoco ? LOCOMOTIVE : era;
+      const group = new THREE.Group();
+
+      const car = {
+        id: State.cars.length,
+        index,
+        isLoco,
+        era: semantic,
+        semantic,
+        displayName: isLoco ? 'Locomotive' : semantic.label,
+        sceneId: `${(semantic.key || 'CAR').toUpperCase()}_NODE_${String(index).padStart(2, '0')}`,
+        t: 0,
+        group,
+        wheels: [],
+        vistaCards: [],
+        generators: [],
+        wheelSpin: 0,
+        pulse: 0,
+        cameraLocal: {}
+      };
+
+      const paper = 0xe8d9be;
+      const dark = isLoco ? 0x202327 : 0x23201e;
+      const warmWood = 0x453327;
+      const trimColor = isLoco ? paper : semantic.color;
+      const carLen = isLoco ? 11.8 : 10.9;
+      const carWidth = isLoco ? 4.4 : 4.7;
+      const floorY = 1.05;
+
+      const shellMat = new THREE.MeshStandardMaterial({ color: dark, roughness: 0.9, metalness: 0.08, emissive: 0x0d0d10, emissiveIntensity: 0.16 });
+      const paperMat = new THREE.MeshStandardMaterial({ color: paper, roughness: 0.96, metalness: 0.01 });
+      const woodMat = new THREE.MeshStandardMaterial({ color: warmWood, roughness: 0.88, metalness: 0.04 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: trimColor, roughness: 0.68, metalness: 0.18, emissive: trimColor, emissiveIntensity: isLoco ? 0.02 : 0.04 });
+      const brassMat = new THREE.MeshStandardMaterial({ color: 0x7c6642, roughness: 0.42, metalness: 0.82 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0xb7cad6, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.16 });
+
+      const underframe = new THREE.Mesh(
+        new THREE.BoxGeometry(carLen * 0.94, 0.52, carWidth * 0.72),
+        new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.94, metalness: 0.08 })
+      );
+      underframe.position.y = 0.82;
+      underframe.castShadow = true;
+      underframe.receiveShadow = true;
+      group.add(underframe);
+      addEdges(underframe);
+
+      const sill = new THREE.Mesh(
+        new THREE.BoxGeometry(carLen, 0.22, carWidth),
+        new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.92, metalness: 0.06 })
+      );
+      sill.position.y = floorY;
+      sill.castShadow = true;
+      sill.receiveShadow = true;
+      group.add(sill);
+
+      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x3b4047, roughness: 0.5, metalness: 0.45 });
+      const wheelPositions = [
+        [-carLen * 0.34, 0.56, -carWidth * 0.36],
+        [-carLen * 0.34, 0.56,  carWidth * 0.36],
+        [ carLen * 0.34, 0.56, -carWidth * 0.36],
+        [ carLen * 0.34, 0.56,  carWidth * 0.36]
+      ];
+      wheelPositions.forEach(([x,y,z]) => {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.36, 20), wheelMat);
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(x, y, z);
+        wheel.castShadow = true;
+        group.add(wheel);
+        car.wheels.push(wheel);
+      });
+
+      if (isLoco){
+        buildLocomotiveInterior(car, { carLen, carWidth, floorY, shellMat, woodMat, trimMat, paperMat, brassMat });
+      } else {
+        buildEraInterior(car, { carLen, carWidth, floorY, shellMat, woodMat, trimMat, paperMat, brassMat, glassMat });
+      }
+
+      const stripe = new THREE.Mesh(
+        new THREE.BoxGeometry(carLen * 0.96, 0.18, carWidth + 0.02),
+        new THREE.MeshStandardMaterial({ color: trimColor, roughness: 0.74, metalness: 0.14, emissive: trimColor, emissiveIntensity: 0.04 })
+      );
+      stripe.position.y = isLoco ? 1.72 : 1.58;
+      group.add(stripe);
+
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(3.9, 0.06, 8, 40),
+        new THREE.MeshBasicMaterial({ color: isLoco ? 0xe8d9be : semantic.color, transparent:true, opacity:0.18 })
+      );
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.06;
+      group.add(ring);
+      car.ring = ring;
+
+      const icon = buildEraIcon(semantic, isLoco);
+      icon.position.set(0, isLoco ? 3.35 : 3.5, -0.28);
+      group.add(icon);
+      car.icon = icon;
+
+      const hitBox = new THREE.Mesh(
+        new THREE.BoxGeometry(carLen * 0.96, 4.8, carWidth * 1.08),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent:true, opacity:0.001, side:THREE.DoubleSide })
+      );
+      hitBox.position.y = 2.35;
+      hitBox.userData = { type:'car', carId:car.id };
+      group.add(hitBox);
+      clickableCars.push(hitBox);
+
+      group.userData.carId = car.id;
+      rootTrain.add(group);
+      State.cars.push(car);
+    }
+
+    function buildLocomotiveInterior(car, mats){
+      const { carLen, carWidth, floorY, shellMat, woodMat, trimMat, paperMat, brassMat } = mats;
+      const group = car.group;
+
+      const boiler = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.28, 5.9, 24), shellMat);
+      boiler.rotation.z = Math.PI / 2;
+      boiler.position.set(1.1, 2.25, 0);
+      boiler.castShadow = true;
+      group.add(boiler);
+      addEdges(boiler);
+
+      const cabFloor = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.14, 3.8), woodMat);
+      cabFloor.position.set(-3.4, 1.55, 0);
+      group.add(cabFloor);
+
+      const cabBack = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.0, 0.14), shellMat);
+      cabBack.position.set(-3.5, 2.95, 2.0);
+      cabBack.rotation.y = Math.PI / 2;
+      group.add(cabBack);
+
+      const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.14, 2.6), shellMat);
+      cabRoof.position.set(-3.3, 4.1, 0.55);
+      group.add(cabRoof);
+
+      const nose = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.2, 2.9), shellMat);
+      nose.position.set(4.3, 1.95, 0);
+      group.add(nose);
+      addEdges(nose);
+
+      const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.68, 2.5, 16), brassMat);
+      stack.position.set(1.8, 4.0, 0);
+      group.add(stack);
+
+      const lampHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.5, 18), paperMat);
+      lampHousing.rotation.z = Math.PI / 2;
+      lampHousing.position.set(5.7, 2.2, 0);
+      group.add(lampHousing);
+
+      const lampGlow = new THREE.PointLight(0xffc685, 1.1, 14, 2);
+      lampGlow.position.set(5.9, 2.2, 0);
+      lampGlow.castShadow = true;
+      group.add(lampGlow);
+      car.lampLight = lampGlow;
+
+      const gaugeTable = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.22, 1.0), woodMat);
+      gaugeTable.position.set(-3.45, 2.02, 0.72);
+      group.add(gaugeTable);
+
+      const gauge = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.08, 16), trimMat);
+      gauge.rotation.x = Math.PI / 2;
+      gauge.position.set(0.05, 0.17, 0.02);
+      gaugeTable.add(gauge);
+
+      const deskLamp = new THREE.PointLight(0xffb36a, 0.8, 7, 2);
+      deskLamp.position.set(-3.5, 2.2, 0.7);
+      deskLamp.castShadow = true;
+      group.add(deskLamp);
+
+      car.cameraLocal = {
+        widePos:new THREE.Vector3(8,4,8),
+        wideTarget:new THREE.Vector3(0,2,0),
+        aislePos:new THREE.Vector3(-5.0, 2.6, -2.2),
+        aisleTarget:new THREE.Vector3(0.8, 2.2, 0),
+        tablePos:new THREE.Vector3(-3.9, 2.5, -1.6),
+        tableTarget:new THREE.Vector3(-3.2, 2.1, 0.6),
+        windowPos:new THREE.Vector3(-3.8, 2.7, -1.2),
+        windowTarget:new THREE.Vector3(4.5, 2.2, 0.0)
+      };
+
+      createGeneratorFigure(car, LOCOMOTIVE.generators[0], [-3.4, floorY + 0.08, -0.5], 0.18, 0x394047, 'stand');
+      createGeneratorFigure(car, LOCOMOTIVE.generators[1], [-3.35, floorY + 0.08, 0.75], 0.0, 0x4a4238, 'stand', 'instrument');
+      createGeneratorFigure(car, LOCOMOTIVE.generators[2], [5.15, floorY + 0.55, 0], Math.PI / 2, 0x60554b, 'stand', 'lamp');
+    }
+
+    function buildEraInterior(car, mats){
+      const { carLen, carWidth, floorY, shellMat, woodMat, trimMat, paperMat, brassMat, glassMat } = mats;
+      const group = car.group;
+
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(carLen, 0.14, carWidth), woodMat);
+      floor.position.y = floorY + 0.12;
+      floor.castShadow = true;
+      floor.receiveShadow = true;
+      group.add(floor);
+      addEdges(floor);
+
+      const farBottom = new THREE.Mesh(new THREE.BoxGeometry(carLen, 1.05, 0.14), shellMat);
+      farBottom.position.set(0, 1.75, carWidth * 0.5 - 0.06);
+      group.add(farBottom);
+
+      const farTop = new THREE.Mesh(new THREE.BoxGeometry(carLen, 0.78, 0.14), shellMat);
+      farTop.position.set(0, 3.72, carWidth * 0.5 - 0.06);
+      group.add(farTop);
+
+      const nearSill = new THREE.Mesh(new THREE.BoxGeometry(carLen, 0.82, 0.16), shellMat);
+      nearSill.position.set(0, 1.45, -carWidth * 0.5 + 0.06);
+      group.add(nearSill);
+
+      const endWallA = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.7, carWidth), shellMat);
+      endWallA.position.set(-carLen * 0.5 + 0.08, 2.58, 0);
+      const endWallB = endWallA.clone();
+      endWallB.position.x *= -1;
+      group.add(endWallA, endWallB);
+
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(carLen * 0.98, 0.12, carWidth * 0.58), shellMat);
+      roof.position.set(0, 4.12, 0.82);
+      group.add(roof);
+
+      for (let x = -carLen * 0.5 + 1.0; x <= carLen * 0.5 - 1.0; x += 1.35){
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.56, carWidth * 0.82), trimMat);
+        rib.position.set(x, 3.88, 0.32);
+        group.add(rib);
+      }
+
+      const windowXs = [-3.7, -1.25, 1.25, 3.7];
+      windowXs.forEach(x => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.62, 0.16), trimMat);
+        post.position.set(x, 2.55, carWidth * 0.5 - 0.06);
+        group.add(post);
+        const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.78, 1.52), glassMat);
+        glass.position.set(x + 0.92, 2.42, carWidth * 0.5 - 0.13);
+        group.add(glass);
+      });
+
+      const frontPlaque = makeLabelPlane(car.era.key.toUpperCase(), car.era.accent, 220, 44);
+      frontPlaque.position.set(0, 3.25, -carWidth * 0.48);
+      group.add(frontPlaque);
+
+      const aisleRunner = new THREE.Mesh(
+        new THREE.BoxGeometry(carLen * 0.84, 0.02, 1.12),
+        new THREE.MeshStandardMaterial({ color: 0x262120, roughness: 1.0, metalness: 0.0, emissive: car.era.color, emissiveIntensity: 0.02 })
+      );
+      aisleRunner.position.set(0, floorY + 0.22, -0.22);
+      group.add(aisleRunner);
+
+      const seatMat = new THREE.MeshStandardMaterial({ color: 0x343434, roughness: 0.94, metalness: 0.02 });
+      const leftSeat = makeSeat(seatMat, trimMat);
+      leftSeat.position.set(-2.75, floorY + 0.16, -0.75);
+      leftSeat.rotation.y = Math.PI;
+      const rightSeat = makeSeat(seatMat, trimMat);
+      rightSeat.position.set(2.6, floorY + 0.16, -0.75);
+      group.add(leftSeat, rightSeat);
+
+      const table = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.12, 1.82), woodMat);
+      table.position.set(0.1, floorY + 1.18, -0.15);
+      group.add(table);
+      addEdges(table);
+
+      [[-1.18,-0.66],[1.18,-0.66],[-1.18,0.66],[1.18,0.66]].forEach(([x,z]) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.1, 0.12), woodMat);
+        leg.position.set(x, floorY + 0.62, z - 0.15);
+        group.add(leg);
+      });
+
+      const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.12, 14), brassMat);
+      lampBase.position.set(-0.35, floorY + 1.3, -0.1);
+      const lampGlowMesh = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), new THREE.MeshStandardMaterial({ color: 0xffd39a, emissive: 0xffa245, emissiveIntensity: 2.3 }));
+      lampGlowMesh.position.y = 0.19;
+      lampBase.add(lampGlowMesh);
+      group.add(lampBase);
+
+      const lampLight = new THREE.PointLight(0xffb36a, 1.45, 8.5, 1.7);
+      lampLight.position.set(-0.35, floorY + 1.56, -0.1);
+      lampLight.castShadow = true;
+      group.add(lampLight);
+      car.lampLight = lampLight;
+
+      const paperGeo = new THREE.PlaneGeometry(0.48, 0.32);
+      for (let i = 0; i < 4; i++){
+        const paper = new THREE.Mesh(paperGeo, paperMat);
+        paper.rotation.x = -Math.PI / 2;
+        paper.rotation.z = Math.random() * Math.PI;
+        paper.position.set((Math.random() - 0.5) * 1.6, floorY + 1.245 + i * 0.002, (Math.random() - 0.5) * 0.75 - 0.15);
+        group.add(paper);
+      }
+
+      const shelf = new THREE.Group();
+      const sideWall = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.5, 0.26), shellMat);
+      sideWall.position.set(4.55, floorY + 1.45, 1.45);
+      shelf.add(sideWall);
+      for (let y = 0.2; y <= 2.0; y += 0.6){
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 1.2), woodMat);
+        plank.position.set(4.25, floorY + y, 1.45);
+        shelf.add(plank);
+      }
+      group.add(shelf);
+
+      if (car.era.key === 'Print'){
+        const desk = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.12, 1.0), woodMat);
+        desk.position.set(-4.0, floorY + 1.06, 1.2);
+        group.add(desk);
+        createGeneratorFigure(car, car.era.generators[0], [-2.7, floorY + 0.02, -0.72], 0.3, 0x35363b, 'sit', 'book');
+        createGeneratorFigure(car, car.era.generators[1], [2.2, floorY + 0.02, -0.7], Math.PI + 0.18, 0x4a4238, 'sit', 'paper');
+        createGeneratorFigure(car, car.era.generators[2], [-4.0, floorY + 0.02, 1.15], Math.PI - 0.2, 0x52453c, 'sit', 'book');
+      } else if (car.era.key === 'Radio'){
+        const radioBox = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.6, 0.42), woodMat);
+        radioBox.position.set(-3.95, floorY + 1.05, 1.05);
+        group.add(radioBox);
+        const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.08, 16), brassMat);
+        dial.rotation.x = Math.PI / 2;
+        dial.position.set(0.22, 0.08, 0.24);
+        radioBox.add(dial);
+        createGeneratorFigure(car, car.era.generators[0], [-2.6, floorY + 0.02, -0.72], 0.12, 0x43464d, 'sit');
+        createGeneratorFigure(car, car.era.generators[1], [2.3, floorY + 0.02, -0.72], Math.PI + 0.05, 0x4f4439, 'sit');
+        createGeneratorFigure(car, car.era.generators[2], [-3.95, floorY + 0.1, 1.05], -Math.PI/2, 0x60554b, 'stand', 'instrument');
+      } else if (car.era.key === 'Television'){
+        const screenBox = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.84, 0.18), shellMat);
+        screenBox.position.set(-4.15, floorY + 2.2, 1.1);
+        group.add(screenBox);
+        const screenGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.62), new THREE.MeshBasicMaterial({ color: car.era.color, transparent:true, opacity:0.85 }));
+        screenGlow.position.z = 0.1;
+        screenBox.add(screenGlow);
+        car.screenGlow = screenGlow;
+        createGeneratorFigure(car, car.era.generators[0], [-2.7, floorY + 0.02, -0.7], 0.0, 0x454145, 'sit');
+        createGeneratorFigure(car, car.era.generators[1], [2.35, floorY + 0.02, -0.7], Math.PI, 0x3a4049, 'sit');
+        createGeneratorFigure(car, car.era.generators[2], [-4.18, floorY + 0.02, 1.0], -Math.PI/2, 0x5a4e4d, 'stand', 'instrument');
+      } else if (car.era.key === 'Internet'){
+        for (let i = -1; i <= 1; i += 2){
+          const desk = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.1, 0.6), woodMat);
+          desk.position.set(i * 2.0, floorY + 1.0, 1.0);
+          group.add(desk);
+          const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.4), new THREE.MeshBasicMaterial({ color: 0x7de7f1, transparent:true, opacity:0.9 }));
+          screen.position.set(i * 2.0, floorY + 1.45, 1.24);
+          group.add(screen);
+        }
+        createGeneratorFigure(car, car.era.generators[0], [-2.6, floorY + 0.02, -0.7], 0.15, 0x355062, 'sit');
+        createGeneratorFigure(car, car.era.generators[1], [3.2, floorY + 0.02, 0.4], -Math.PI/2, 0x2f383c, 'stand');
+        createGeneratorFigure(car, car.era.generators[2], [0.2, floorY + 0.02, -0.2], Math.PI, 0x3c4d4b, 'sit', 'paper');
+      } else {
+        const slab = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.14, 1.1), woodMat);
+        slab.position.set(-3.8, floorY + 1.06, 1.0);
+        group.add(slab);
+        const holo = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.52), new THREE.MeshBasicMaterial({ color: 0xbaf4c9, transparent:true, opacity:0.82 }));
+        holo.position.set(-3.8, floorY + 1.58, 1.26);
+        group.add(holo);
+        createGeneratorFigure(car, car.era.generators[0], [-2.8, floorY + 0.02, -0.72], 0.18, 0x3d4d41, 'sit');
+        createGeneratorFigure(car, car.era.generators[1], [2.4, floorY + 0.02, -0.68], Math.PI + 0.08, 0x425542, 'sit');
+        createGeneratorFigure(car, car.era.generators[2], [-3.75, floorY + 0.02, 1.0], -Math.PI/2, 0x556b5a, 'stand', 'instrument');
+      }
+
+      addWindowVistas(car, carLen, carWidth);
+
+      car.cameraLocal = {
+        widePos:new THREE.Vector3(7.8, 4.0, 7.5),
+        wideTarget:new THREE.Vector3(0,2.0,0),
+        aislePos:new THREE.Vector3(-4.35, 2.18, -2.32),
+        aisleTarget:new THREE.Vector3(1.8, 1.85, 0.35),
+        tablePos:new THREE.Vector3(2.4, 2.1, -2.05),
+        tableTarget:new THREE.Vector3(0.2, 1.75, 0.2),
+        windowPos:new THREE.Vector3(-1.2, 2.16, -1.92),
+        windowTarget:new THREE.Vector3(3.2, 2.0, 2.8)
+      };
+    }
+
+    function makeSeat(mat, trimMat){
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.52, 1.08), mat);
+      base.position.set(0, 0.26, 0);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.1, 0.14), mat);
+      back.position.set(0, 1.0, -0.44);
+      g.add(base, back);
+      addEdges(base);
+      addEdges(back);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.06, 1.12), trimMat);
+      rail.position.set(0, 0.56, 0);
+      g.add(rail);
+      return g;
+    }
+
+    function createGeneratorFigure(car, genDef, localPos, rotY, clothColor, pose='sit', prop='book'){
+      const g = makePassengerFigure(clothColor, pose, prop, car.isLoco ? 0xe9d7be : car.era.color);
+      g.position.set(localPos[0], localPos[1], localPos[2]);
+      g.rotation.y = rotY;
+      g.userData = { type:'generator', carId:car.id, generatorKey:genDef.id };
+      car.group.add(g);
+      clickableGenerators.push(g);
+
+      const generator = {
+        key: genDef.id,
+        name: genDef.name,
+        role: genDef.role,
+        style: genDef.style,
+        thoughts: genDef.thoughts,
+        mesh: g,
+        localPos: localPos.slice()
+      };
+      car.generators.push(generator);
+    }
+
+    function makePassengerFigure(clothColor = 0x3a3d44, pose = 'sit', prop='book', accent=0xe8d9be){
+      const g = new THREE.Group();
+      const cloth = new THREE.MeshStandardMaterial({ color: clothColor, roughness: 0.94, metalness: 0.02 });
+      const skin = new THREE.MeshStandardMaterial({ color: 0xd6b59b, roughness: 0.8, metalness: 0.0 });
+      const accentMat = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.92, metalness: 0.02 });
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.78, 0.32), cloth);
+      torso.position.y = 1.28;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.3), skin);
+      head.position.y = 1.9;
+      const hip = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.34, 0.4), cloth);
+      hip.position.y = pose === 'sit' ? 0.72 : 0.9;
+      g.add(torso, head, hip);
+      addEdges(torso, 0xccbbaa, 0.12);
+      addEdges(head, 0xccbbaa, 0.12);
+
+      if (pose === 'sit'){
+        torso.rotation.x = 0.12;
+        head.rotation.x = 0.18;
+      } else {
+        torso.position.y = 1.44;
+        head.position.y = 2.12;
+        hip.position.y = 1.0;
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.62, 0.16), cloth);
+        arm.position.set(0.34, 1.36, 0.0);
+        arm.rotation.z = -0.2;
+        g.add(arm);
+      }
+
+      if (prop === 'book'){
+        const book = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 0.28), accentMat);
+        book.position.set(0.12, 1.03, 0.3);
+        book.rotation.x = 0.55;
+        g.add(book);
+      } else if (prop === 'paper'){
+        const paper = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.03, 0.3), accentMat);
+        paper.position.set(0.18, 1.02, 0.28);
+        paper.rotation.x = 0.4;
+        g.add(paper);
+      } else if (prop === 'instrument'){
+        const inst = new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,0.34,12), accentMat);
+        inst.position.set(0.22, 1.15, 0.22);
+        inst.rotation.x = Math.PI / 2;
+        g.add(inst);
+      } else if (prop === 'lamp'){
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), new THREE.MeshStandardMaterial({ color:0xffd39a, emissive:0xffa245, emissiveIntensity:2.0 }));
+        bulb.position.set(0, 0.18, 0);
+        g.add(bulb);
+      }
+      return g;
+    }
+
+    function buildEraIcon(semantic, isLoco){
+      const g = new THREE.Group();
+      if (isLoco){
+        const c = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.82, 24), new THREE.MeshBasicMaterial({ color: 0x48c9b0, side: THREE.DoubleSide }));
+        c.rotation.x = Math.PI / 2;
+        g.add(c);
+        const cross = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.06, 0.06), new THREE.MeshBasicMaterial({ color: 0xe8d9be }));
+        cross.rotation.y = Math.PI / 4;
+        cross.position.y = 0.02;
+        const cross2 = cross.clone();
+        cross2.rotation.y = -Math.PI / 4;
+        g.add(cross, cross2);
+        return g;
+      }
+      switch (semantic.key){
+        case 'Print': {
+          const left = new THREE.Mesh(new THREE.BoxGeometry(0.58, 1.1, 0.06), new THREE.MeshBasicMaterial({ color: semantic.color }));
+          left.position.x = -0.32;
+          const right = left.clone();
+          right.position.x = 0.32;
+          const spine = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.18, 0.08), new THREE.MeshBasicMaterial({ color: 0xe8d9be }));
+          g.add(left, right, spine);
+          break;
+        }
+        case 'Radio': {
+          const ring = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.38, 20), new THREE.MeshBasicMaterial({ color: semantic.color, side: THREE.DoubleSide }));
+          ring.rotation.x = Math.PI / 2;
+          g.add(ring);
+          [-1,1].forEach(sign => {
+            const arc = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.04, 6, 24, Math.PI * 0.7), new THREE.MeshBasicMaterial({ color: 0xe8d9be }));
+            arc.rotation.y = sign < 0 ? Math.PI * 0.1 : -Math.PI * 0.9;
+            arc.rotation.x = Math.PI / 2;
+            arc.position.x = sign * 0.22;
+            g.add(arc);
+          });
+          break;
+        }
+        case 'Television': {
+          const screen = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.74, 0.08), new THREE.MeshBasicMaterial({ color: semantic.color }));
+          const stand = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.38, 0.08), new THREE.MeshBasicMaterial({ color: 0xe8d9be }));
+          stand.position.y = -0.52;
+          g.add(screen, stand);
+          break;
+        }
+        case 'Internet': {
+          const nodes = [[0,0],[0.6,0.35],[-0.62,0.32],[0.32,-0.52],[-0.4,-0.48]];
+          nodes.forEach(([x,y], i) => {
+            const n = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), new THREE.MeshBasicMaterial({ color: i === 0 ? 0xe8d9be : semantic.color }));
+            n.position.set(x,y,0);
+            g.add(n);
+            if (i){
+              const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(x,y,0)]);
+              g.add(new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: semantic.color })));
+            }
+          });
+          break;
+        }
+        default: {
+          const cloud = new THREE.Mesh(new THREE.TorusKnotGeometry(0.34, 0.12, 48, 8), new THREE.MeshBasicMaterial({ color: semantic.color }));
+          cloud.scale.set(1.1, 0.8, 0.8);
+          g.add(cloud);
+        }
+      }
+      return g;
+    }
+
+    function createVistaTexture(kind, accent = '#9cc7d7'){
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      const bg = ctx.createLinearGradient(0, 0, 256, 256);
+      bg.addColorStop(0, 'rgba(232,217,190,0.14)');
+      bg.addColorStop(0.5, 'rgba(8,8,10,0.28)');
+      bg.addColorStop(1, 'rgba(72,201,176,0.08)');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0,0,256,256);
+      ctx.strokeStyle = 'rgba(232,217,190,0.08)';
+      for (let i = 0; i < 16; i++){
+        ctx.beginPath();
+        ctx.moveTo(Math.random() * 256, 0);
+        ctx.lineTo(Math.random() * 256, 256);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(10,14,18,0.88)';
+      if (kind === 'column'){
+        ctx.fillRect(106, 54, 40, 160);
+        ctx.fillRect(90, 34, 72, 24);
+      } else if (kind === 'signal'){
+        ctx.fillRect(122, 32, 12, 184);
+        ctx.beginPath(); ctx.arc(128, 88, 34, 0, Math.PI * 2); ctx.fill();
+      } else if (kind === 'billboard'){
+        ctx.fillRect(62, 56, 132, 74); ctx.fillRect(120, 130, 16, 82);
+      } else if (kind === 'archive'){
+        ctx.fillRect(84, 80, 88, 126); ctx.fillRect(70, 60, 116, 24);
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(42, 206);
+        for (let i = 0; i < 8; i++){
+          const x = 24 + i * 30;
+          const y = 132 + Math.random() * 64;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(244, 206);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(34, 34, 188, 188);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function addWindowVistas(car, carLen, carWidth){
+      const kinds = ['column','signal','billboard','archive','terrain'];
+      for (let i = 0; i < 8; i++){
+        const tex = createVistaTexture(kinds[i % kinds.length], car.era.accent);
+        const mat = new THREE.MeshBasicMaterial({ map: tex, transparent:true, opacity:0.62, depthWrite:false, side:THREE.DoubleSide });
+        const plane = new THREE.Mesh(new THREE.PlaneGeometry(1.45 + Math.random() * 0.9, 2.0 + Math.random() * 1.4), mat);
+        plane.position.set(-carLen * 0.5 + i * 1.8, 2.1 + Math.random() * 0.4, carWidth * 0.5 + 1.55 + Math.random() * 1.0);
+        plane.userData.baseX = plane.position.x;
+        plane.userData.speed = 0.25 + Math.random() * 0.65;
+        plane.userData.offset = Math.random() * 20;
+        car.group.add(plane);
+        car.vistaCards.push(plane);
+      }
+    }
+
+    function createCarLabels(){
+      State.cars.forEach(car => {
+        const label = document.createElement('div');
+        label.className = 'floating-label';
+        label.textContent = car.displayName;
+        $("labelLayer").appendChild(label);
+        carLabelMap.set(car.id, label);
+      });
+    }
+
+    function bindUI(){
+      dom.tabs.forEach(tab => {
+        tab.onclick = () => {
+          State.currentTab = tab.dataset.tab;
+          renderSource();
+        };
+      });
+
+      dom.pauseBtn.onclick = () => {
+        State.running = !State.running;
+        dom.pauseBtn.textContent = State.running ? 'Pause' : 'Resume';
+        State.lastEvent = State.running ? 'SIMULATION_RESUMED' : 'SIMULATION_PAUSED';
+        State.lastRule = 'TransportPause';
+        refreshUI();
+      };
+
+      dom.cameraBtn.onclick = () => {
+        State.viewIndex = (State.viewIndex + 1) % VIEW_MODES.length;
+        dom.cameraBtn.textContent = VIEW_MODES[State.viewIndex][0].toUpperCase() + VIEW_MODES[State.viewIndex].slice(1);
+        State.lastEvent = 'CAMERA_REFRAMED';
+        State.lastRule = 'CameraReframed';
+        refreshUI();
+      };
+
+      dom.resetBtn.onclick = () => location.reload();
+      dom.stoneBtn.onclick = dropStone;
+      dom.stoneInput.addEventListener('keydown', e => { if (e.key === 'Enter') dropStone(); });
+
+      renderer.domElement.addEventListener('pointermove', onPointerMove);
+      renderer.domElement.addEventListener('pointerdown', onPointerDown);
+      window.addEventListener('resize', onResize);
+    }
+
+    function focusCar(carId, announce = true){
+      State.focusCarId = carId;
+      State.selectedGeneratorKey = null;
+      const car = getFocusedCar();
+      State.scenePhase = 'FOCUS';
+      State.lastRule = 'CarFocus';
+      if (announce) addLog(`FOCUS TRANSFERRED TO ${car.displayName.toUpperCase()}.`, 'focus');
+      refreshUI();
+    }
+
+    function triggerGenerator(generator, reason='manual'){
+      const car = getFocusedCar();
+      State.selectedGeneratorKey = generator.key;
+      const thought = rand(generator.thoughts);
+      const fragment = rand(car.semantic.fragments);
+      const therefore = rand(car.semantic.therefore);
+      const obstacle = rand(car.semantic.obstacles);
+      const shift = rand(car.semantic.shifts);
+
+      State.lastThought = thought;
+      State.lastEvent = reason === 'stone' ? 'STONE_CASCADE' : 'GENERATOR_ACTIVATION';
+      State.lastRule = reason === 'stone' ? 'StoneCascade' : 'GeneratorActivation';
+      State.scenePhase = 'CASCADE';
+      State.stress = Math.min(0.98, State.stress + 0.11);
+      State.rippleCount += 1;
+      car.pulse = 1.1;
+
+      addLog(`${generator.name} activated in ${car.displayName}.`, 'focus');
+      addLog(`FRAGMENT: ${fragment}.`, 'fragment');
+      addLog(`THEREFORE: ${therefore}.`, 'therefore');
+      addLog(`OBSTACLE: ${obstacle}.`, 'obstacle');
+      addLog(`SHIFT: ${shift}.`, 'shift');
+
+      openThought(generator.name, thought, `carriage: ${car.displayName} / relation: interior activation / mode: ${reason}`);
+      emitFloatingThought(generator.mesh, thought);
+      createRippleAt(generator.mesh, car.isLoco ? 0xe9d7be : car.era.color);
+
+      renderEntityList();
+      updateHeader();
+    }
+
+    function dropStone(){
+      const value = dom.stoneInput.value.trim();
+      if (!value) return;
+      const car = getFocusedCar();
+      addLog(`STONE INSCRIBED: ${value.toUpperCase()}`, 'stone');
+      State.lastEvent = 'STONE_INSCRIBED';
+      State.lastRule = 'StoneInscription';
+      State.scenePhase = 'FOCUS';
+      State.stress = Math.min(0.98, State.stress + 0.08);
+      dom.stoneInput.value = '';
+
+      const generators = car.generators.slice(0, 3);
+      generators.forEach((gen, i) => {
+        setTimeout(() => {
+          State.selectedGeneratorKey = gen.key;
+          triggerGenerator(gen, 'stone');
+        }, i * 260);
+      });
+      refreshUI();
+    }
+
+    function emitFloatingThought(object3D, text){
+      const div = document.createElement('div');
+      div.className = 'floating-thought';
+      div.textContent = text;
+      $("labelLayer").appendChild(div);
+      State.floatingThoughts.push({
+        el: div,
+        object: object3D,
+        start: clock.getElapsedTime(),
+        life: 4.0
+      });
+    }
+
+    function createRippleAt(object3D, color){
+      const pos = object3D.getWorldPosition(new THREE.Vector3());
+      State.ripples.push({
+        x: pos.x,
+        y: pos.y + 0.06,
+        z: pos.z,
+        scale: 0.18,
+        alpha: 0.9,
+        life: 1.45,
+        color
+      });
+    }
+
+    function onPointerMove(e){
+      const rect = renderer.domElement.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(new THREE.Vector2(x, y), camera);
+      const hits = raycaster.intersectObjects([...clickableGenerators, ...clickableCars], true);
+      if (hits.length){
+        const data = resolveHitData(hits[0].object);
+        if (data){
+          dom.hover.style.display = 'block';
+          dom.hover.style.left = `${e.clientX}px`;
+          dom.hover.style.top = `${e.clientY}px`;
+          dom.hover.textContent = data.type === 'car'
+            ? `${State.cars[data.carId].displayName} · click to focus`
+            : `${data.generator.name} · click to activate`;
+        }
+      } else {
+        dom.hover.style.display = 'none';
+      }
+    }
+
+    function resolveHitData(obj){
+      let cursor = obj;
+      while (cursor){
+        if (cursor.userData && cursor.userData.type === 'generator'){
+          const car = State.cars[cursor.userData.carId];
+          if (!car) return null;
+          const gen = car.generators.find(g => g.key === cursor.userData.generatorKey);
+          if (!gen) return null;
+          return { type:'generator', carId:car.id, generator:gen };
+        }
+        if (cursor.userData && cursor.userData.type === 'car'){
+          return { type:'car', carId:cursor.userData.carId };
+        }
+        cursor = cursor.parent;
+      }
+      return null;
+    }
+
+    function onPointerDown(e){
+      const rect = renderer.domElement.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(new THREE.Vector2(x, y), camera);
+      const hits = raycaster.intersectObjects([...clickableGenerators, ...clickableCars], true);
+      if (!hits.length) return;
+      const data = resolveHitData(hits[0].object);
+      if (!data) return;
+      if (data.type === 'car'){
+        focusCar(data.carId);
+      } else {
+        focusCar(data.carId, false);
+        triggerGenerator(data.generator, 'manual');
+      }
+    }
+
+    function refreshUI(){
+      updateHeader();
+      renderSource();
+      renderEntityList();
+    }
+
+    function onResize(){
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    function updateTrain(dt){
+      const focusIndex = State.focusCarId;
+      const stagedSpacing = 14.4;
+      const stagedYaw = INTERIOR_PRESENTATION.yaw;
+      const depthStep = 0.42;
+
+      State.cars.forEach((car, index) => {
+        const t = wrap01(State.progress - index * WORLD.spacing);
+        car.t = t;
+
+        // Present the consist as a museum-grade linear archive rather than forcing
+        // each carriage body to inherit the full circular loop tangent.
+        const relativeIndex = index - focusIndex;
+        const sway = Math.sin(State.time * 1.6 + index * 0.45) * 0.006;
+        const heave = Math.abs(Math.sin(State.time * 1.8 + index * 0.55)) * 0.01;
+
+        car.group.position.set(
+          INTERIOR_PRESENTATION.position.x + relativeIndex * stagedSpacing,
+          WORLD.trackY + heave,
+          INTERIOR_PRESENTATION.position.z + relativeIndex * depthStep
+        );
+        car.group.rotation.set(0, stagedYaw, 0);
+        car.group.rotation.z = sway;
+
+        car.wheelSpin += dt * State.speed * 2.2;
+        car.wheels.forEach(w => w.rotation.x = car.wheelSpin);
+        if (car.icon) car.icon.rotation.y += dt * (car.isLoco ? 0.16 : 0.08);
+        if (car.ring){
+          car.ring.scale.setScalar(1 + car.pulse * 0.05);
+          car.ring.material.opacity = 0.15 + car.pulse * 0.10 + (car.id === State.focusCarId ? 0.12 : 0);
+        }
+        car.pulse = Math.max(0, car.pulse - dt * 0.92);
+        if (car.id === State.focusCarId) car.pulse = Math.max(car.pulse, 0.34 + Math.sin(State.time * 4) * 0.04);
+
+        if (car.lampLight){
+          const flicker = Math.sin(State.time * 13 + index) * 0.08 + Math.sin(State.time * 23 + index * 1.3) * 0.05;
+          car.lampLight.intensity = (car.isLoco ? 1.1 : 1.45) + flicker * (car.isLoco ? 0.6 : 0.9);
+        }
+        if (car.screenGlow) car.screenGlow.material.opacity = 0.72 + Math.sin(State.time * 3.4 + index) * 0.14;
+
+        car.generators.forEach((g, i) => {
+          if (typeof g.mesh.userData.baseY === 'undefined') g.mesh.userData.baseY = g.mesh.position.y;
+          g.mesh.position.y = g.mesh.userData.baseY + Math.sin(State.time * 2.2 + i + index) * 0.018;
+          g.mesh.rotation.z = Math.sin(State.time * 1.4 + i) * 0.012;
+        });
+
+        const span = car.isLoco ? 0 : (11.8 + car.vistaCards.length * 0.8);
+        car.vistaCards.forEach((card, i) => {
+          const flow = ((State.time * State.speed * 1.2 * card.userData.speed) + card.userData.offset + i * 1.2) % span;
+          if (!car.isLoco){
+            card.position.x = (flow < 0 ? flow + span : flow) - span * 0.5;
+          }
+          card.material.opacity = 0.46 + (car.id === State.focusCarId ? 0.18 : 0.04);
+        });
+      });
+    }
+
+    function updateRipples(dt){
+      State.ripples.forEach(r => {
+        r.life -= dt * 0.55;
+        r.scale += dt * 2.2;
+        r.alpha *= 0.975;
+      });
+      State.ripples = State.ripples.filter(r => r.life > 0.02);
+
+      const existing = scene.getObjectByName('ripple-field');
+      if (existing) scene.remove(existing);
+
+      const group = new THREE.Group();
+      group.name = 'ripple-field';
+      State.ripples.forEach(r => {
+        const mesh = new THREE.Mesh(
+          new THREE.RingGeometry(r.scale * 1.2, r.scale * 1.2 + 0.14, 48),
+          new THREE.MeshBasicMaterial({ color:r.color, transparent:true, opacity:r.alpha, side:THREE.DoubleSide })
+        );
+        mesh.rotation.x = -Math.PI / 2;
+        mesh.position.set(r.x, r.y, r.z);
+        group.add(mesh);
+      });
+      scene.add(group);
+    }
+
+    function updateThoughts(){
+      for (let i = State.floatingThoughts.length - 1; i >= 0; i--){
+        const ft = State.floatingThoughts[i];
+        const elapsed = clock.getElapsedTime() - ft.start;
+        if (elapsed > ft.life){
+          ft.el.remove();
+          State.floatingThoughts.splice(i, 1);
+          continue;
+        }
+        const screen = worldToScreen(ft.object, 1.9);
+        ft.el.style.display = screen.visible ? 'block' : 'none';
+        ft.el.style.left = `${screen.x}px`;
+        ft.el.style.top = `${screen.y - elapsed * 10}px`;
+        ft.el.style.opacity = `${1 - elapsed / ft.life}`;
+      }
+    }
+
+    function worldToScreen(obj, yOffset = 0.8){
+      const vector = obj.getWorldPosition(new THREE.Vector3());
+      vector.y += yOffset;
+      vector.project(camera);
+      return {
+        x: (vector.x * 0.5 + 0.5) * window.innerWidth,
+        y: (-vector.y * 0.5 + 0.5) * window.innerHeight,
+        visible: vector.z < 1
+      };
+    }
+
+    function updateLabels(){
+      State.cars.forEach(car => {
+        const label = carLabelMap.get(car.id);
+        if (!label) return;
+        const screen = worldToScreen(car.group, 4.9);
+        label.style.display = screen.visible ? 'block' : 'none';
+        label.style.left = `${screen.x}px`;
+        label.style.top = `${screen.y}px`;
+        label.style.opacity = car.id === State.focusCarId ? '1' : '0.72';
+      });
+    }
+
+    function updateCamera(dt){
+      const car = getFocusedCar();
+      const mode = VIEW_MODES[State.viewIndex];
+
+      if (mode === 'wide'){
+        controls.enabled = true;
+        camera.position.lerp(new THREE.Vector3(28, 14, 26), 0.03);
+        controls.target.lerp(new THREE.Vector3(0, 2.3, 0), 0.03);
+        return;
+      }
+
+      controls.enabled = false;
+      const map = mode === 'aisle' ? [car.cameraLocal.aislePos, car.cameraLocal.aisleTarget]
+        : mode === 'table' ? [car.cameraLocal.tablePos, car.cameraLocal.tableTarget]
+        : [car.cameraLocal.windowPos, car.cameraLocal.windowTarget];
+
+      const desiredPos = car.group.localToWorld(map[0].clone());
+      const desiredTarget = car.group.localToWorld(map[1].clone());
+
+      camera.position.lerp(desiredPos, 0.09);
+      const currentTarget = new THREE.Vector3();
+      currentTarget.lerp(desiredTarget, 0.09);
+      camera.lookAt(desiredTarget);
+    }
+
+    function inferPhase(){
+      const p = getFocusedCar().t;
+      if (State.rippleCount > 0 && State.stress > 0.4) return 'CASCADE';
+      if (State.viewIndex !== 0) return 'FOCUS';
+      if (p > 0.76) return 'AFTERGLOW';
+      return 'INITIATION';
+    }
+
+    function animate(){
+      requestAnimationFrame(animate);
+      const dt = clock.getDelta();
+      State.time += dt;
+      if (State.running){
+        State.progress = wrap01(State.progress + dt * State.speed * 0.011);
+      }
+
+      State.scenePhase = inferPhase();
+      State.stress = Math.max(0.14, State.stress - dt * 0.012);
+      State.activitySeries.shift();
+      State.activitySeries.push(Math.min(0.98, Math.max(0.08, State.stress + Math.sin(State.time * 1.4) * 0.05)));
+
+      updateTrain(dt);
+      updateRipples(dt);
+      updateThoughts();
+      updateLabels();
+      updateCamera(dt);
+
+      if (controls.enabled) controls.update();
+
+      if (dustPoints){
+        dustPoints.rotation.y += dt * 0.006;
+      }
+      if (ringGroup) ringGroup.rotation.y += dt * 0.04;
+
+      updateHeader();
+      renderer.render(scene, camera);
+    }
+
+    init();
+  })();
+  </script>
+</body>
+</html>

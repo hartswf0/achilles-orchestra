@@ -1,0 +1,1854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+  />
+  <title>Ripples Engine — Tchaikovsky Ripple Carriage</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=Share+Tech+Mono&family=EB+Garamond:wght@400;500;700&display=swap');
+
+    :root{
+      --bg:#181818;
+      --bg2:#22201c;
+      --paper:#e6d7bb;
+      --paper-dim:#cdbb98;
+      --ink:#2a241d;
+      --ink-soft:#5f5649;
+      --edge:#a99373;
+      --accent:#9b6d2f;
+      --cyan:#8dc0bb;
+      --alert:#c66c5f;
+      --goal:#8fb56f;
+      --violet:#8d6fa8;
+      --panel:rgba(230,215,187,.12);
+      --panel-strong:rgba(230,215,187,.18);
+      --glass:blur(8px);
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+      --mono:'Share Tech Mono', monospace;
+      --serif:'EB Garamond', serif;
+      --display:'Special Elite', cursive;
+      --top:12px;
+      --leftcol:330px;
+      --rightcol:300px;
+      --bottom:76px;
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{width:100%;height:100%;overflow:hidden;background:
+      radial-gradient(circle at 20% 10%, rgba(255,255,255,.06), transparent 25%),
+      linear-gradient(135deg,#131313 0%,#23211d 45%,#181715 100%);
+      color:var(--paper);font-family:var(--mono)}
+    body::before{
+      content:"";
+      position:fixed;inset:0;pointer-events:none;opacity:.14;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      mix-blend-mode:overlay;
+    }
+    body::after{
+      content:"";
+      position:fixed;inset:0;pointer-events:none;opacity:.11;
+      background:repeating-linear-gradient(
+        0deg,
+        transparent 0px,
+        transparent 2px,
+        rgba(255,255,255,.06) 3px
+      );
+    }
+
+    #scene-wrap{position:fixed;inset:0;z-index:1}
+    #scene-wrap canvas{display:block}
+
+    .panel{
+      position:fixed;
+      background:var(--panel);
+      border:1px solid rgba(230,215,187,.26);
+      backdrop-filter:var(--glass);
+      box-shadow:var(--shadow);
+      border-radius:10px;
+      overflow:hidden;
+      z-index:10;
+    }
+
+    .panel .head{
+      padding:10px 12px;
+      border-bottom:1px solid rgba(230,215,187,.18);
+      background:linear-gradient(to right, rgba(230,215,187,.08), rgba(230,215,187,.02));
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+    }
+    .panel .head h2{
+      font-size:12px;letter-spacing:.12em;text-transform:uppercase;
+      color:var(--paper);font-family:var(--mono);font-weight:400;
+    }
+    .panel .body{padding:10px 12px}
+
+    #header{
+      position:fixed;left:12px;right:12px;top:12px;height:58px;
+      z-index:20;border-radius:12px;
+      background:linear-gradient(to right, rgba(16,15,13,.88), rgba(52,46,39,.58));
+      border:1px solid rgba(230,215,187,.22);
+      backdrop-filter:blur(10px);
+      display:flex;align-items:center;justify-content:space-between;
+      padding:0 14px;box-shadow:var(--shadow)
+    }
+    #header-left .title{
+      font-family:var(--display);
+      font-size:20px;color:var(--paper);letter-spacing:.04em;
+      text-shadow:0 2px 0 rgba(0,0,0,.25);
+    }
+    #header-left .sub{
+      font-size:10px;color:var(--paper-dim);letter-spacing:.14em;text-transform:uppercase
+    }
+    #header-right{
+      display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end
+    }
+    .btn{
+      border:1px solid rgba(230,215,187,.26);
+      background:rgba(230,215,187,.08);
+      color:var(--paper);
+      font-family:var(--mono);
+      font-size:11px;
+      padding:8px 10px;
+      border-radius:7px;
+      cursor:pointer;
+      transition:.18s ease;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+    }
+    .btn:hover{background:rgba(230,215,187,.18);transform:translateY(-1px)}
+    .btn.active{background:rgba(141,192,187,.18);border-color:rgba(141,192,187,.45);color:#d8f1ee}
+    .btn.warn{background:rgba(198,108,95,.12);border-color:rgba(198,108,95,.34)}
+
+    #left-panel{
+      left:12px;top:82px;bottom:88px;width:330px;display:grid;
+      grid-template-rows:auto auto minmax(0,1fr);
+    }
+    #summary-grid{
+      display:grid;grid-template-columns:1fr 1fr;gap:8px
+    }
+    .metric{
+      border:1px solid rgba(230,215,187,.16);
+      background:rgba(0,0,0,.16);
+      border-radius:8px;padding:8px
+    }
+    .metric .k{
+      color:var(--paper-dim);font-size:10px;letter-spacing:.08em;text-transform:uppercase
+    }
+    .metric .v{
+      margin-top:4px;font-size:16px;color:var(--paper);font-family:var(--serif)
+    }
+    .metric .v.small{font-size:13px;line-height:1.2}
+
+    #worldtext-box{
+      margin-top:10px;
+      border:1px solid rgba(230,215,187,.16);
+      background:rgba(0,0,0,.18);
+      border-radius:8px;
+      overflow:hidden;
+      display:grid;
+      grid-template-rows:auto minmax(0,1fr);
+      min-height:220px;
+    }
+    #worldtext-tabs{
+      display:flex;gap:0;border-bottom:1px solid rgba(230,215,187,.12)
+    }
+    .tab{
+      flex:1;padding:8px 6px;background:transparent;border:none;cursor:pointer;
+      color:var(--paper-dim);font-family:var(--mono);font-size:10px;text-transform:uppercase;
+      letter-spacing:.08em;border-right:1px solid rgba(230,215,187,.08)
+    }
+    .tab:last-child{border-right:none}
+    .tab.active{background:rgba(230,215,187,.08);color:var(--paper)}
+    #worldtext-view{
+      font-family:var(--mono);
+      white-space:pre-wrap;
+      overflow:auto;
+      font-size:11px;line-height:1.45;color:var(--paper-dim);
+      padding:10px;
+    }
+
+    #log-panel{
+      margin-top:10px;
+      border:1px solid rgba(230,215,187,.16);
+      background:rgba(0,0,0,.18);
+      border-radius:8px;
+      display:grid;grid-template-rows:auto minmax(0,1fr);
+      min-height:0;
+    }
+    #log-head{
+      display:flex;justify-content:space-between;align-items:center;gap:8px;
+      padding:8px 10px;border-bottom:1px solid rgba(230,215,187,.12)
+    }
+    #log-head .label{
+      color:var(--paper);font-size:11px;letter-spacing:.08em;text-transform:uppercase
+    }
+    #event-log{
+      overflow:auto;padding:8px;display:grid;gap:6px
+    }
+    .log-item{
+      border-left:3px solid var(--edge);
+      padding:7px 8px;
+      background:rgba(255,255,255,.035);
+      border-radius:0 8px 8px 0;
+      font-size:11px;line-height:1.4;color:var(--paper);
+    }
+    .log-item .tag{
+      display:block;color:var(--paper-dim);font-size:9px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px
+    }
+    .log-item.cat{border-left-color:var(--accent)}
+    .log-item.state{border-left-color:var(--violet)}
+    .log-item.thought{border-left-color:var(--cyan)}
+    .log-item.ripple{border-left-color:var(--goal)}
+    .log-item.record{border-left-color:var(--paper-dim)}
+
+    #right-panel{
+      right:12px;top:82px;bottom:88px;width:300px;display:grid;
+      grid-template-rows:auto auto auto minmax(0,1fr)
+    }
+    .card{
+      border:1px solid rgba(230,215,187,.16);
+      background:rgba(0,0,0,.16);
+      border-radius:8px;padding:10px;margin-bottom:10px
+    }
+    .card h3{
+      font-size:10px;color:var(--paper-dim);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px
+    }
+    .line{
+      display:flex;justify-content:space-between;gap:8px;margin:6px 0;font-size:11px
+    }
+    .line span:first-child{color:var(--paper-dim)}
+    .line span:last-child{color:var(--paper)}
+
+    .bar{
+      margin-top:8px;height:6px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden
+    }
+    .bar > div{
+      height:100%;background:linear-gradient(to right, var(--accent), var(--cyan));
+      width:0%
+    }
+
+    #passenger-list{
+      overflow:auto;display:grid;gap:8px;padding-right:2px
+    }
+    .passenger-item{
+      border:1px solid rgba(230,215,187,.16);
+      border-radius:8px;padding:8px;background:rgba(255,255,255,.03);cursor:pointer;
+      transition:.15s ease
+    }
+    .passenger-item:hover{transform:translateY(-1px);background:rgba(255,255,255,.06)}
+    .passenger-item.active{border-color:rgba(141,192,187,.5);background:rgba(141,192,187,.12)}
+    .passenger-item .name{
+      font-size:11px;color:var(--paper);text-transform:uppercase;letter-spacing:.08em
+    }
+    .passenger-item .meta{
+      margin-top:4px;font-size:10px;color:var(--paper-dim);line-height:1.35
+    }
+
+    #bottom-bar{
+      position:fixed;left:12px;right:12px;bottom:12px;height:64px;z-index:20;
+      border-radius:12px;background:linear-gradient(to right, rgba(16,15,13,.88), rgba(52,46,39,.62));
+      border:1px solid rgba(230,215,187,.22);backdrop-filter:blur(10px);
+      display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;
+      padding:0 14px;box-shadow:var(--shadow)
+    }
+    #phase-strip{
+      display:flex;gap:6px;flex-wrap:wrap
+    }
+    .phase{
+      padding:6px 8px;border-radius:999px;border:1px solid rgba(230,215,187,.18);
+      font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--paper-dim)
+    }
+    .phase.active{background:rgba(157,109,47,.22);color:var(--paper);border-color:rgba(157,109,47,.42)}
+
+    #thought-banner{
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+      font-family:var(--serif);font-size:18px;color:var(--paper)
+    }
+    #thought-banner .prefix{
+      font-size:10px;font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--paper-dim);margin-right:10px
+    }
+    #bottom-actions{display:flex;gap:8px}
+
+    #caption-layer{
+      position:fixed;inset:0;z-index:9;pointer-events:none
+    }
+    .thought-caption,.entity-label{
+      position:absolute;transform:translate(-50%,-50%);
+      background:rgba(18,16,14,.7);
+      border:1px solid rgba(230,215,187,.2);
+      color:var(--paper);
+      border-radius:10px;
+      backdrop-filter:blur(6px);
+      box-shadow:0 8px 24px rgba(0,0,0,.28);
+    }
+    .entity-label{
+      padding:5px 8px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;
+      color:var(--paper-dim)
+    }
+    .thought-caption{
+      max-width:200px;padding:8px 10px;font-size:12px;line-height:1.25;font-family:var(--serif);
+      animation:captionPop .5s ease;
+    }
+    @keyframes captionPop{
+      from{opacity:0;transform:translate(-50%,-42%) scale(.95)}
+      to{opacity:1;transform:translate(-50%,-50%) scale(1)}
+    }
+
+    #hover-readout{
+      position:fixed;z-index:30;pointer-events:none;display:none;
+      padding:6px 8px;border-radius:8px;border:1px solid rgba(230,215,187,.22);
+      background:rgba(18,16,14,.82);color:var(--paper);font-size:10px;
+      font-family:var(--mono);letter-spacing:.05em
+    }
+
+    @media (max-width: 1100px){
+      #left-panel{width:295px}
+      #right-panel{width:270px}
+      #thought-banner{font-size:16px}
+    }
+
+    @media (max-width: 900px){
+      #header{
+        height:auto;min-height:60px;padding:10px;gap:8px;align-items:flex-start;flex-direction:column
+      }
+      #header-right{width:100%}
+      .btn{flex:1;min-width:76px;font-size:10px}
+      #left-panel{
+        left:8px;right:8px;top:96px;bottom:auto;height:220px;width:auto;z-index:18
+      }
+      #right-panel{
+        left:8px;right:8px;top:auto;bottom:84px;height:188px;width:auto;
+        grid-template-columns:1fr 1fr;grid-template-rows:auto auto;gap:10px;
+        background:none;border:none;box-shadow:none
+      }
+      #right-panel .card{margin-bottom:0}
+      #right-panel .card:last-child{grid-column:1 / -1;min-height:0}
+      #left-panel .body{padding:8px}
+      #summary-grid{grid-template-columns:repeat(2,1fr)}
+      #worldtext-box{min-height:0;height:120px}
+      #log-panel{display:none}
+      #bottom-bar{
+        left:8px;right:8px;bottom:8px;height:68px;
+        grid-template-columns:1fr;grid-template-rows:auto auto;gap:6px;padding:8px 10px
+      }
+      #phase-strip{display:none}
+      #bottom-actions{justify-content:flex-end}
+      #thought-banner{font-size:14px}
+      .thought-caption{max-width:150px;font-size:11px}
+    }
+
+    @media (max-width: 560px){
+      #header-left .title{font-size:16px}
+      #header-left .sub{font-size:9px}
+      .metric .v{font-size:14px}
+      #right-panel{grid-template-columns:1fr}
+      .passenger-item .name{font-size:10px}
+      .btn{padding:7px 8px}
+    }
+  </style>
+</head>
+<body>
+  <div id="scene-wrap"></div>
+  <div id="caption-layer"></div>
+  <div id="hover-readout"></div>
+
+  <div id="header">
+    <div id="header-left">
+      <div class="title">Ripples Engine // Tchaikovsky Ripple Carriage</div>
+      <div class="sub">WorldText Layer · WorldModel Layer · Rendered Scene Layer</div>
+    </div>
+    <div id="header-right">
+      <button class="btn active" id="btn-play">Pause Cat</button>
+      <button class="btn" id="btn-worldtext">WorldText</button>
+      <button class="btn" id="btn-worldmodel">WorldModel</button>
+      <button class="btn" id="btn-labels">Labels On</button>
+      <button class="btn" id="btn-focus">Focus Trigger</button>
+      <button class="btn warn" id="btn-reset">Reset Scene</button>
+    </div>
+  </div>
+
+  <div class="panel" id="left-panel">
+    <div class="head">
+      <h2>Semantic Source / Parse</h2>
+      <span style="font-size:10px;color:var(--paper-dim);letter-spacing:.08em;text-transform:uppercase">Rooted Scene</span>
+    </div>
+    <div class="body">
+      <div id="summary-grid">
+        <div class="metric">
+          <div class="k">Scene ID</div>
+          <div class="v small" id="scene-id">—</div>
+        </div>
+        <div class="metric">
+          <div class="k">Timeline Phase</div>
+          <div class="v small" id="phase-name">—</div>
+        </div>
+        <div class="metric">
+          <div class="k">Active Event</div>
+          <div class="v small" id="active-event">—</div>
+        </div>
+        <div class="metric">
+          <div class="k">Triggered Passenger</div>
+          <div class="v small" id="triggered-passenger">—</div>
+        </div>
+      </div>
+
+      <div id="worldtext-box">
+        <div id="worldtext-tabs">
+          <button class="tab active" data-view="worldtext">WorldText</button>
+          <button class="tab" data-view="worldmodel">WorldModel</button>
+          <button class="tab" data-view="rules">Rules</button>
+        </div>
+        <div id="worldtext-view"></div>
+      </div>
+
+      <div id="log-panel">
+        <div id="log-head">
+          <div class="label">Semantic Record / Timeline Memory</div>
+          <div style="font-size:10px;color:var(--paper-dim)" id="record-count">0 events</div>
+        </div>
+        <div id="event-log"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="right-panel">
+    <div class="head">
+      <h2>Live Consequences</h2>
+      <span style="font-size:10px;color:var(--paper-dim);letter-spacing:.08em;text-transform:uppercase">Derived State</span>
+    </div>
+    <div class="body" style="display:contents">
+      <div class="card">
+        <h3>Field Pressure</h3>
+        <div class="line"><span>Carriage Pressure</span><span id="pressure-value">0.00</span></div>
+        <div class="line"><span>Ripple Count</span><span id="ripple-count">0</span></div>
+        <div class="line"><span>Thought Count</span><span id="thought-count">0</span></div>
+        <div class="line"><span>Cat Location</span><span id="cat-location">—</span></div>
+        <div class="bar"><div id="pressure-bar"></div></div>
+      </div>
+
+      <div class="card">
+        <h3>Event Projection</h3>
+        <div class="line"><span>Last Rule</span><span id="last-rule">—</span></div>
+        <div class="line"><span>Last Relation</span><span id="last-relation">—</span></div>
+        <div class="line"><span>Semantic Record</span><span id="record-status">quiet</span></div>
+        <div class="line"><span>Afterglow</span><span id="afterglow-value">0.00</span></div>
+      </div>
+
+      <div class="card">
+        <h3>Focused Entity</h3>
+        <div class="line"><span>Entity</span><span id="focus-entity">Cat</span></div>
+        <div class="line"><span>Location</span><span id="focus-location">Aisle Entry</span></div>
+        <div class="line"><span>State</span><span id="focus-state">cautious</span></div>
+        <div class="line"><span>Thought Style</span><span id="focus-style">semantic catalyst</span></div>
+      </div>
+
+      <div class="card" style="min-height:0">
+        <h3>Passenger Ripple Generators</h3>
+        <div id="passenger-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="bottom-bar">
+    <div id="phase-strip"></div>
+    <div id="thought-banner"><span class="prefix">Last Thought</span><span id="thought-text">The carriage waits for catalytic motion.</span></div>
+    <div id="bottom-actions">
+      <button class="btn" id="btn-next">Nudge Cat</button>
+      <button class="btn" id="btn-camera">Wide View</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+  <script>
+    // ═════════════════════════════════════════════════════════════
+    // WORLDTEXT LAYER
+    // ═════════════════════════════════════════════════════════════
+
+    const worldTextSource = String.raw`
+world <TchaikovskyRippleCarriage> {
+  meta {
+    genre: "semantic transit interior"
+    description: "A manilla-toned commuter carriage where a cautious cat activates differentiated passenger thought-ripples."
+    parent_engine: "Ripples Engine"
+    scene_role: "local node cluster / rendered world-slice"
+  }
+
+  locations {
+    <Location id="carriage_shell">Warm commuter cabin with windows, seats, tables, aisle, labels.</Location>
+    <Location id="aisle_entry">Front threshold where catalytic motion begins.</Location>
+    <Location id="left_front_seat">Older reader seat near front-left window.</Location>
+    <Location id="right_front_seat">Tablet reader seat near front-right window.</Location>
+    <Location id="center_table">Interface table / analysis zone.</Location>
+    <Location id="left_rear_seat">Rear passenger seat with faded attention field.</Location>
+    <Location id="right_rear_window">Window-facing ambient observer zone.</Location>
+    <Location id="rear_cluster">Back region of afterglow and low-energy observation.</Location>
+    <Location id="observation_zone">Semantic readout plane / projected annotation layer.</Location>
+  }
+
+  entities {
+    <Entity id="cat" type="catalyst_animal">cautious, soft-footed, transit catalyst, route-bearing</Entity>
+    <Entity id="older_reader" type="passenger">print authority, permanence, caution, order</Entity>
+    <Entity id="tablet_reader" type="passenger">screen ambiguity, private parsing, fluid attention</Entity>
+    <Entity id="table_analyst" type="passenger">pattern detection, sequence, procedural inference</Entity>
+    <Entity id="rear_passenger" type="passenger">faded vigilance, low-energy afterimage thinking</Entity>
+    <Entity id="window_passenger" type="passenger">ambient perception, weathered atmosphere, exterior drift</Entity>
+    <Entity id="semantic_record" type="record_system">timeline memory, event inscription, readable projection</Entity>
+    <Entity id="ripple_field" type="field">pressure carrier, relation activation surface</Entity>
+  }
+
+  relations {
+    [Relation id="inhabits"](<Entity> -> <Location>)
+    [Relation id="passes_by"](<Entity cat> -> <Entity passenger>)
+    [Relation id="observes"](<Entity passenger> -> <Entity cat>)
+    [Relation id="disturbs"](<Entity cat> -> <State passenger.attentive>)
+    [Relation id="emits"](<Entity passenger> -> <Entity ripple_field>)
+    [Relation id="records"](<Entity semantic_record> -> <Event>)
+  }
+
+  states {
+    <State id="cat.cautious">true</State>
+    <State id="cat.motion">gliding</State>
+    <State id="passenger.attentive">baseline</State>
+    <State id="passenger.triggered">false</State>
+    <State id="carriage.pressure">low</State>
+    <State id="ripple_field.active">latent</State>
+    <State id="semantic_record.mode">listening</State>
+  }
+
+  rules {
+    <Rule id="CatPassesPassenger">
+      When <cat> enters a passenger trigger radius,
+      [passes_by] becomes active and the passenger changes from attentive to triggered.
+    </Rule>
+
+    <Rule id="PassengerGeneratesThought">
+      A triggered passenger emits a passenger-specific thought based on entity traits and temperament.
+    </Rule>
+
+    <Rule id="ThoughtCreatesRipple">
+      A generated thought emits a local ripple and increments carriage pressure.
+    </Rule>
+
+    <Rule id="RippleUpdatesLog">
+      Each ripple and thought is inscribed into semantic_record as readable timeline memory.
+    </Rule>
+
+    <Rule id="AfterglowDecay">
+      Trigger intensity and ripple brightness decay, but inscription persists.
+    </Rule>
+  }
+
+  events {
+    <Event id="CatEntry">Cat enters aisle field.</Event>
+    <Event id="CatApproach">Cat approaches passenger zone.</Event>
+    <Event id="PassengerThought">Passenger-specific interpretation surfaces.</Event>
+    <Event id="RippleEmission">Local relation activation becomes visible as ring.</Event>
+    <Event id="SemanticRecordUpdate">Timeline memory is updated.</Event>
+  }
+
+  timeline {
+    <Timeline id="Initiation">The carriage is calm; entities are seated in baseline states.</Timeline>
+    <Timeline id="CatEntry">Catalyst enters the semantic field.</Timeline>
+    <Timeline id="PassengerCascade">Passengers trigger in sequence as the cat passes.</Timeline>
+    <Timeline id="Afterglow">Ripples decay into memory while record persists.</Timeline>
+  }
+}`;
+
+    // ═════════════════════════════════════════════════════════════
+    // WORLDMODEL PARSE LAYER
+    // ═════════════════════════════════════════════════════════════
+
+    function buildWorldModel(){
+      return {
+        meta:{
+          id:'TchaikovskyRippleCarriage',
+          genre:'semantic transit interior',
+          description:'A commuter carriage in which a cat’s cautious passage activates passenger-specific thought ripples.',
+          parent_engine:'Ripples Engine',
+          scene_role:'local node cluster'
+        },
+        timeline:[
+          {id:'Initiation', threshold:0.0, description:'Calm carriage baseline.'},
+          {id:'CatEntry', threshold:0.08, description:'Catalyst enters local field.'},
+          {id:'PassengerCascade', threshold:0.25, description:'Passenger-specific thought propagation.'},
+          {id:'Afterglow', threshold:0.82, description:'Record remains after activation.'}
+        ],
+        locations:{
+          carriage_shell:{id:'carriage_shell', label:'Carriage Shell', kind:'container'},
+          aisle_entry:{id:'aisle_entry', label:'Aisle Entry', x:0, z:-17},
+          left_front_seat:{id:'left_front_seat', label:'Left Front Seat', x:-4.1, z:-10.5},
+          right_front_seat:{id:'right_front_seat', label:'Right Front Seat', x:4.1, z:-8.2},
+          center_table:{id:'center_table', label:'Center Table', x:0, z:-1.2},
+          left_rear_seat:{id:'left_rear_seat', label:'Left Rear Seat', x:-4.2, z:7.2},
+          right_rear_window:{id:'right_rear_window', label:'Right Rear Window', x:4.2, z:9.8},
+          rear_cluster:{id:'rear_cluster', label:'Rear Cluster', x:0, z:13.5},
+          observation_zone:{id:'observation_zone', label:'Observation Zone', x:0, z:0}
+        },
+        rules:{
+          CatPassesPassenger:{
+            id:'CatPassesPassenger',
+            when:'cat enters passenger trigger radius',
+            effect:'activates passes_by relation and passenger.triggered'
+          },
+          PassengerGeneratesThought:{
+            id:'PassengerGeneratesThought',
+            when:'triggered passenger is evaluated',
+            effect:'chooses semantic thought from passenger-specific temperament'
+          },
+          ThoughtCreatesRipple:{
+            id:'ThoughtCreatesRipple',
+            when:'thought generated',
+            effect:'emits ripple, raises carriage pressure, highlights passenger'
+          },
+          RippleUpdatesLog:{
+            id:'RippleUpdatesLog',
+            when:'ripple emitted',
+            effect:'writes event into semantic record and updates UI'
+          },
+          AfterglowDecay:{
+            id:'AfterglowDecay',
+            when:'time passes after trigger',
+            effect:'reduces active intensity while preserving event history'
+          }
+        },
+        states:{
+          carriage:{ pressure:0.06, afterglow:0.0, lastThought:'', lastRule:'—', lastRelation:'—' },
+          ripple_field:{ active:false, total:0 },
+          semantic_record:{ mode:'listening', total:0 }
+        },
+        entities:{
+          cat:{
+            id:'cat',
+            type:'catalyst_animal',
+            label:'Cat',
+            location:'aisle_entry',
+            state:{ cautious:true, motion:'gliding', routeIndex:0 },
+            traits:['cautious','soft-footed','catalyst','perceptual trigger'],
+            route:[
+              {x:0,z:-17,label:'Aisle Entry'},
+              {x:-1.2,z:-12,label:'Front Drift'},
+              {x:1.3,z:-8.5,label:'Right Front Pass'},
+              {x:-.8,z:-4.3,label:'Center Approach'},
+              {x:0,z:-.6,label:'Table Interface'},
+              {x:1.1,z:4.1,label:'Mid Carriage'},
+              {x:-1.3,z:8.1,label:'Rear Left Sweep'},
+              {x:1.1,z:11.4,label:'Window Rear Pass'},
+              {x:0,z:15.5,label:'Afterglow Exit'}
+            ]
+          },
+          passengers:[
+            {
+              id:'older_reader',
+              label:'Older Reader',
+              location:'left_front_seat',
+              traits:['print authority','permanence','caution','order'],
+              baselineAttention:.76,
+              triggerRadius:3.1,
+              thoughtStyle:'archival print logic',
+              state:{ attentive:true, triggered:false, intensity:0, lastThought:'' },
+              emitter:{ color:0xb08855, rippleSpeed:1.0, rise:1.1 },
+              vocabulary:[
+                'The authority of the page resists interruption.',
+                'A moving animal disturbs the grammar of the carriage.',
+                'Order is a fragile margin around motion.',
+                'The aisle folds noise into the discipline of reading.'
+              ],
+              tempo:.95
+            },
+            {
+              id:'tablet_reader',
+              label:'Tablet Reader',
+              location:'right_front_seat',
+              traits:['screen ambiguity','private interpretation','fluid attention'],
+              baselineAttention:.67,
+              triggerRadius:2.8,
+              thoughtStyle:'luminous private parsing',
+              state:{ attentive:true, triggered:false, intensity:0, lastThought:'' },
+              emitter:{ color:0x8db5bb, rippleSpeed:1.2, rise:1.0 },
+              vocabulary:[
+                'The screen reframes the cat as a passing notification.',
+                'A soft body crosses the edge of my private interface.',
+                'The glow reorders itself around this living interruption.',
+                'Ambiguity arrives on four feet and leaves no cursor trail.'
+              ],
+              tempo:.84
+            },
+            {
+              id:'table_analyst',
+              label:'Table Analyst',
+              location:'center_table',
+              traits:['pattern detection','sequence','procedural inference'],
+              baselineAttention:.91,
+              triggerRadius:3.4,
+              thoughtStyle:'procedural analytics',
+              state:{ attentive:true, triggered:false, intensity:0, lastThought:'' },
+              emitter:{ color:0x9b8bb8, rippleSpeed:.95, rise:1.25 },
+              vocabulary:[
+                'Catalyst entered local sequence: new pattern branch confirmed.',
+                'The cat produces a deviation node in the cabin routine.',
+                'Aisle movement resolves into observable micro-procedure.',
+                'The carriage reveals its logic through soft-footed variance.'
+              ],
+              tempo:1.06
+            },
+            {
+              id:'rear_passenger',
+              label:'Rear Passenger',
+              location:'left_rear_seat',
+              traits:['faded attention','afterimage','low-energy vigilance'],
+              baselineAttention:.44,
+              triggerRadius:2.7,
+              thoughtStyle:'dim afterimage murmur',
+              state:{ attentive:true, triggered:false, intensity:0, lastThought:'' },
+              emitter:{ color:0xc79c7c, rippleSpeed:.82, rise:.95 },
+              vocabulary:[
+                'Something small moved and left a bruise of attention.',
+                'The carriage wakes only briefly this far back.',
+                'I feel the event more as residue than alarm.',
+                'The cat passes like a soft revision in stale air.'
+              ],
+              tempo:.72
+            },
+            {
+              id:'window_passenger',
+              label:'Window Passenger',
+              location:'right_rear_window',
+              traits:['ambient perception','weathered atmosphere','exterior drift'],
+              baselineAttention:.58,
+              triggerRadius:3.0,
+              thoughtStyle:'atmospheric exterior drift',
+              state:{ attentive:true, triggered:false, intensity:0, lastThought:'' },
+              emitter:{ color:0x88b09a, rippleSpeed:1.08, rise:1.15 },
+              vocabulary:[
+                'The cat gathers the weather inward for a second.',
+                'Outside light bends around the animal’s quiet route.',
+                'Even the window haze notices this cautious crossing.',
+                'The carriage briefly behaves like a moving observatory.'
+              ],
+              tempo:.88
+            }
+          ],
+          semantic_record:{
+            id:'semantic_record',
+            label:'Semantic Record',
+            entries:[]
+          }
+        }
+      };
+    }
+
+    // ═════════════════════════════════════════════════════════════
+    // APP STATE
+    // ═════════════════════════════════════════════════════════════
+
+    let worldModel;
+    const APP = {
+      running:true,
+      showLabels:true,
+      focusTriggered:true,
+      viewMode:'wide',
+      currentViewTab:'worldtext',
+      activeEvent:'Awaiting CatEntry',
+      phase:'Initiation',
+      selectedPassengerId:null,
+      hoveredId:null,
+      lastTriggerTime:0
+    };
+
+    const RUNTIME = {
+      scene:null,camera:null,renderer:null,controls:null,clock:null,
+      raycaster:new THREE.Raycaster(),
+      mouse:new THREE.Vector2(),
+      meshMap:new Map(),
+      passengersById:new Map(),
+      labelEls:new Map(),
+      captionEls:new Map(),
+      rippleMeshes:[],
+      catMesh:null,
+      catTail:null,
+      catPathProgress:0,
+      corridorLights:[],
+      catSpeed:0.06
+    };
+
+    // ═════════════════════════════════════════════════════════════
+    // DOM
+    // ═════════════════════════════════════════════════════════════
+
+    const dom = {
+      sceneWrap: document.getElementById('scene-wrap'),
+      captionLayer: document.getElementById('caption-layer'),
+      hoverReadout: document.getElementById('hover-readout'),
+      sceneId: document.getElementById('scene-id'),
+      phaseName: document.getElementById('phase-name'),
+      activeEvent: document.getElementById('active-event'),
+      triggeredPassenger: document.getElementById('triggered-passenger'),
+      worldtextView: document.getElementById('worldtext-view'),
+      eventLog: document.getElementById('event-log'),
+      recordCount: document.getElementById('record-count'),
+      pressureValue: document.getElementById('pressure-value'),
+      pressureBar: document.getElementById('pressure-bar'),
+      rippleCount: document.getElementById('ripple-count'),
+      thoughtCount: document.getElementById('thought-count'),
+      catLocation: document.getElementById('cat-location'),
+      lastRule: document.getElementById('last-rule'),
+      lastRelation: document.getElementById('last-relation'),
+      recordStatus: document.getElementById('record-status'),
+      afterglowValue: document.getElementById('afterglow-value'),
+      focusEntity: document.getElementById('focus-entity'),
+      focusLocation: document.getElementById('focus-location'),
+      focusState: document.getElementById('focus-state'),
+      focusStyle: document.getElementById('focus-style'),
+      passengerList: document.getElementById('passenger-list'),
+      phaseStrip: document.getElementById('phase-strip'),
+      thoughtText: document.getElementById('thought-text'),
+      btnPlay: document.getElementById('btn-play'),
+      btnWorldtext: document.getElementById('btn-worldtext'),
+      btnWorldmodel: document.getElementById('btn-worldmodel'),
+      btnLabels: document.getElementById('btn-labels'),
+      btnFocus: document.getElementById('btn-focus'),
+      btnReset: document.getElementById('btn-reset'),
+      btnNext: document.getElementById('btn-next'),
+      btnCamera: document.getElementById('btn-camera')
+    };
+
+    // ═════════════════════════════════════════════════════════════
+    // UTILITIES
+    // ═════════════════════════════════════════════════════════════
+
+    function clamp(v, min, max){ return Math.max(min, Math.min(max, v)); }
+
+    function formatJSON(value){
+      return JSON.stringify(value, null, 2);
+    }
+
+    function locationForPassenger(passenger){
+      return worldModel.locations[passenger.location];
+    }
+
+    function getPassengerById(id){
+      return worldModel.entities.passengers.find(p => p.id === id);
+    }
+
+    function chooseThought(passenger){
+      const entries = passenger.vocabulary;
+      const idx = Math.floor(Math.random() * entries.length);
+      return entries[idx];
+    }
+
+    function phaseFromProgress(progress){
+      const list = worldModel.timeline;
+      let current = list[0];
+      for(const p of list){
+        if(progress >= p.threshold) current = p;
+      }
+      return current.id;
+    }
+
+    function worldModelSummary(){
+      const compact = {
+        meta: worldModel.meta,
+        location_ids: Object.keys(worldModel.locations),
+        passenger_entities: worldModel.entities.passengers.map(p => ({
+          id:p.id,
+          location:p.location,
+          traits:p.traits,
+          baselineAttention:p.baselineAttention,
+          triggerRadius:p.triggerRadius,
+          thoughtStyle:p.thoughtStyle,
+          state:p.state
+        })),
+        cat: worldModel.entities.cat,
+        rules: worldModel.rules,
+        states: worldModel.states
+      };
+      return compact;
+    }
+
+    function rulesSummary(){
+      return Object.values(worldModel.rules).map(r =>
+        `${r.id}\nWHEN: ${r.when}\nEFFECT: ${r.effect}`
+      ).join('\n\n');
+    }
+
+    function setWorldtextTab(name){
+      APP.currentViewTab = name;
+      document.querySelectorAll('.tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.view === name);
+      });
+
+      if(name === 'worldtext'){
+        dom.worldtextView.textContent = worldTextSource.trim();
+      }else if(name === 'worldmodel'){
+        dom.worldtextView.textContent = formatJSON(worldModelSummary());
+      }else{
+        dom.worldtextView.textContent = rulesSummary();
+      }
+    }
+
+    function addLog(kind, text, meta=''){
+      const entry = {
+        id: worldModel.entities.semantic_record.entries.length,
+        kind, text, meta, t: performance.now()
+      };
+      worldModel.entities.semantic_record.entries.push(entry);
+      worldModel.states.semantic_record.total = worldModel.entities.semantic_record.entries.length;
+      renderLogEntry(entry);
+      if(worldModel.entities.semantic_record.entries.length === 1){
+        dom.eventLog.innerHTML = '';
+        renderLogEntry(entry);
+      }
+      updateUI();
+    }
+
+    function renderLogEntry(entry){
+      if(worldModel.entities.semantic_record.entries.length === 1 && dom.eventLog.children.length === 0){
+        // OK
+      }
+      const el = document.createElement('div');
+      el.className = `log-item ${entry.kind}`;
+      el.innerHTML = `
+        <span class="tag">${entry.kind.toUpperCase()} ${entry.meta ? '· ' + entry.meta : ''}</span>
+        ${entry.text}
+      `;
+      dom.eventLog.prepend(el);
+      while(dom.eventLog.children.length > 80){
+        dom.eventLog.removeChild(dom.eventLog.lastChild);
+      }
+      dom.recordCount.textContent = `${worldModel.entities.semantic_record.entries.length} events`;
+    }
+
+    function screenPositionOf(obj){
+      const v = obj.getWorldPosition(new THREE.Vector3()).clone();
+      v.project(RUNTIME.camera);
+      return {
+        x:(v.x * .5 + .5) * window.innerWidth,
+        y:(-v.y * .5 + .5) * window.innerHeight,
+        visible:v.z < 1
+      };
+    }
+
+    function showCaptionForEntity(id, text){
+      const existing = RUNTIME.captionEls.get(id);
+      if(existing){ existing.remove(); RUNTIME.captionEls.delete(id); }
+      const target = RUNTIME.meshMap.get(id);
+      if(!target) return;
+      const el = document.createElement('div');
+      el.className = 'thought-caption';
+      el.textContent = text;
+      dom.captionLayer.appendChild(el);
+      RUNTIME.captionEls.set(id, {el, born:performance.now(), duration:5200, offsetY:-46});
+    }
+
+    function buildEntityLabels(){
+      dom.captionLayer.querySelectorAll('.entity-label').forEach(el => el.remove());
+      RUNTIME.labelEls.clear();
+
+      const ids = [
+        'cat',
+        ...worldModel.entities.passengers.map(p => p.id),
+        'center_table'
+      ];
+
+      ids.forEach(id => {
+        const target = id === 'center_table'
+          ? RUNTIME.meshMap.get('center_table')
+          : RUNTIME.meshMap.get(id);
+        if(!target) return;
+        const el = document.createElement('div');
+        el.className = 'entity-label';
+        el.textContent = id === 'center_table' ? 'Interface Table / Location' : id.replaceAll('_',' ');
+        dom.captionLayer.appendChild(el);
+        RUNTIME.labelEls.set(id, el);
+      });
+    }
+
+    function triggerPassenger(passenger, dist){
+      if(passenger.state.triggered && passenger.state.intensity > .55) return;
+
+      passenger.state.triggered = true;
+      passenger.state.intensity = 1.0;
+      const thought = chooseThought(passenger);
+      passenger.state.lastThought = thought;
+      worldModel.states.carriage.lastThought = thought;
+      worldModel.states.carriage.lastRule = 'PassengerGeneratesThought';
+      worldModel.states.carriage.lastRelation = `passes_by(cat -> ${passenger.id})`;
+      worldModel.states.ripple_field.active = true;
+      worldModel.states.ripple_field.total += 1;
+      worldModel.states.carriage.pressure = clamp(worldModel.states.carriage.pressure + 0.12, 0, 1);
+      worldModel.states.carriage.afterglow = clamp(worldModel.states.carriage.afterglow + 0.16, 0, 1);
+      worldModel.entities.semantic_record.total = worldModel.entities.semantic_record.entries.length;
+
+      APP.activeEvent = 'PassengerThought';
+      APP.selectedPassengerId = passenger.id;
+      APP.lastTriggerTime = performance.now();
+
+      addLog('cat', `<Cat> enters perceptual range of <${passenger.label}>.`, `CatApproach`);
+      addLog('state', `[passes_by](cat -> ${passenger.id}) activates. <${passenger.id}.triggered> = true`, 'CatPassesPassenger');
+      addLog('thought', thought, passenger.id);
+      addLog('ripple', `Local ripple emitted at <${passenger.location}> with radius ${passenger.triggerRadius.toFixed(1)}.`, 'RippleEmission');
+      addLog('record', `<semantic_record> inscribed event chain for <${passenger.id}>.`, 'SemanticRecordUpdate');
+
+      emitRipple(passenger);
+      showCaptionForEntity(passenger.id, thought);
+
+      dom.thoughtText.textContent = thought;
+      updatePassengerList();
+      updateUI();
+
+      if(APP.focusTriggered) focusOnPassenger(passenger.id, false);
+    }
+
+    function emitRipple(passenger){
+      const anchor = RUNTIME.meshMap.get(passenger.id);
+      if(!anchor) return;
+      const pos = anchor.getWorldPosition(new THREE.Vector3());
+      const color = passenger.emitter.color;
+
+      const geo = new THREE.RingGeometry(.15, .35, 48);
+      const mat = new THREE.MeshBasicMaterial({
+        color, transparent:true, opacity:.85, side:THREE.DoubleSide, depthWrite:false
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.rotation.x = -Math.PI/2;
+      mesh.position.set(pos.x, 1.06, pos.z);
+      RUNTIME.scene.add(mesh);
+      RUNTIME.rippleMeshes.push({
+        mesh, mat, born:performance.now(),
+        duration:2300 * passenger.emitter.rippleSpeed,
+        maxScale:8 + passenger.triggerRadius * 1.4
+      });
+    }
+
+    function focusOnPassenger(id, instant=false){
+      const passenger = getPassengerById(id);
+      const mesh = RUNTIME.meshMap.get(id);
+      if(!passenger || !mesh) return;
+      APP.selectedPassengerId = id;
+      updatePassengerList();
+      const pos = mesh.getWorldPosition(new THREE.Vector3());
+
+      const offset = new THREE.Vector3(
+        passenger.location.includes('left') ? -4.6 : 4.6,
+        4.4,
+        pos.z > 0 ? pos.z - 3.5 : pos.z + 3.5
+      );
+      const targetCam = pos.clone().add(offset);
+
+      if(instant){
+        RUNTIME.camera.position.copy(targetCam);
+        RUNTIME.controls.target.copy(pos.clone().setY(1.2));
+      }else{
+        RUNTIME.camera.userData.tweenTo = { pos:targetCam.clone(), target:pos.clone().setY(1.2) };
+      }
+
+      dom.focusEntity.textContent = passenger.label;
+      dom.focusLocation.textContent = worldModel.locations[passenger.location].label;
+      dom.focusState.textContent = passenger.state.triggered ? 'triggered' : 'attentive';
+      dom.focusStyle.textContent = passenger.thoughtStyle;
+    }
+
+    function resetWorld(){
+      if(RUNTIME.renderer){
+        cancelAnimationFrame(RUNTIME.animFrame);
+      }
+      dom.eventLog.innerHTML = '';
+      dom.passengerList.innerHTML = '';
+      dom.captionLayer.innerHTML = '';
+      RUNTIME.meshMap.clear();
+      RUNTIME.labelEls.clear();
+      RUNTIME.captionEls.clear();
+      RUNTIME.rippleMeshes = [];
+      RUNTIME.passengersById.clear();
+      if(RUNTIME.renderer && RUNTIME.renderer.domElement && RUNTIME.renderer.domElement.parentNode){
+        RUNTIME.renderer.domElement.parentNode.removeChild(RUNTIME.renderer.domElement);
+      }
+      buildApp();
+    }
+
+    // ═════════════════════════════════════════════════════════════
+    // SCENE BINDING LAYER
+    // ═════════════════════════════════════════════════════════════
+
+    function initThree(){
+      RUNTIME.scene = new THREE.Scene();
+      RUNTIME.scene.fog = new THREE.Fog(0x22201c, 18, 72);
+
+      RUNTIME.camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 300);
+      RUNTIME.camera.position.set(0, 7.8, 24);
+
+      RUNTIME.renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+      RUNTIME.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      RUNTIME.renderer.setSize(window.innerWidth, window.innerHeight);
+      RUNTIME.renderer.outputEncoding = THREE.sRGBEncoding;
+      dom.sceneWrap.appendChild(RUNTIME.renderer.domElement);
+
+      RUNTIME.controls = new THREE.OrbitControls(RUNTIME.camera, RUNTIME.renderer.domElement);
+      RUNTIME.controls.enableDamping = true;
+      RUNTIME.controls.dampingFactor = 0.06;
+      RUNTIME.controls.target.set(0, 1.4, 0);
+      RUNTIME.controls.minDistance = 10;
+      RUNTIME.controls.maxDistance = 45;
+      RUNTIME.controls.maxPolarAngle = Math.PI * 0.48;
+
+      RUNTIME.clock = new THREE.Clock();
+
+      const amb = new THREE.AmbientLight(0xf0e0c6, 0.72);
+      RUNTIME.scene.add(amb);
+
+      const dir = new THREE.DirectionalLight(0xfff4e2, 0.55);
+      dir.position.set(8, 12, 10);
+      RUNTIME.scene.add(dir);
+
+      const fill = new THREE.PointLight(0xffd7a0, 0.65, 80);
+      fill.position.set(0, 5.5, 0);
+      RUNTIME.scene.add(fill);
+
+      [-12,-4,4,12].forEach(z=>{
+        const p = new THREE.PointLight(0xf6d2a0, 0.34, 18);
+        p.position.set(0, 5.6, z);
+        RUNTIME.scene.add(p);
+        RUNTIME.corridorLights.push(p);
+      });
+    }
+
+    function mat(color, rough=.78, metal=.08, emissive=null, eInt=.0){
+      return new THREE.MeshStandardMaterial({
+        color,
+        roughness:rough,
+        metalness:metal,
+        emissive:emissive || 0x000000,
+        emissiveIntensity:eInt
+      });
+    }
+
+    function buildCarriage(){
+      const g = new THREE.Group();
+      RUNTIME.scene.add(g);
+
+      // Floor
+      const floor = new THREE.Mesh(
+        new THREE.BoxGeometry(12.8, .3, 38),
+        mat(0x463c32, .95, .03)
+      );
+      floor.position.y = 0;
+      g.add(floor);
+
+      // Carpet aisle strip
+      const aisle = new THREE.Mesh(
+        new THREE.BoxGeometry(2.3, .05, 34),
+        mat(0x605447, .98, .01)
+      );
+      aisle.position.set(0, .18, 0);
+      g.add(aisle);
+
+      // Ceiling
+      const ceil = new THREE.Mesh(
+        new THREE.BoxGeometry(12.6, .28, 37.8),
+        mat(0xdbc8a9, .88, .02)
+      );
+      ceil.position.set(0, 5.9, 0);
+      g.add(ceil);
+
+      // Side walls
+      const wallMat = mat(0xcbb695, .88, .02);
+      const sideL = new THREE.Mesh(new THREE.BoxGeometry(.25, 5.5, 38), wallMat);
+      const sideR = new THREE.Mesh(new THREE.BoxGeometry(.25, 5.5, 38), wallMat);
+      sideL.position.set(-6.25, 2.85, 0);
+      sideR.position.set(6.25, 2.85, 0);
+      g.add(sideL, sideR);
+
+      // End walls
+      const endF = new THREE.Mesh(new THREE.BoxGeometry(12.6, 5.5, .25), wallMat);
+      const endB = endF.clone();
+      endF.position.set(0, 2.85, -18.9);
+      endB.position.set(0, 2.85, 18.9);
+      g.add(endF,endB);
+
+      // Windows
+      const glassMat = new THREE.MeshStandardMaterial({
+        color:0x7fa19c, transparent:true, opacity:.19, roughness:.15, metalness:.2
+      });
+      const windowSpans = [-13,-6,1,8,14];
+      windowSpans.forEach(z=>{
+        const l = new THREE.Mesh(new THREE.BoxGeometry(.08, 2.1, 4.3), glassMat);
+        const r = l.clone();
+        l.position.set(-6.08, 3.2, z);
+        r.position.set(6.08, 3.2, z);
+        g.add(l,r);
+      });
+
+      // Window frames
+      windowSpans.forEach(z=>{
+        [-6.18,6.18].forEach(x=>{
+          const frame = new THREE.Mesh(new THREE.BoxGeometry(.1, 2.35, 4.6), mat(0x9a8465,.75,.05));
+          frame.position.set(x,3.2,z);
+          g.add(frame);
+        });
+      });
+
+      // Ceiling light rails
+      [-12,-4,4,12].forEach(z=>{
+        const fixture = new THREE.Mesh(
+          new THREE.BoxGeometry(2.5,.08,.45),
+          new THREE.MeshStandardMaterial({color:0xfff0d3, emissive:0xffd9a8, emissiveIntensity:.55})
+        );
+        fixture.position.set(0,5.72,z);
+        g.add(fixture);
+      });
+
+      // Seat rows
+      const seatPositions = [
+        {id:'older_reader', x:-4.2, z:-10.5, rotY: Math.PI/2},
+        {id:'tablet_reader', x:4.2, z:-8.2, rotY:-Math.PI/2},
+        {id:'table_analyst', x:0, z:-1.2, rotY:0, table:true},
+        {id:'rear_passenger', x:-4.25, z:7.2, rotY: Math.PI/2},
+        {id:'window_passenger', x:4.25, z:9.8, rotY:-Math.PI/2}
+      ];
+
+      seatPositions.forEach(s=>{
+        if(s.table){
+          const table = buildTable();
+          table.position.set(s.x, .2, s.z);
+          g.add(table);
+          RUNTIME.meshMap.set('center_table', table);
+          buildPassengerMesh(s.id, s.x, s.z, 0, g);
+        }else{
+          const seat = buildSeat();
+          seat.position.set(s.x, .15, s.z);
+          seat.rotation.y = s.rotY;
+          g.add(seat);
+          buildPassengerMesh(s.id, s.x, s.z, s.rotY, g);
+        }
+      });
+
+      // Small opposite seats for carriage fullness
+      [
+        {x:-4.2,z:-5.2,rotY:Math.PI/2},
+        {x:4.2,z:-12.8,rotY:-Math.PI/2},
+        {x:-4.2,z:11.4,rotY:Math.PI/2},
+        {x:4.2,z:5.8,rotY:-Math.PI/2}
+      ].forEach(s=>{
+        const seat = buildSeat(false);
+        seat.position.set(s.x,.15,s.z);
+        seat.rotation.y = s.rotY;
+        g.add(seat);
+      });
+
+      // Overhead rack suggestion
+      [-4.9,4.9].forEach(x=>{
+        const rack = new THREE.Mesh(new THREE.BoxGeometry(.22,.16,30), mat(0x7b6a55,.7,.06));
+        rack.position.set(x,4.95,0);
+        g.add(rack);
+      });
+
+      // Carriage center line annotation plate
+      const plate = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5,.05,4),
+        mat(0xbaa37f,.84,.03)
+      );
+      plate.position.set(0,.22,-1.2);
+      g.add(plate);
+
+      // Cat
+      const cat = buildCat();
+      cat.position.set(0,.32,-17);
+      RUNTIME.scene.add(cat);
+      RUNTIME.catMesh = cat;
+      RUNTIME.meshMap.set('cat', cat);
+    }
+
+    function buildSeat(primary=true){
+      const g = new THREE.Group();
+      const tone = primary ? 0x735d47 : 0x665345;
+
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.2,.52,1.7), mat(tone,.9,.02));
+      base.position.set(0,.36,0);
+      g.add(base);
+
+      const back = new THREE.Mesh(new THREE.BoxGeometry(2.2,2,.35), mat(tone,.92,.02));
+      back.position.set(0,1.5,-.66);
+      g.add(back);
+
+      const armL = new THREE.Mesh(new THREE.BoxGeometry(.18,.68,1.6), mat(0x564636,.95,.01));
+      const armR = armL.clone();
+      armL.position.set(-1.0,.72,0);
+      armR.position.set(1.0,.72,0);
+      g.add(armL,armR);
+
+      return g;
+    }
+
+    function buildTable(){
+      const g = new THREE.Group();
+      const top = new THREE.Mesh(new THREE.BoxGeometry(3.6,.18,1.8), mat(0xbfa684,.82,.03));
+      top.position.set(0,1.35,0);
+      g.add(top);
+
+      [-1.4,1.4].forEach(x=>{
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(.14,1.2,.14), mat(0x6c5a48,.9,.03));
+        leg.position.set(x,.65,0);
+        g.add(leg);
+      });
+
+      const benchA = buildSeat(false);
+      benchA.scale.set(.82,.85,.82);
+      benchA.position.set(0,.1,-1.45);
+      benchA.rotation.y = 0;
+      g.add(benchA);
+
+      const benchB = buildSeat(false);
+      benchB.scale.set(.82,.85,.82);
+      benchB.position.set(0,.1,1.45);
+      benchB.rotation.y = Math.PI;
+      g.add(benchB);
+
+      return g;
+    }
+
+    function buildPassengerMesh(id, x, z, rotY, parent){
+      const passenger = getPassengerById(id);
+      const g = new THREE.Group();
+
+      const coatColorMap = {
+        older_reader:0x8c785e,
+        tablet_reader:0x738a94,
+        table_analyst:0x837194,
+        rear_passenger:0x6f5f54,
+        window_passenger:0x6b7f72
+      };
+      const coat = coatColorMap[id] || 0x83755f;
+
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.42,1.2,6,10), mat(coat,.92,.02));
+      torso.position.set(0,1.7,0);
+      g.add(torso);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(.34,18,18), mat(0xd3b892,.8,.02));
+      head.position.set(0,2.85,.02);
+      g.add(head);
+
+      const legs = new THREE.Mesh(new THREE.BoxGeometry(.6,.9,.45), mat(0x3a352f,.96,.01));
+      legs.position.set(0,.92,.02);
+      g.add(legs);
+
+      // Hands / prop
+      if(id === 'older_reader'){
+        const book = new THREE.Mesh(new THREE.BoxGeometry(.75,.08,.92), mat(0xc8b08c,.85,.02));
+        book.position.set(.18,1.92,.38);
+        book.rotation.x = .92;
+        book.rotation.z = .18;
+        g.add(book);
+      }
+      if(id === 'tablet_reader'){
+        const tab = new THREE.Mesh(new THREE.BoxGeometry(.7,.05,.52), new THREE.MeshStandardMaterial({
+          color:0x4d5e63, emissive:0x82b6ba, emissiveIntensity:.28, roughness:.22, metalness:.2
+        }));
+        tab.position.set(-.12,1.82,.42);
+        tab.rotation.x = .9;
+        tab.rotation.z = -.1;
+        g.add(tab);
+      }
+      if(id === 'table_analyst'){
+        const paper = new THREE.Mesh(new THREE.BoxGeometry(1,.03,.66), mat(0xe3d1b3,.9,.01));
+        paper.position.set(.35,1.48,.12);
+        paper.rotation.x = -Math.PI/2;
+        g.add(paper);
+      }
+
+      g.position.set(x,0,z);
+      g.rotation.y = rotY;
+      parent.add(g);
+
+      const halo = new THREE.Mesh(
+        new THREE.RingGeometry(.55,.74,32),
+        new THREE.MeshBasicMaterial({color:passenger.emitter.color, transparent:true, opacity:.18, side:THREE.DoubleSide})
+      );
+      halo.rotation.x = -Math.PI/2;
+      halo.position.set(0, .98, 0);
+      g.add(halo);
+
+      RUNTIME.meshMap.set(id, g);
+      RUNTIME.passengersById.set(id, {group:g, halo});
+    }
+
+    function buildCat(){
+      const g = new THREE.Group();
+
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(.23,.78,5,10), mat(0x2b2a29,.95,.05));
+      body.rotation.z = Math.PI/2;
+      body.scale.set(1.2,.9,.75);
+      g.add(body);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(.22,16,16), mat(0x333231,.95,.05));
+      head.position.set(.62,.08,0);
+      g.add(head);
+
+      const earGeo = new THREE.ConeGeometry(.08,.16,5);
+      const earL = new THREE.Mesh(earGeo, mat(0x333231,.95,.05));
+      const earR = earL.clone();
+      earL.position.set(.7,.29,-.1);
+      earR.position.set(.7,.29,.1);
+      earL.rotation.z = -.35;
+      earR.rotation.z = -.35;
+      g.add(earL,earR);
+
+      const tail = new THREE.Mesh(new THREE.CylinderGeometry(.05,.08,.9,7), mat(0x2d2c2b,.95,.04));
+      tail.position.set(-.6,.34,0);
+      tail.rotation.z = -.9;
+      g.add(tail);
+      RUNTIME.catTail = tail;
+
+      const legGeo = new THREE.BoxGeometry(.09,.32,.09);
+      const legMat = mat(0x242322,.98,.02);
+      [
+        [.28,-.18,-.16],[.28,-.18,.16],[-.26,-.18,-.16],[-.26,-.18,.16]
+      ].forEach(p=>{
+        const leg = new THREE.Mesh(legGeo, legMat);
+        leg.position.set(...p);
+        g.add(leg);
+      });
+
+      return g;
+    }
+
+    // ═════════════════════════════════════════════════════════════
+    // EVENT PROPAGATION LAYER
+    // ═════════════════════════════════════════════════════════════
+
+    function updateCat(dt){
+      const cat = worldModel.entities.cat;
+      if(!APP.running) return;
+
+      const route = cat.route;
+      if(route.length < 2) return;
+
+      RUNTIME.catPathProgress += dt * RUNTIME.catSpeed;
+      if(RUNTIME.catPathProgress >= route.length - 1){
+        RUNTIME.catPathProgress = route.length - 1;
+      }
+
+      const i = Math.floor(RUNTIME.catPathProgress);
+      const frac = RUNTIME.catPathProgress - i;
+      const a = route[i];
+      const b = route[Math.min(i + 1, route.length - 1)];
+
+      const x = THREE.MathUtils.lerp(a.x, b.x, frac);
+      const z = THREE.MathUtils.lerp(a.z, b.z, frac);
+
+      RUNTIME.catMesh.position.set(x, .33 + Math.sin(performance.now() * .01) * .02, z);
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
+      RUNTIME.catMesh.rotation.y = Math.atan2(dx, dz);
+      if(RUNTIME.catTail){
+        RUNTIME.catTail.rotation.x = Math.sin(performance.now() * .008) * .22;
+      }
+
+      const locName = b.label || 'Aisle';
+      cat.location = locName;
+      dom.catLocation.textContent = locName;
+
+      evaluatePassengerProximity();
+      APP.phase = phaseFromProgress(RUNTIME.catPathProgress / (route.length - 1));
+    }
+
+    function evaluatePassengerProximity(){
+      const catPos = RUNTIME.catMesh.position;
+      let nearest = null;
+      let nearestDist = Infinity;
+
+      worldModel.entities.passengers.forEach(passenger=>{
+        const loc = worldModel.locations[passenger.location];
+        const dist = Math.hypot(catPos.x - loc.x, catPos.z - loc.z);
+
+        if(dist < nearestDist){
+          nearestDist = dist;
+          nearest = passenger;
+        }
+
+        if(dist <= passenger.triggerRadius){
+          triggerPassenger(passenger, dist);
+        }
+      });
+
+      if(nearest){
+        dom.focusEntity.textContent = APP.selectedPassengerId ? getPassengerById(APP.selectedPassengerId).label : 'Cat';
+        dom.focusLocation.textContent = nearest.label;
+      }
+    }
+
+    function decayStates(dt){
+      worldModel.entities.passengers.forEach(p=>{
+        p.state.intensity = Math.max(0, p.state.intensity - dt * .08 * p.tempo);
+        if(p.state.intensity <= .03){
+          p.state.triggered = false;
+        }
+      });
+
+      worldModel.states.carriage.afterglow = Math.max(0, worldModel.states.carriage.afterglow - dt * .035);
+      worldModel.states.carriage.pressure = clamp(worldModel.states.carriage.pressure - dt * .012, .06, 1);
+
+      if(worldModel.states.carriage.afterglow < .04){
+        worldModel.states.ripple_field.active = false;
+      }
+    }
+
+    // ═════════════════════════════════════════════════════════════
+    // UI BINDING LAYER
+    // ═════════════════════════════════════════════════════════════
+
+    function renderPassengerList(){
+      dom.passengerList.innerHTML = '';
+      worldModel.entities.passengers.forEach(p=>{
+        const item = document.createElement('div');
+        item.className = 'passenger-item' + (APP.selectedPassengerId === p.id ? ' active' : '');
+        item.innerHTML = `
+          <div class="name">${p.label}</div>
+          <div class="meta">
+            ${p.thoughtStyle}<br>
+            location: ${worldModel.locations[p.location].label}<br>
+            intensity: ${p.state.intensity.toFixed(2)}
+          </div>
+        `;
+        item.onclick = () => focusOnPassenger(p.id, false);
+        dom.passengerList.appendChild(item);
+      });
+    }
+
+    function updatePassengerList(){
+      [...dom.passengerList.children].forEach((child, idx)=>{
+        const p = worldModel.entities.passengers[idx];
+        if(!p) return;
+        child.classList.toggle('active', APP.selectedPassengerId === p.id);
+        const meta = child.querySelector('.meta');
+        meta.innerHTML = `
+          ${p.thoughtStyle}<br>
+          location: ${worldModel.locations[p.location].label}<br>
+          intensity: ${p.state.intensity.toFixed(2)}
+        `;
+      });
+    }
+
+    function renderPhaseStrip(){
+      dom.phaseStrip.innerHTML = '';
+      worldModel.timeline.forEach(t=>{
+        const el = document.createElement('div');
+        el.className = 'phase' + (APP.phase === t.id ? ' active' : '');
+        el.textContent = t.id;
+        dom.phaseStrip.appendChild(el);
+      });
+    }
+
+    function updateUI(){
+      dom.sceneId.textContent = worldModel.meta.id;
+      dom.phaseName.textContent = APP.phase;
+      dom.activeEvent.textContent = APP.activeEvent;
+      dom.triggeredPassenger.textContent = APP.selectedPassengerId ? getPassengerById(APP.selectedPassengerId).label : 'none';
+      dom.pressureValue.textContent = worldModel.states.carriage.pressure.toFixed(2);
+      dom.pressureBar.style.width = `${worldModel.states.carriage.pressure * 100}%`;
+      dom.rippleCount.textContent = String(worldModel.states.ripple_field.total);
+      dom.thoughtCount.textContent = String(worldModel.entities.passengers.filter(p=>p.state.lastThought).length);
+      dom.lastRule.textContent = worldModel.states.carriage.lastRule;
+      dom.lastRelation.textContent = worldModel.states.carriage.lastRelation;
+      dom.recordStatus.textContent = worldModel.states.ripple_field.active ? 'recording' : 'quiet';
+      dom.afterglowValue.textContent = worldModel.states.carriage.afterglow.toFixed(2);
+
+      if(APP.selectedPassengerId){
+        const p = getPassengerById(APP.selectedPassengerId);
+        if(p){
+          dom.focusEntity.textContent = p.label;
+          dom.focusLocation.textContent = worldModel.locations[p.location].label;
+          dom.focusState.textContent = p.state.triggered ? 'triggered' : 'attentive';
+          dom.focusStyle.textContent = p.thoughtStyle;
+        }
+      }else{
+        dom.focusEntity.textContent = 'Cat';
+        dom.focusLocation.textContent = worldModel.entities.cat.location;
+        dom.focusState.textContent = worldModel.entities.cat.state.motion;
+        dom.focusStyle.textContent = 'semantic catalyst';
+      }
+
+      renderPhaseStrip();
+    }
+
+    function refreshLabelsAndCaptions(){
+      // labels
+      RUNTIME.labelEls.forEach((el, id)=>{
+        if(!APP.showLabels){
+          el.style.display = 'none';
+          return;
+        }
+        const target = RUNTIME.meshMap.get(id);
+        if(!target) return;
+        const p = screenPositionOf(target);
+        el.style.display = p.visible ? 'block' : 'none';
+        el.style.left = `${p.x}px`;
+        el.style.top = `${p.y - 52}px`;
+      });
+
+      // captions
+      const now = performance.now();
+      RUNTIME.captionEls.forEach((rec, id)=>{
+        const target = RUNTIME.meshMap.get(id);
+        if(!target || now - rec.born > rec.duration){
+          rec.el.remove();
+          RUNTIME.captionEls.delete(id);
+          return;
+        }
+        const p = screenPositionOf(target);
+        rec.el.style.display = p.visible ? 'block' : 'none';
+        rec.el.style.left = `${p.x}px`;
+        rec.el.style.top = `${p.y + rec.offsetY}px`;
+        rec.el.style.opacity = String(clamp(1 - ((now - rec.born) / rec.duration) * .9, 0, 1));
+      });
+    }
+
+    function updateHover(){
+      RUNTIME.raycaster.setFromCamera(RUNTIME.mouse, RUNTIME.camera);
+      const targets = [...RUNTIME.meshMap.values()];
+      const flat = [];
+      targets.forEach(t => flat.push(...t.children, t));
+
+      const hits = RUNTIME.raycaster.intersectObjects(flat, true);
+      if(!hits.length){
+        dom.hoverReadout.style.display = 'none';
+        APP.hoveredId = null;
+        return;
+      }
+
+      let cur = hits[0].object;
+      while(cur && ![...RUNTIME.meshMap.values()].includes(cur)){
+        cur = cur.parent;
+      }
+      if(!cur){
+        dom.hoverReadout.style.display = 'none';
+        return;
+      }
+
+      let foundId = null;
+      RUNTIME.meshMap.forEach((value, key)=>{
+        if(value === cur) foundId = key;
+      });
+      if(!foundId) return;
+
+      APP.hoveredId = foundId;
+      dom.hoverReadout.style.display = 'block';
+      dom.hoverReadout.style.left = `${(RUNTIME.mouse.x * .5 + .5) * window.innerWidth + 14}px`;
+      dom.hoverReadout.style.top = `${(-RUNTIME.mouse.y * .5 + .5) * window.innerHeight - 18}px`;
+
+      if(foundId === 'cat'){
+        dom.hoverReadout.textContent = 'cat · catalyst animal · cautious / gliding';
+      }else if(foundId === 'center_table'){
+        dom.hoverReadout.textContent = 'center_table · interface location / analysis surface';
+      }else{
+        const p = getPassengerById(foundId);
+        dom.hoverReadout.textContent = `${p.id} · ${p.thoughtStyle} · intensity ${p.state.intensity.toFixed(2)}`;
+      }
+    }
+
+    // ═════════════════════════════════════════════════════════════
+    // VISUAL STATE FROM WORLDMODEL
+    // ═════════════════════════════════════════════════════════════
+
+    function updatePassengerVisuals(dt){
+      worldModel.entities.passengers.forEach(p=>{
+        const runtime = RUNTIME.passengersById.get(p.id);
+        if(!runtime) return;
+
+        const glow = p.state.intensity;
+        runtime.halo.material.opacity = .12 + glow * .42;
+        runtime.halo.scale.setScalar(1 + glow * .45);
+
+        runtime.group.position.y = Math.sin(performance.now() * .002 * p.tempo) * .015 * glow;
+
+        runtime.group.traverse(obj=>{
+          if(obj.isMesh && obj.material && obj.material.emissive){
+            obj.material.emissive.setHex(p.emitter.color);
+            obj.material.emissiveIntensity = glow * .18;
+          }
+        });
+      });
+    }
+
+    function updateRipples(){
+      const now = performance.now();
+      for(let i = RUNTIME.rippleMeshes.length - 1; i >= 0; i--){
+        const r = RUNTIME.rippleMeshes[i];
+        const t = (now - r.born) / r.duration;
+        if(t >= 1){
+          RUNTIME.scene.remove(r.mesh);
+          r.mesh.geometry.dispose();
+          r.mat.dispose();
+          RUNTIME.rippleMeshes.splice(i,1);
+          continue;
+        }
+        const s = 1 + t * r.maxScale;
+        r.mesh.scale.set(s,s,s);
+        r.mat.opacity = (1 - t) * .85;
+        r.mesh.position.y = 1.02 + t * .05;
+      }
+    }
+
+    function updateCamera(dt){
+      if(RUNTIME.camera.userData.tweenTo){
+        const tween = RUNTIME.camera.userData.tweenTo;
+        RUNTIME.camera.position.lerp(tween.pos, .06);
+        RUNTIME.controls.target.lerp(tween.target, .08);
+        if(RUNTIME.camera.position.distanceTo(tween.pos) < .08){
+          delete RUNTIME.camera.userData.tweenTo;
+        }
+      }
+    }
+
+    // ═════════════════════════════════════════════════════════════
+    // TIMELINE MEMORY / RECORD INIT
+    // ═════════════════════════════════════════════════════════════
+
+    function seedInitialLog(){
+      addLog('record', `Scene <${worldModel.meta.id}> mounted from WorldText source.`, 'SceneBind');
+      addLog('record', `<semantic_record> is listening for catalytic motion.`, 'Initiation');
+      addLog('cat', `<Cat> is positioned at <aisle_entry>.`, 'CatEntry');
+    }
+
+    // ═════════════════════════════════════════════════════════════
+    // EVENTS / CONTROLS
+    // ═════════════════════════════════════════════════════════════
+
+    function bindEvents(){
+      window.addEventListener('resize', onResize);
+      RUNTIME.renderer.domElement.addEventListener('pointermove', e=>{
+        RUNTIME.mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+        RUNTIME.mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      });
+
+      RUNTIME.renderer.domElement.addEventListener('click', ()=>{
+        if(APP.hoveredId && APP.hoveredId !== 'cat' && APP.hoveredId !== 'center_table'){
+          focusOnPassenger(APP.hoveredId, false);
+        }else if(APP.hoveredId === 'cat'){
+          APP.selectedPassengerId = null;
+          updateUI();
+        }
+      });
+
+      document.querySelectorAll('.tab').forEach(tab=>{
+        tab.addEventListener('click', ()=> setWorldtextTab(tab.dataset.view));
+      });
+
+      dom.btnPlay.onclick = ()=>{
+        APP.running = !APP.running;
+        dom.btnPlay.textContent = APP.running ? 'Pause Cat' : 'Resume Cat';
+        dom.btnPlay.classList.toggle('active', APP.running);
+        APP.activeEvent = APP.running ? 'CatMotion Resumed' : 'CatMotion Paused';
+        updateUI();
+      };
+
+      dom.btnLabels.onclick = ()=>{
+        APP.showLabels = !APP.showLabels;
+        dom.btnLabels.textContent = APP.showLabels ? 'Labels On' : 'Labels Off';
+        dom.btnLabels.classList.toggle('active', APP.showLabels);
+      };
+
+      dom.btnFocus.onclick = ()=>{
+        APP.focusTriggered = !APP.focusTriggered;
+        dom.btnFocus.textContent = APP.focusTriggered ? 'Focus Trigger' : 'Free Camera';
+        dom.btnFocus.classList.toggle('active', APP.focusTriggered);
+      };
+
+      dom.btnReset.onclick = resetWorld;
+
+      dom.btnNext.onclick = ()=>{
+        if(RUNTIME.catPathProgress < worldModel.entities.cat.route.length - 1){
+          RUNTIME.catPathProgress += .45;
+        }
+      };
+
+      dom.btnCamera.onclick = ()=>{
+        if(APP.viewMode === 'wide'){
+          APP.viewMode = 'inspection';
+          dom.btnCamera.textContent = 'Inspect View';
+          RUNTIME.camera.userData.tweenTo = {
+            pos:new THREE.Vector3(0,4.6,8.2),
+            target:new THREE.Vector3(0,1.4,-1)
+          };
+        }else if(APP.viewMode === 'inspection'){
+          APP.viewMode = 'rear';
+          dom.btnCamera.textContent = 'Rear View';
+          RUNTIME.camera.userData.tweenTo = {
+            pos:new THREE.Vector3(0,5.8,-20),
+            target:new THREE.Vector3(0,1.5,3)
+          };
+        }else{
+          APP.viewMode = 'wide';
+          dom.btnCamera.textContent = 'Wide View';
+          RUNTIME.camera.userData.tweenTo = {
+            pos:new THREE.Vector3(0,7.8,24),
+            target:new THREE.Vector3(0,1.4,0)
+          };
+        }
+      };
+
+      dom.btnWorldtext.onclick = ()=> setWorldtextTab('worldtext');
+      dom.btnWorldmodel.onclick = ()=> setWorldtextTab('worldmodel');
+    }
+
+    function onResize(){
+      if(!RUNTIME.camera || !RUNTIME.renderer) return;
+      RUNTIME.camera.aspect = window.innerWidth / window.innerHeight;
+      RUNTIME.camera.updateProjectionMatrix();
+      RUNTIME.renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    // ═════════════════════════════════════════════════════════════
+    // MAIN LOOP
+    // ═════════════════════════════════════════════════════════════
+
+    function animate(){
+      RUNTIME.animFrame = requestAnimationFrame(animate);
+      const dt = RUNTIME.clock.getDelta();
+
+      updateCat(dt);
+      decayStates(dt);
+      updatePassengerVisuals(dt);
+      updateRipples();
+      updateCamera(dt);
+      updateHover();
+      refreshLabelsAndCaptions();
+      updateUI();
+
+      RUNTIME.controls.update();
+      RUNTIME.renderer.render(RUNTIME.scene, RUNTIME.camera);
+    }
+
+    // ═════════════════════════════════════════════════════════════
+    // BOOT
+    // ═════════════════════════════════════════════════════════════
+
+    function buildApp(){
+      worldModel = buildWorldModel();
+      APP.running = true;
+      APP.showLabels = true;
+      APP.focusTriggered = true;
+      APP.viewMode = 'wide';
+      APP.currentViewTab = 'worldtext';
+      APP.activeEvent = 'CatEntry';
+      APP.phase = 'Initiation';
+      APP.selectedPassengerId = null;
+      APP.hoveredId = null;
+
+      initThree();
+      buildCarriage();
+      buildEntityLabels();
+      renderPassengerList();
+      seedInitialLog();
+      bindEvents();
+      setWorldtextTab('worldtext');
+      updateUI();
+      animate();
+    }
+
+    buildApp();
+  </script>
+</body>
+</html>

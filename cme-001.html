@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CME-001 // Ripple Mesh Route</title>
+<style>
+:root{
+  --bg:#090806;
+  --panel:rgba(16,13,10,.94);
+  --panel-soft:rgba(22,17,13,.82);
+  --panel-glass:rgba(14,11,9,.72);
+  --line:rgba(233,218,191,.14);
+  --line-strong:rgba(233,218,191,.3);
+  --ink:#ead9bf;
+  --muted:#bfad90;
+  --cyan:#58d6d2;
+  --amber:#f0a63b;
+  --red:#d9745d;
+  --moss:#8ca676;
+  --violet:#9b84ce;
+  --blue:#587fd6;
+  --shadow:0 20px 60px rgba(0,0,0,.35);
+  --mono:"IBM Plex Mono","SFMono-Regular",Consolas,monospace;
+  --serif:"Fraunces","Georgia",serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:
+  radial-gradient(circle at 12% 10%, rgba(88,214,210,.08), transparent 24%),
+  radial-gradient(circle at 82% 14%, rgba(240,166,59,.08), transparent 26%),
+  linear-gradient(180deg, #0d0a08 0%, #080706 100%);
+  color:var(--ink);font-family:var(--mono);overflow:hidden}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;opacity:.26;
+  background:
+    linear-gradient(90deg, transparent 0, transparent calc(100% - 1px), rgba(255,255,255,.02) calc(100% - 1px)),
+    linear-gradient(180deg, transparent 0, transparent calc(100% - 1px), rgba(255,255,255,.018) calc(100% - 1px));
+  background-size:88px 88px;
+}
+.page{position:fixed;inset:0;display:grid;grid-template-rows:56px 74px 1fr 64px;gap:10px;padding:10px}
+.panel{border:1px solid var(--line);background:
+  linear-gradient(180deg, rgba(255,255,255,.035), transparent 34%),
+  var(--panel);box-shadow:var(--shadow);backdrop-filter:blur(14px)}
+#hdr{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:14px;padding:0 16px}
+#title{font-family:var(--serif);font-size:18px;letter-spacing:.08em;text-transform:uppercase}
+#status{display:flex;gap:14px;flex-wrap:wrap;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.v{color:var(--cyan)}
+.w{color:var(--amber)}
+#header-actions{display:flex;gap:8px}
+.btn,.car-btn,.small-btn{
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);
+  font-family:var(--mono);cursor:pointer;transition:.16s ease;font-size:11px;letter-spacing:.08em;text-transform:uppercase
+}
+.btn{padding:9px 12px;border-radius:12px}
+.btn:hover,.car-btn:hover,.small-btn:hover{border-color:var(--line-strong);background:rgba(255,255,255,.08)}
+.btn.lit{border-color:rgba(88,214,210,.46);color:var(--cyan)}
+#tree-wrap{display:grid;grid-template-columns:1fr 260px;gap:10px}
+#branch-card{padding:10px 14px;display:grid;grid-template-rows:auto 1fr}
+#branch-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.eyebrow{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+#tree-svg{display:block;width:100%;height:100%}
+#tree-empty{display:flex;align-items:center;justify-content:center;height:40px;color:var(--muted);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+#tree-stats{padding:12px 14px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat-card{padding:10px 10px;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.03)}
+.stat-k{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.stat-v{font-family:var(--serif);font-size:20px;line-height:1;color:#fff}
+#main{display:grid;grid-template-columns:290px minmax(0,1fr) 360px;gap:10px;min-height:0}
+#left,#right{display:grid;gap:10px;min-height:0}
+#left{grid-template-rows:auto auto 1fr}
+#right{grid-template-rows:auto auto 1fr}
+#packet-card,#car-card,#log-card,#llm-card,#stack-card,#chat-card,#stage-card{min-height:0}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.06)}
+.card-title{font-family:var(--serif);font-size:18px}
+.card-body{padding:12px 14px}
+#packet-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mini{padding:8px;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.025)}
+.mini .k{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.mini .v{font-size:13px;color:#fff}
+#car-list{display:flex;flex-wrap:wrap;gap:8px}
+.car-btn{padding:8px 10px;border-radius:999px;font-size:10px}
+.car-btn.active{border-color:rgba(88,214,210,.45);color:var(--cyan)}
+#car-process{display:grid;gap:8px}
+.process-block{padding:9px 10px;border-left:2px solid rgba(88,214,210,.35);background:rgba(255,255,255,.025);font-size:11px;line-height:1.5}
+.process-block strong{display:block;margin-bottom:6px;color:#fff}
+#log-list{display:grid;gap:6px;max-height:100%;overflow:auto;padding-right:4px}
+.log-item{padding-left:8px;border-left:2px solid rgba(255,255,255,.08);font-size:10px;line-height:1.5;color:var(--muted)}
+.log-item.stone{border-color:var(--amber);color:var(--amber)}
+.log-item.ripple{border-color:var(--cyan);color:#fff}
+.log-item.state{border-color:var(--red);color:#ffd7cc}
+.log-item.chat{border-color:var(--violet);color:#e7dcff}
+#stage-card{display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+#stage-head{padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;justify-content:space-between;align-items:flex-end;gap:14px}
+#stage-title{font-family:var(--serif);font-size:24px;line-height:.95}
+#stage-sub{font-size:11px;line-height:1.55;color:var(--muted);max-width:56ch}
+#train-stage{display:block;width:100%;height:100%;background:
+  radial-gradient(circle at 50% 10%, rgba(255,255,255,.03), transparent 42%),
+  linear-gradient(180deg, rgba(7,6,5,.18), rgba(7,6,5,.02))}
+#stage-foot{padding:10px 16px;border-top:1px solid rgba(255,255,255,.06);display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.foot-card{padding:10px 12px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06)}
+.foot-card strong{display:block;margin-bottom:6px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.foot-card div{font-size:12px;line-height:1.5;color:#fff}
+#llm-card .card-body{display:grid;gap:10px}
+.field{display:grid;gap:5px}
+.field label{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.field input{width:100%;padding:10px 12px;border:1px solid var(--line);background:rgba(0,0,0,.18);color:var(--ink);font-family:var(--mono);border-radius:12px;outline:none}
+.field input:focus{border-color:rgba(88,214,210,.4)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+#api-status{font-size:10px;line-height:1.5;color:var(--muted)}
+#stack-pre,#packet-pre{margin:0;padding:12px;overflow:auto;border:1px solid rgba(255,255,255,.06);background:rgba(0,0,0,.18);border-radius:14px;color:#efe3ca;font-size:11px;line-height:1.6;white-space:pre-wrap}
+#stack-tabs{display:flex;gap:6px}
+.small-btn{padding:7px 10px;border-radius:999px;font-size:10px}
+.small-btn.active{border-color:rgba(88,214,210,.4);color:var(--cyan)}
+#chat-card{display:grid;grid-template-rows:auto 1fr auto}
+#chat-log{padding:12px 14px;overflow:auto;display:grid;gap:8px}
+.msg{padding:9px 10px;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.03);font-size:11px;line-height:1.55}
+.msg strong{display:block;margin-bottom:4px;font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.msg.system strong{color:var(--muted)}
+.msg.user strong{color:var(--amber)}
+.msg.assistant strong{color:var(--cyan)}
+#chat-inputbar{display:grid;grid-template-columns:1fr auto;gap:8px;padding:12px 14px;border-top:1px solid rgba(255,255,255,.06)}
+#chat-input,#stone-input{width:100%;height:100%;padding:0 14px;border:0;background:transparent;color:var(--ink);font-family:var(--mono);outline:none}
+#bottom{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;padding:0 14px}
+#focus-pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{padding:8px 10px;border:1px solid rgba(255,255,255,.08);border-radius:999px;background:rgba(255,255,255,.03);cursor:pointer;font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.pill.active{border-color:rgba(88,214,210,.4);color:var(--cyan)}
+.stage-label{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.stage-note{font-size:11px;fill:rgba(234,217,191,.76)}
+@media (max-width: 1400px){
+  #main{grid-template-columns:260px minmax(0,1fr) 330px}
+}
+@media (max-width: 1180px){
+  .page{grid-template-rows:56px 94px 1fr 110px}
+  #tree-wrap,#main,#bottom{grid-template-columns:1fr}
+  #main{grid-template-rows:auto auto auto}
+  #left,#right{grid-template-rows:auto auto auto}
+  #bottom{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header id="hdr" class="panel">
+    <div id="title">CME-001 / Ripple Mesh Route</div>
+    <div id="status">
+      <span>packet <span class="v" id="status-packet">R1</span></span>
+      <span>phase <span class="v" id="status-phase">PROPAGATING</span></span>
+      <span>stress <span class="w" id="status-stress">18%</span></span>
+      <span>branches <span class="v" id="status-branches">1</span></span>
+      <span>api <span class="v" id="status-api">LOCAL</span></span>
+    </div>
+    <div></div>
+    <div id="header-actions">
+      <button class="btn" id="pause-btn">Pause</button>
+      <button class="btn lit" id="api-toggle-btn">LLM Ready</button>
+    </div>
+  </header>
+
+  <section id="tree-wrap">
+    <div id="branch-card" class="panel">
+      <div id="branch-meta">
+        <div>
+          <div class="eyebrow">RCC-ECO lineage strip</div>
+          <div class="card-title">Branch Ripple Topology</div>
+        </div>
+        <div class="eyebrow" id="tree-readout">Awaiting packet topology</div>
+      </div>
+      <svg id="tree-svg" viewBox="0 0 1040 54" preserveAspectRatio="none" aria-label="Branch tree"></svg>
+      <div id="tree-empty">Awaiting branch topology</div>
+    </div>
+    <div id="tree-stats" class="panel">
+      <div class="stat-card">
+        <div class="stat-k">Current car</div>
+        <div class="stat-v" id="stat-current-car">Print</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-k">Next route</div>
+        <div class="stat-v" id="stat-next-route">Radio</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-k">Visible packets</div>
+        <div class="stat-v" id="stat-packets">1</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-k">Live prompt</div>
+        <div class="stat-v" id="stat-prompt">Local</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="main">
+    <aside id="left">
+      <section id="packet-card" class="panel">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Selected ripple</div>
+            <div class="card-title" id="packet-title">R1 / Print to Radio</div>
+          </div>
+          <div class="eyebrow" id="packet-status">propagating</div>
+        </div>
+        <div class="card-body">
+          <div id="packet-metrics"></div>
+        </div>
+      </section>
+
+      <section id="car-card" class="panel">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Car process</div>
+            <div class="card-title">Focused carriage</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="car-list"></div>
+          <div id="car-process"></div>
+        </div>
+      </section>
+
+      <section id="log-card" class="panel">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Event stream</div>
+            <div class="card-title">Packet changes</div>
+          </div>
+        </div>
+        <div class="card-body" style="height:100%">
+          <div id="log-list"></div>
+        </div>
+      </section>
+    </aside>
+
+    <main id="stage-card" class="panel">
+      <div id="stage-head">
+        <div>
+          <div class="eyebrow">Stage baseline</div>
+          <div id="stage-title">Two active cars, visible people, visible packet path</div>
+        </div>
+        <div id="stage-sub">This version treats the train like message passing over a mesh: a ripple packet enters one carriage, is transformed locally, then propagates to the next. The stage stays primary. Inspectors follow the packet instead of replacing it.</div>
+      </div>
+      <svg id="train-stage" viewBox="0 0 1280 430" preserveAspectRatio="xMidYMid meet" aria-label="Cutaway train and ripple route"></svg>
+      <div id="stage-foot">
+        <div class="foot-card">
+          <strong>Current transform</strong>
+          <div id="current-transform">Print inscribes the packet and forwards it to Radio.</div>
+        </div>
+        <div class="foot-card">
+          <strong>Why it differs</strong>
+          <div id="difference-note">The stage stays legible even before you open a panel: source car, target car, occupants, and ripple route are all visible at once.</div>
+        </div>
+      </div>
+    </main>
+
+    <aside id="right">
+      <section id="llm-card" class="panel">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Strong LLM integration</div>
+            <div class="card-title">Live route dialogue</div>
+          </div>
+          <div class="eyebrow" id="api-badge">local fallback</div>
+        </div>
+        <div class="card-body">
+          <div class="field">
+            <label>OpenAI API key</label>
+            <input id="api-key" type="password" placeholder="Stored only in this browser">
+          </div>
+          <div class="field">
+            <label>Model</label>
+            <input id="api-model" type="text" value="gpt-4o-mini">
+          </div>
+          <div class="row">
+            <button class="btn" id="api-save-btn">Save key</button>
+            <button class="btn" id="api-clear-btn">Clear</button>
+          </div>
+          <div id="api-status">No API key. Dialogue will use the local passenger fallback, but still mutate packet route and pressure.</div>
+        </div>
+      </section>
+
+      <section id="stack-card" class="panel">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Inspectable stack</div>
+            <div class="card-title">Prompt and packet</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="stack-tabs">
+            <button class="small-btn active" data-stack="stack">Stack</button>
+            <button class="small-btn" data-stack="packet">Packet</button>
+          </div>
+          <pre id="stack-pre"></pre>
+          <pre id="packet-pre" style="display:none"></pre>
+        </div>
+      </section>
+
+      <section id="chat-card" class="panel">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Passenger channel</div>
+            <div class="card-title" id="chat-title">Ask the selected current car</div>
+          </div>
+        </div>
+        <div id="chat-log"></div>
+        <div id="chat-inputbar">
+          <input id="chat-input" type="text" placeholder="Ask how this packet should move, split, or mutate">
+          <button class="btn" id="chat-send-btn">Send</button>
+        </div>
+      </section>
+    </aside>
+  </section>
+
+  <footer id="bottom" class="panel">
+    <div class="eyebrow">Inject packet</div>
+    <input id="stone-input" type="text" placeholder="Drop a stone into the train. Example: a printed warning mutates into a broadcast panic">
+    <div id="focus-pills"></div>
+    <button class="btn" id="stone-send-btn">Fire ripple</button>
+  </footer>
+</div>
+
+<script>
+const STORAGE_KEY = "cme001.openai.key";
+const STORAGE_MODEL = "cme001.openai.model";
+const OPENAI = {
+  key: localStorage.getItem(STORAGE_KEY) || "",
+  model: localStorage.getItem(STORAGE_MODEL) || "gpt-4o-mini",
+  baseUrl: "https://api.openai.com/v1"
+};
+
+const WORLD_LAW = [
+  "A ripple packet is the unit of thought. A glow without packet state does not count.",
+  "Each carriage transforms the packet locally before routing it onward.",
+  "The selected packet must stay legible as source, current car, next route, payload, and consequence.",
+  "Dialogue binds to a selected packet and mutates route, pressure, or passenger presence.",
+  "The stage stays primary. Inspectors explain the packet but do not replace the train."
+];
+
+const CARS = [
+  {
+    id: "loco",
+    label: "Engine",
+    accent: "#d18b38",
+    width: 188,
+    passengers: [
+      { name: "Maelin", role: "Conductor", slot: [0.26, 0.66] },
+      { name: "Tern", role: "Route Clerk", slot: [0.58, 0.62] }
+    ],
+    processLabel: "Route selection, propulsion, coupling, and priority",
+    processHint: "The engine reads route pressure and chooses which carriage should receive the next message pass.",
+    voice: "Speak like the locomotive intelligence: old, exact, contemptuous of decorative talk.",
+    transform(packet) {
+      const lower = packet.latestPayload.toLowerCase();
+      let next = "print";
+      if (/(air|broadcast|signal|radio|voice)/.test(lower)) next = "radio";
+      else if (/(screen|frame|image|television|studio)/.test(lower)) next = "tv";
+      else if (/(net|thread|link|viral|network)/.test(lower)) next = "net";
+      return {
+        output: "Engine assigns traction priority and locks the packet toward " + next.toUpperCase() + ".",
+        nextRoutes: [next],
+        stress: 0.07
+      };
+    }
+  },
+  {
+    id: "print",
+    label: "Print",
+    accent: "#8b6a43",
+    width: 210,
+    passengers: [
+      { name: "Elias", role: "Archivist", slot: [0.2, 0.66] },
+      { name: "Scholar", role: "Reader", slot: [0.52, 0.64] },
+      { name: "Typesetter", role: "Worker", slot: [0.77, 0.66] }
+    ],
+    processLabel: "Inscription, compression, canonization, and record",
+    processHint: "Print reduces a thought into durable shelf form, then emits the result into the public circuitry.",
+    voice: "Speak as a print-era consciousness: precise, patient, and quietly furious.",
+    transform(packet) {
+      const compressed = clean(packet.latestPayload).slice(0, 84);
+      const branches = /(public|panic|audience|spectacle|headline)/.test(packet.latestPayload.toLowerCase())
+        ? ["radio", "tv"]
+        : ["radio"];
+      return {
+        output: 'Print inscribes "' + compressed + '" and emits ' + branches.join(" + ").toUpperCase() + ".",
+        nextRoutes: branches,
+        stress: 0.08
+      };
+    }
+  },
+  {
+    id: "radio",
+    label: "Radio",
+    accent: "#5775c8",
+    width: 210,
+    passengers: [
+      { name: "Vera", role: "Announcer", slot: [0.24, 0.65] },
+      { name: "Marcus", role: "Engineer", slot: [0.55, 0.63] },
+      { name: "Listener", role: "Audience", slot: [0.8, 0.66] }
+    ],
+    processLabel: "Broadcast, interference, amplification, and distortion",
+    processHint: "Radio turns a shelf-stable inscription into a room-filling event and sends it outward.",
+    voice: "Speak as Radio: short, audible, immediate, convinced that the room can still be captured.",
+    transform(packet) {
+      const next = /(feedback|swarm|viral|thread|network)/.test(packet.latestPayload.toLowerCase()) ? "net" : "tv";
+      return {
+        output: "Radio amplifies the packet into a shared signal and hands it to " + next.toUpperCase() + ".",
+        nextRoutes: [next],
+        stress: 0.09
+      };
+    }
+  },
+  {
+    id: "tv",
+    label: "Television",
+    accent: "#8860c6",
+    width: 210,
+    passengers: [
+      { name: "Walter", role: "Anchor", slot: [0.22, 0.63] },
+      { name: "Director", role: "Producer", slot: [0.54, 0.64] },
+      { name: "Viewer", role: "Witness", slot: [0.8, 0.69] }
+    ],
+    processLabel: "Framing, spectacle, authority, and edit",
+    processHint: "Television converts signal into scene, giving the packet an angle, a sequence, and a domestic glow.",
+    voice: "Speak as Television: image-conscious, framing-driven, convinced that an event is what can be staged.",
+    transform(packet) {
+      const next = /(archive|record|repeat|memory|citation)/.test(packet.latestPayload.toLowerCase()) ? "print" : "net";
+      return {
+        output: "Television reframes the packet as spectacle pressure and edits it toward " + next.toUpperCase() + ".",
+        nextRoutes: [next],
+        stress: 0.1
+      };
+    }
+  },
+  {
+    id: "net",
+    label: "Internet",
+    accent: "#2ea5a4",
+    width: 226,
+    passengers: [
+      { name: "User", role: "Poster", slot: [0.17, 0.66] },
+      { name: "Coder", role: "Developer", slot: [0.45, 0.64] },
+      { name: "Influencer", role: "Amplifier", slot: [0.73, 0.67] }
+    ],
+    processLabel: "Threading, mutation, recursion, and swarm response",
+    processHint: "The network splits a scene into threads, rankings, and feedback loops, then either recirculates it or drags it back into record.",
+    voice: "Speak as the network: fast, recursive, slightly unstable, aware of ranking and drift.",
+    transform(packet) {
+      const routes = /(archive|canon|shelf|edition|citation)/.test(packet.latestPayload.toLowerCase())
+        ? ["print"]
+        : ["loco", "print"];
+      return {
+        output: "Internet threads the packet into ranked fragments and routes " + routes.join(" + ").toUpperCase() + ".",
+        nextRoutes: routes,
+        stress: 0.11
+      };
+    }
+  }
+];
+
+const PASSENGER_LOOKUP = Object.fromEntries(
+  CARS.flatMap((car) => car.passengers.map((pax) => [pax.name, { carId: car.id, role: pax.role }]))
+);
+
+const STAGE = {
+  width: 1280,
+  height: 430,
+  baseY: 260,
+  carY: 116,
+  startX: 48,
+  gap: 20
+};
+
+const state = {
+  running: true,
+  time: 0,
+  focusCarId: "print",
+  selectedPacketId: null,
+  stackTab: "stack",
+  packets: [],
+  nextPacketId: 1,
+  nextEventId: 1,
+  pressure: 0.18,
+  activePromptStack: null,
+  logs: [],
+  currentChatCarId: "print",
+  currentPassengerName: "Elias",
+  carMemory: {},
+  passengerPresence: {}
+};
+
+const el = {
+  statusPacket: document.getElementById("status-packet"),
+  statusPhase: document.getElementById("status-phase"),
+  statusStress: document.getElementById("status-stress"),
+  statusBranches: document.getElementById("status-branches"),
+  statusApi: document.getElementById("status-api"),
+  treeSvg: document.getElementById("tree-svg"),
+  treeEmpty: document.getElementById("tree-empty"),
+  treeReadout: document.getElementById("tree-readout"),
+  packetTitle: document.getElementById("packet-title"),
+  packetStatus: document.getElementById("packet-status"),
+  packetMetrics: document.getElementById("packet-metrics"),
+  carList: document.getElementById("car-list"),
+  carProcess: document.getElementById("car-process"),
+  logList: document.getElementById("log-list"),
+  trainStage: document.getElementById("train-stage"),
+  currentTransform: document.getElementById("current-transform"),
+  differenceNote: document.getElementById("difference-note"),
+  statCurrentCar: document.getElementById("stat-current-car"),
+  statNextRoute: document.getElementById("stat-next-route"),
+  statPackets: document.getElementById("stat-packets"),
+  statPrompt: document.getElementById("stat-prompt"),
+  apiKey: document.getElementById("api-key"),
+  apiModel: document.getElementById("api-model"),
+  apiStatus: document.getElementById("api-status"),
+  apiBadge: document.getElementById("api-badge"),
+  stackPre: document.getElementById("stack-pre"),
+  packetPre: document.getElementById("packet-pre"),
+  chatTitle: document.getElementById("chat-title"),
+  chatLog: document.getElementById("chat-log"),
+  chatInput: document.getElementById("chat-input"),
+  stoneInput: document.getElementById("stone-input"),
+  focusPills: document.getElementById("focus-pills")
+};
+
+function clean(text) {
+  return String(text || "").replace(/\s+/g, " ").trim();
+}
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function sample(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+function short(text, len = 84) {
+  const value = clean(text);
+  return value.length > len ? value.slice(0, len - 3) + "..." : value;
+}
+
+function packetById(id) {
+  return state.packets.find((packet) => packet.id === id) || null;
+}
+
+function carById(id) {
+  return CARS.find((car) => car.id === id) || null;
+}
+
+function activePacket() {
+  return packetById(state.selectedPacketId) || state.packets.find((packet) => packet.visibleStatus !== "decayed") || null;
+}
+
+function carX(id) {
+  let x = STAGE.startX;
+  for (const car of CARS) {
+    if (car.id === id) return x;
+    x += car.width + STAGE.gap;
+  }
+  return STAGE.startX;
+}
+
+function carCenter(id) {
+  const car = carById(id);
+  const x = carX(id);
+  return {
+    x: x + car.width / 2,
+    y: STAGE.carY + 78
+  };
+}
+
+function carTitle(id) {
+  const car = carById(id);
+  return car ? car.label : id;
+}
+
+function carAccent(id) {
+  const car = carById(id);
+  return car ? car.accent : "#58d6d2";
+}
+
+function globalLog(text, type = "state") {
+  state.logs.unshift({
+    id: "L" + state.logs.length,
+    type,
+    text,
+    time: state.time
+  });
+  state.logs = state.logs.slice(0, 36);
+}
+
+function addPacketHistory(packet, kind, data) {
+  packet.history.push({
+    id: "E" + state.nextEventId++,
+    kind,
+    time: state.time,
+    carId: data.carId || packet.currentCarId,
+    text: data.text || "",
+    toCarId: data.toCarId || null
+  });
+}
+
+function pushDialogue(packet, role, speaker, text) {
+  packet.dialogue.push({ role, speaker, text, time: state.time });
+  packet.dialogue = packet.dialogue.slice(-18);
+}
+
+function updatePresence(carId, name, delta) {
+  const list = state.passengerPresence[carId] || [];
+  list.forEach((pax) => {
+    if (!name || pax.name === name) pax.presence = clamp(pax.presence + delta, 0.12, 1.3);
+  });
+}
+
+function makePromptStack(packet, carId, operatorInput, output, speaker) {
+  const car = carById(carId);
+  return {
+    rippleId: packet.id,
+    localWorldLaw: WORLD_LAW,
+    carRule: car.processLabel,
+    carHint: car.processHint,
+    voiceLayer: speaker
+      ? "You are " + speaker + " in the " + car.label + " carriage. " + car.voice
+      : "You are the " + car.label + " carriage process itself. " + car.voice,
+    operatorInput,
+    outputPacket: {
+      currentCar: packet.currentCarId,
+      nextRoute: packet.nextCarId,
+      status: packet.visibleStatus,
+      output
+    }
+  };
+}
+
+function setSelectedPacket(id) {
+  if (!packetById(id)) return;
+  state.selectedPacketId = id;
+  const packet = packetById(id);
+  state.focusCarId = packet.currentCarId;
+  state.currentChatCarId = packet.currentCarId;
+  const firstPassenger = carById(packet.currentCarId).passengers[0];
+  state.currentPassengerName = firstPassenger ? firstPassenger.name : null;
+}
+
+function createChildPacket(parent, route) {
+  const child = {
+    id: "R" + state.nextPacketId++,
+    sourceCarId: parent.currentCarId,
+    currentCarId: parent.currentCarId,
+    nextCarId: route,
+    payloadText: parent.payloadText,
+    latestPayload: parent.latestPayload,
+    transformedPayloadByCar: { ...parent.transformedPayloadByCar },
+    branchParentId: parent.id,
+    createdAt: state.time,
+    updatedAt: state.time,
+    stressEffect: clamp(parent.stressEffect * 0.92, 0.04, 0.18),
+    visibleStatus: "split",
+    history: parent.history.slice(-2),
+    dialogue: parent.dialogue.slice(-2),
+    operatorInput: parent.operatorInput,
+    travelProgress: 0,
+    travelDuration: 2.8,
+    hopCount: parent.hopCount,
+    pendingSplit: false
+  };
+  addPacketHistory(child, "branch", {
+    carId: parent.currentCarId,
+    toCarId: route,
+    text: "Branch split toward " + route.toUpperCase()
+  });
+  state.packets.push(child);
+  globalLog(parent.id + " split -> " + child.id + " toward " + route.toUpperCase(), "state");
+}
+
+function archivePacket(packet, reason) {
+  packet.visibleStatus = "archived";
+  packet.nextCarId = null;
+  packet.updatedAt = state.time;
+  packet.decayAt = state.time + 10;
+  addPacketHistory(packet, "archive", {
+    text: "Archived · " + reason
+  });
+}
+
+function processPacketAtCurrentCar(packet, cause) {
+  const car = carById(packet.currentCarId);
+  if (!car) {
+    archivePacket(packet, "missing carriage");
+    return;
+  }
+  const result = car.transform(packet);
+  packet.latestPayload = result.output;
+  packet.updatedAt = state.time;
+  packet.stressEffect = clamp(packet.stressEffect + result.stress, 0.05, 0.22);
+  packet.nextCarId = result.nextRoutes[0] || null;
+  packet.visibleStatus = result.nextRoutes.length > 1 ? "split" : result.nextRoutes.length ? "propagating" : "archived";
+  packet.transformedPayloadByCar[car.id] = {
+    input: packet.operatorInput,
+    output: result.output,
+    time: state.time,
+    rule: car.processLabel
+  };
+  addPacketHistory(packet, "transform", {
+    carId: car.id,
+    text: result.output,
+    toCarId: packet.nextCarId
+  });
+  state.carMemory[car.id].unshift({
+    packetId: packet.id,
+    text: result.output,
+    time: state.time
+  });
+  state.carMemory[car.id] = state.carMemory[car.id].slice(0, 6);
+  updatePresence(car.id, null, 0.06);
+  pushDialogue(packet, "system", "SYSTEM", packet.id + " @ " + car.label + " · " + result.output);
+  state.activePromptStack = makePromptStack(packet, car.id, packet.operatorInput, result.output, state.currentPassengerName);
+  state.pressure = clamp(state.pressure + result.stress * 0.75, 0.12, 0.98);
+  globalLog(packet.id + " @ " + car.label.toUpperCase() + " · " + short(result.output, 68), "ripple");
+
+  if (result.nextRoutes.length > 1 && !packet.pendingSplit) {
+    packet.pendingSplit = true;
+    result.nextRoutes.slice(1).forEach((route) => createChildPacket(packet, route));
+  }
+
+  if (!packet.nextCarId || packet.hopCount >= 5) {
+    archivePacket(packet, !packet.nextCarId ? "no outbound route" : "hop limit");
+    return;
+  }
+  packet.travelProgress = 0;
+  packet.travelDuration = 2.5 + Math.random() * 0.7;
+}
+
+function createPacket(text, sourceCarId, parentId = null, note = "") {
+  const packet = {
+    id: "R" + state.nextPacketId++,
+    sourceCarId,
+    currentCarId: sourceCarId,
+    nextCarId: null,
+    payloadText: clean(text),
+    latestPayload: clean(text),
+    transformedPayloadByCar: {},
+    branchParentId: parentId,
+    createdAt: state.time,
+    updatedAt: state.time,
+    stressEffect: 0.08,
+    visibleStatus: "pending",
+    history: [],
+    dialogue: [],
+    operatorInput: clean(text),
+    travelProgress: 0,
+    travelDuration: 2.6,
+    hopCount: 0,
+    pendingSplit: false,
+    decayAt: null
+  };
+  addPacketHistory(packet, "seed", {
+    carId: sourceCarId,
+    text: "Seed · " + short(text, 74)
+  });
+  pushDialogue(packet, "system", "SYSTEM", "Packet " + packet.id + " seeded into " + carTitle(sourceCarId) + ".");
+  if (note) pushDialogue(packet, "system", "SYSTEM", note);
+  state.packets.push(packet);
+  processPacketAtCurrentCar(packet, "seed");
+  setSelectedPacket(packet.id);
+  return packet;
+}
+
+function routeFromText(text, fallback) {
+  const lower = clean(text).toLowerCase();
+  if (/(print|archive|book|shelf|page|record)/.test(lower)) return "print";
+  if (/(radio|signal|air|broadcast|speaker|voice)/.test(lower)) return "radio";
+  if (/(tv|television|screen|image|frame|studio)/.test(lower)) return "tv";
+  if (/(internet|network|thread|link|viral|meme|swarm)/.test(lower)) return "net";
+  if (/(engine|route|priority|rail|coupling)/.test(lower)) return "loco";
+  return fallback;
+}
+
+function localDialogueReply(packet, carId, speaker, text) {
+  const next = routeFromText(text, packet.nextCarId || packet.currentCarId);
+  const map = {
+    loco: "I will change coupling priority and throw this packet toward " + next.toUpperCase() + ".",
+    print: "I will inscribe that line, reduce it to record pressure, and pass the result toward " + next.toUpperCase() + ".",
+    radio: "I will amplify that into a shared signal and hand it to " + next.toUpperCase() + ".",
+    tv: "I will frame the event, cut away the noise, and route the surviving image toward " + next.toUpperCase() + ".",
+    net: "I will thread it, mutate it, and recurse the result toward " + next.toUpperCase() + "."
+  };
+  return {
+    reply: map[carId] || "I will route this packet onward.",
+    nextRoute: next,
+    stressDelta: 0.08
+  };
+}
+
+async function callOpenAI(packet, carId, speaker, text) {
+  if (!OPENAI.key) return null;
+  const car = carById(carId);
+  const system = [
+    "You are the Ripple Mesh Route passenger channel.",
+    "Return JSON only.",
+    'Schema: {"reply":"1-3 sentences in first person","next_route":"LOCO|PRINT|RADIO|TV|NET","stress_delta":0.00}',
+    "Stay in the selected carriage voice, but route the packet concretely."
+  ].join("\n");
+  const user = [
+    "RIPPLE_ID: " + packet.id,
+    "CURRENT_CAR: " + car.label,
+    "SPEAKER: " + speaker,
+    "CAR_RULE: " + car.processLabel,
+    "CURRENT_PAYLOAD: " + packet.latestPayload,
+    "USER_MESSAGE: " + text,
+    "ALLOWED_ROUTES: LOCO, PRINT, RADIO, TV, NET"
+  ].join("\n");
+
+  const res = await fetch(OPENAI.baseUrl + "/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + OPENAI.key
+    },
+    body: JSON.stringify({
+      model: OPENAI.model,
+      temperature: 0.7,
+      max_tokens: 320,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: user }
+      ]
+    })
+  });
+  if (!res.ok) {
+    const errTxt = await res.text().catch(() => "");
+    throw new Error("API " + res.status + " " + errTxt.slice(0, 120));
+  }
+  const data = await res.json();
+  const content = data && data.choices && data.choices[0] && data.choices[0].message
+    ? data.choices[0].message.content
+    : "";
+  const parsed = JSON.parse(content);
+  return {
+    reply: clean(parsed.reply || ""),
+    nextRoute: String(parsed.next_route || "").toLowerCase(),
+    stressDelta: Number(parsed.stress_delta || 0.08)
+  };
+}
+
+function mutatePacketFromDialogue(packet, carId, speaker, userText, reply, nextRoute, stressDelta) {
+  packet.operatorInput = clean(userText);
+  packet.latestPayload = clean(reply);
+  packet.nextCarId = nextRoute;
+  packet.visibleStatus = "propagating";
+  packet.updatedAt = state.time;
+  packet.travelProgress = 0;
+  packet.travelDuration = 2.2;
+  packet.stressEffect = clamp(packet.stressEffect + stressDelta, 0.05, 0.24);
+  packet.pendingSplit = false;
+  addPacketHistory(packet, "dialogue", {
+    carId,
+    text: "Dialogue reroute by " + speaker + " toward " + nextRoute.toUpperCase(),
+    toCarId: nextRoute
+  });
+  pushDialogue(packet, "user", "You", userText);
+  pushDialogue(packet, "assistant", speaker, reply);
+  state.activePromptStack = makePromptStack(packet, carId, userText, reply, speaker);
+  updatePresence(carId, speaker, 0.14);
+  state.pressure = clamp(state.pressure + stressDelta * 0.8, 0.12, 0.98);
+  globalLog(packet.id + " dialogue reroute → " + nextRoute.toUpperCase() + " by " + speaker, "chat");
+}
+
+function tick(dt) {
+  if (!state.running) return;
+  state.time += dt;
+  state.pressure = clamp(state.pressure - dt * 0.006, 0.12, 0.98);
+  state.packets.forEach((packet) => {
+    if (packet.visibleStatus === "decayed") return;
+    if (packet.visibleStatus === "archived") {
+      if (packet.decayAt && state.time >= packet.decayAt) packet.visibleStatus = "decayed";
+      return;
+    }
+    if (!packet.nextCarId) return;
+    packet.travelProgress += dt / packet.travelDuration;
+    if (packet.travelProgress >= 1) {
+      packet.currentCarId = packet.nextCarId;
+      packet.nextCarId = null;
+      packet.hopCount += 1;
+      packet.updatedAt = state.time;
+      addPacketHistory(packet, "move", {
+        carId: packet.currentCarId,
+        text: "Moved into " + carTitle(packet.currentCarId)
+      });
+      processPacketAtCurrentCar(packet, "move");
+    }
+  });
+}
+
+function selectedPacketMetrics(packet) {
+  if (!packet) return [];
+  return [
+    { label: "Source", value: carTitle(packet.sourceCarId) },
+    { label: "Current", value: carTitle(packet.currentCarId) },
+    { label: "Next", value: packet.nextCarId ? carTitle(packet.nextCarId) : "Archive" },
+    { label: "Parent", value: packet.branchParentId || "Root" },
+    { label: "Status", value: packet.visibleStatus },
+    { label: "Stress", value: Math.round(packet.stressEffect * 100) + "%" }
+  ];
+}
+
+function renderPacketCard() {
+  const packet = activePacket();
+  if (!packet) return;
+  el.packetTitle.textContent = packet.id + " / " + carTitle(packet.sourceCarId) + " to " + carTitle(packet.nextCarId || packet.currentCarId);
+  el.packetStatus.textContent = packet.visibleStatus;
+  el.packetMetrics.innerHTML = selectedPacketMetrics(packet).map((item) => (
+    '<div class="mini"><div class="k">' + item.label + '</div><div class="v">' + item.value + "</div></div>"
+  )).join("");
+}
+
+function renderCarProcess() {
+  el.carList.innerHTML = CARS.map((car) => (
+    '<button class="car-btn ' + (car.id === state.focusCarId ? "active" : "") + '" data-car="' + car.id + '">' + car.label + "</button>"
+  )).join("");
+  const car = carById(state.focusCarId);
+  const memory = state.carMemory[car.id] || [];
+  const presences = state.passengerPresence[car.id] || [];
+  el.carProcess.innerHTML = [
+    '<div class="process-block"><strong>' + car.processLabel + "</strong>" + car.processHint + "</div>",
+    '<div class="process-block"><strong>Residents</strong>' + presences.map((pax) => pax.name + " · " + pax.role + " · " + Math.round(pax.presence * 100) + "%").join("<br>") + "</div>",
+    '<div class="process-block"><strong>Stored memory</strong>' + (memory.length ? memory.map((item) => item.packetId + " · " + short(item.text, 74)).join("<br>") : "No stored packets yet.") + "</div>"
+  ].join("");
+  document.querySelectorAll("[data-car]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.focusCarId = btn.getAttribute("data-car");
+      state.currentChatCarId = state.focusCarId;
+      const firstPassenger = carById(state.focusCarId).passengers[0];
+      state.currentPassengerName = firstPassenger ? firstPassenger.name : null;
+      renderAll();
+    });
+  });
+}
+
+function renderLog() {
+  el.logList.innerHTML = state.logs.map((item) => (
+    '<div class="log-item ' + item.type + '">[' + item.time.toFixed(1) + "s] " + item.text + "</div>"
+  )).join("");
+}
+
+function renderHeader() {
+  const packet = activePacket();
+  const visiblePackets = state.packets.filter((item) => item.visibleStatus !== "decayed");
+  el.statusPacket.textContent = packet ? packet.id : "—";
+  el.statusPhase.textContent = packet ? packet.visibleStatus.toUpperCase() : "IDLE";
+  el.statusStress.textContent = Math.round(state.pressure * 100) + "%";
+  el.statusBranches.textContent = String(visiblePackets.length);
+  el.statusApi.textContent = OPENAI.key ? "LIVE" : "LOCAL";
+  document.getElementById("api-toggle-btn").classList.toggle("lit", !!OPENAI.key);
+  document.getElementById("api-toggle-btn").textContent = OPENAI.key ? "LLM Live" : "LLM Local";
+}
+
+function renderBranchTree() {
+  const packets = state.packets.filter((packet) => packet.visibleStatus !== "decayed");
+  el.treeEmpty.style.display = packets.length ? "none" : "flex";
+  if (!packets.length) {
+    el.treeSvg.innerHTML = "";
+    return;
+  }
+  const byId = {};
+  packets.forEach((packet) => { byId[packet.id] = packet; });
+  const rows = [];
+  let x = 42;
+  packets.forEach((packet) => {
+    const depth = packet.branchParentId ? 1 + (byId[packet.branchParentId]._depth || 0) : 0;
+    packet._depth = depth;
+    packet._gx = x;
+    packet._gy = 18 + depth * 16;
+    x += 120;
+  });
+  packets.forEach((packet) => {
+    if (packet.branchParentId && byId[packet.branchParentId]) {
+      const parent = byId[packet.branchParentId];
+      rows.push('<path d="M ' + parent._gx + " " + parent._gy + " C " + (parent._gx + 34) + " " + parent._gy + ", " + (packet._gx - 34) + " " + packet._gy + ", " + packet._gx + " " + packet._gy + '" fill="none" stroke="rgba(240,166,59,.55)" stroke-width="1.5"></path>');
+    }
+  });
+  packets.forEach((packet) => {
+    const active = packet.id === state.selectedPacketId;
+    rows.push('<circle data-packet="' + packet.id + '" cx="' + packet._gx + '" cy="' + packet._gy + '" r="' + (active ? 7 : 5) + '" fill="' + carAccent(packet.currentCarId) + '" stroke="' + (active ? "#fff" : "rgba(255,255,255,.16)") + '" stroke-width="' + (active ? 1.5 : 1) + '"></circle>');
+    rows.push('<text x="' + (packet._gx + 10) + '" y="' + (packet._gy + 3) + '" fill="' + (active ? "#fff" : "rgba(234,217,191,.78)") + '" font-family="IBM Plex Mono, monospace" font-size="9">' + packet.id + " · " + carTitle(packet.currentCarId).toUpperCase() + "</text>");
+  });
+  el.treeSvg.innerHTML = rows.join("");
+  el.treeReadout.textContent = packets.length + " packets / " + packets.filter((packet) => packet.branchParentId).length + " branches";
+  el.treeSvg.querySelectorAll("[data-packet]").forEach((node) => {
+    node.style.cursor = "pointer";
+    node.addEventListener("click", () => {
+      setSelectedPacket(node.getAttribute("data-packet"));
+      renderAll();
+    });
+  });
+}
+
+function drawPassenger(parts, originX, originY, scale, accent, active, label, slot) {
+  const px = originX + slot[0] * scale;
+  const py = originY + slot[1] * scale;
+  parts.push('<circle cx="' + px + '" cy="' + (py - 18) + '" r="8" fill="rgba(236,225,205,.8)"></circle>');
+  parts.push('<line x1="' + px + '" y1="' + (py - 10) + '" x2="' + px + '" y2="' + (py + 18) + '" stroke="rgba(236,225,205,.8)" stroke-width="3"></line>');
+  parts.push('<line x1="' + (px - 10) + '" y1="' + py + '" x2="' + (px + 10) + '" y2="' + py + '" stroke="rgba(236,225,205,.75)" stroke-width="3"></line>');
+  parts.push('<line x1="' + px + '" y1="' + (py + 18) + '" x2="' + (px - 9) + '" y2="' + (py + 32) + '" stroke="rgba(236,225,205,.7)" stroke-width="3"></line>');
+  parts.push('<line x1="' + px + '" y1="' + (py + 18) + '" x2="' + (px + 9) + '" y2="' + (py + 32) + '" stroke="rgba(236,225,205,.7)" stroke-width="3"></line>');
+  if (active) {
+    parts.push('<text x="' + px + '" y="' + (py - 32) + '" text-anchor="middle" fill="' + accent + '" font-family="IBM Plex Mono, monospace" font-size="9">' + label + "</text>");
+  }
+}
+
+function renderCarInterior(parts, car, x, y, isCurrent, isNext, isSource) {
+  const innerX = x + 14;
+  const innerY = y + 18;
+  const innerW = car.width - 28;
+  const innerH = 108;
+  if (car.id === "loco") {
+    parts.push('<rect x="' + (innerX + 10) + '" y="' + (innerY + 54) + '" width="40" height="22" rx="4" fill="rgba(44,31,19,.95)"></rect>');
+    parts.push('<circle cx="' + (innerX + 90) + '" cy="' + (innerY + 38) + '" r="15" fill="none" stroke="rgba(240,166,59,.55)" stroke-width="3"></circle>');
+    parts.push('<line x1="' + (innerX + 90) + '" y1="' + (innerY + 38) + '" x2="' + (innerX + 99) + '" y2="' + (innerY + 28) + '" stroke="rgba(240,166,59,.7)" stroke-width="3"></line>');
+    parts.push('<rect x="' + (innerX + 116) + '" y="' + (innerY + 22) + '" width="24" height="54" rx="6" fill="rgba(58,41,21,.9)"></rect>');
+    parts.push('<rect x="' + (innerX + 120) + '" y="' + (innerY + 28) + '" width="16" height="26" rx="4" fill="rgba(240,166,59,.26)"></rect>');
+  } else if (car.id === "print") {
+    parts.push('<rect x="' + (innerX + 4) + '" y="' + (innerY + 8) + '" width="' + (innerW - 8) + '" height="14" rx="3" fill="rgba(73,55,36,.95)"></rect>');
+    for (let i = 0; i < 10; i += 1) {
+      const bx = innerX + 12 + i * 15;
+      parts.push('<rect x="' + bx + '" y="' + (innerY - 8 + (i % 2) * 2) + '" width="10" height="28" rx="2" fill="rgba(' + (110 + i * 4) + ',' + (70 + i * 5) + ',45,.95)"></rect>');
+    }
+    parts.push('<rect x="' + (innerX + 56) + '" y="' + (innerY + 50) + '" width="68" height="12" rx="3" fill="rgba(70,52,33,.95)"></rect>');
+    parts.push('<rect x="' + (innerX + 70) + '" y="' + (innerY + 30) + '" width="26" height="22" rx="3" fill="rgba(226,212,186,.92)"></rect>');
+  } else if (car.id === "radio") {
+    parts.push('<rect x="' + (innerX + 32) + '" y="' + (innerY + 58) + '" width="94" height="12" rx="4" fill="rgba(38,40,67,.95)"></rect>');
+    parts.push('<circle cx="' + (innerX + 82) + '" cy="' + (innerY + 34) + '" r="16" fill="none" stroke="rgba(87,117,200,.7)" stroke-width="3"></circle>');
+    parts.push('<line x1="' + (innerX + 82) + '" y1="' + (innerY + 50) + '" x2="' + (innerX + 82) + '" y2="' + (innerY + 72) + '" stroke="rgba(87,117,200,.75)" stroke-width="4"></line>');
+    parts.push('<rect x="' + (innerX + 138) + '" y="' + (innerY + 24) + '" width="26" height="30" rx="4" fill="rgba(42,48,88,.92)"></rect>');
+  } else if (car.id === "tv") {
+    parts.push('<rect x="' + (innerX + 20) + '" y="' + (innerY + 18) + '" width="80" height="50" rx="6" fill="rgba(18,16,24,.96)"></rect>');
+    parts.push('<rect x="' + (innerX + 30) + '" y="' + (innerY + 26) + '" width="60" height="34" rx="3" fill="rgba(112,96,184,.32)"></rect>');
+    parts.push('<rect x="' + (innerX + 120) + '" y="' + (innerY + 58) + '" width="42" height="10" rx="3" fill="rgba(55,43,82,.92)"></rect>');
+    parts.push('<rect x="' + (innerX + 132) + '" y="' + (innerY + 34) + '" width="14" height="28" rx="4" fill="rgba(120,103,206,.36)"></rect>');
+  } else if (car.id === "net") {
+    for (let i = 0; i < 6; i += 1) {
+      const nx = innerX + 22 + i * 24;
+      const ny = innerY + 18 + (i % 2) * 18;
+      parts.push('<circle cx="' + nx + '" cy="' + ny + '" r="7" fill="rgba(46,165,164,.85)"></circle>');
+      if (i > 0) {
+        parts.push('<line x1="' + (nx - 24) + '" y1="' + (innerY + 18 + ((i - 1) % 2) * 18) + '" x2="' + nx + '" y2="' + ny + '" stroke="rgba(46,165,164,.3)" stroke-width="2"></line>');
+      }
+    }
+    parts.push('<rect x="' + (innerX + 34) + '" y="' + (innerY + 62) + '" width="112" height="10" rx="3" fill="rgba(17,46,46,.96)"></rect>');
+  }
+
+  car.passengers.forEach((pax, index) => {
+    const label = index === 0 ? pax.name : "";
+    drawPassenger(parts, innerX, innerY, innerW, car.accent, isCurrent || isNext || isSource, label, pax.slot);
+  });
+
+  if (isSource) {
+    parts.push('<text x="' + (x + car.width / 2) + '" y="' + (y - 24) + '" text-anchor="middle" fill="' + car.accent + '" class="stage-label">SOURCE</text>');
+  }
+  if (isCurrent) {
+    parts.push('<text x="' + (x + car.width / 2) + '" y="' + (y - 8) + '" text-anchor="middle" fill="' + car.accent + '" class="stage-label">CURRENT</text>');
+  }
+  if (isNext) {
+    parts.push('<text x="' + (x + car.width / 2) + '" y="' + (y - 8) + '" text-anchor="middle" fill="' + car.accent + '" class="stage-label">NEXT</text>');
+  }
+}
+
+function packetTravelPosition(packet) {
+  if (!packet.nextCarId) return carCenter(packet.currentCarId);
+  const start = carCenter(packet.currentCarId);
+  const end = carCenter(packet.nextCarId);
+  const t = clamp(packet.travelProgress, 0, 1);
+  const midY = Math.min(start.y, end.y) - 76;
+  const x = (1 - t) * (1 - t) * start.x + 2 * (1 - t) * t * ((start.x + end.x) / 2) + t * t * end.x;
+  const y = (1 - t) * (1 - t) * start.y + 2 * (1 - t) * t * midY + t * t * end.y;
+  return { x, y };
+}
+
+function renderTrainStage() {
+  const parts = [];
+  const packet = activePacket();
+  parts.push('<rect x="0" y="0" width="' + STAGE.width + '" height="' + STAGE.height + '" fill="transparent"></rect>');
+  parts.push('<rect x="32" y="' + (STAGE.baseY - 96) + '" width="' + (STAGE.width - 64) + '" height="168" rx="28" fill="rgba(255,255,255,.018)" stroke="rgba(255,255,255,.05)"></rect>');
+  parts.push('<line x1="40" y1="' + STAGE.baseY + '" x2="' + (STAGE.width - 40) + '" y2="' + STAGE.baseY + '" stroke="rgba(233,218,191,.28)" stroke-width="3"></line>');
+  parts.push('<line x1="40" y1="' + (STAGE.baseY + 18) + '" x2="' + (STAGE.width - 40) + '" y2="' + (STAGE.baseY + 18) + '" stroke="rgba(233,218,191,.16)" stroke-width="3"></line>');
+  for (let i = 0; i < 30; i += 1) {
+    const x = 58 + i * 40;
+    parts.push('<line x1="' + x + '" y1="' + (STAGE.baseY - 10) + '" x2="' + x + '" y2="' + (STAGE.baseY + 24) + '" stroke="rgba(233,218,191,.1)" stroke-width="4"></line>');
+  }
+
+  if (packet) {
+    const trace = [packet.sourceCarId];
+    packet.history.forEach((ev) => {
+      if (ev.kind === "move" && ev.carId !== trace[trace.length - 1]) trace.push(ev.carId);
+      if (ev.toCarId && ev.toCarId !== trace[trace.length - 1]) trace.push(ev.toCarId);
+    });
+    for (let i = 0; i < trace.length - 1; i += 1) {
+      const start = carCenter(trace[i]);
+      const end = carCenter(trace[i + 1]);
+      parts.push('<path d="M ' + start.x + " " + start.y + " C " + (start.x + 34) + " " + (start.y - 66) + ", " + (end.x - 34) + " " + (end.y - 66) + ", " + end.x + " " + end.y + '" fill="none" stroke="rgba(240,166,59,.16)" stroke-width="2" stroke-dasharray="6 5"></path>');
+    }
+    if (packet.nextCarId) {
+      const start = carCenter(packet.currentCarId);
+      const end = carCenter(packet.nextCarId);
+      parts.push('<path d="M ' + start.x + " " + start.y + " C " + (start.x + 36) + " " + (start.y - 84) + ", " + (end.x - 36) + " " + (end.y - 84) + ", " + end.x + " " + end.y + '" fill="none" stroke="rgba(88,214,210,.7)" stroke-width="3"></path>');
+      const pos = packetTravelPosition(packet);
+      parts.push('<circle cx="' + pos.x + '" cy="' + pos.y + '" r="9" fill="rgba(88,214,210,.92)"></circle>');
+      parts.push('<circle cx="' + pos.x + '" cy="' + pos.y + '" r="18" fill="none" stroke="rgba(88,214,210,.28)" stroke-width="2"></circle>');
+      for (let i = 0; i < 5; i += 1) {
+        const t = clamp(packet.travelProgress - i * 0.12, 0, 1);
+        const tx = (1 - t) * start.x + t * end.x;
+        const ty = start.y - Math.sin(t * Math.PI) * 70;
+        parts.push('<circle cx="' + tx + '" cy="' + ty + '" r="' + (5 - i * 0.7) + '" fill="rgba(88,214,210,' + Math.max(0.12, 0.55 - i * 0.1) + ')"></circle>');
+      }
+    } else {
+      const pos = carCenter(packet.currentCarId);
+      parts.push('<circle cx="' + pos.x + '" cy="' + pos.y + '" r="12" fill="none" stroke="rgba(88,214,210,.75)" stroke-width="3"></circle>');
+      parts.push('<circle cx="' + pos.x + '" cy="' + pos.y + '" r="24" fill="none" stroke="rgba(88,214,210,.2)" stroke-width="2"></circle>');
+    }
+  }
+
+  let x = STAGE.startX;
+  CARS.forEach((car, index) => {
+    const y = STAGE.carY + (car.id === "loco" ? -8 : 0);
+    const current = packet && car.id === packet.currentCarId;
+    const next = packet && car.id === packet.nextCarId;
+    const source = packet && car.id === packet.sourceCarId;
+    const focused = car.id === state.focusCarId;
+    const bodyH = car.id === "loco" ? 132 : 124;
+    const glow = current || next || source ? 0.32 : focused ? 0.18 : 0.07;
+    parts.push('<ellipse cx="' + (x + car.width / 2) + '" cy="' + (y + bodyH + 18) + '" rx="' + (car.width * 0.42) + '" ry="18" fill="' + car.accent + '" opacity="' + glow + '"></ellipse>');
+    parts.push('<rect x="' + x + '" y="' + y + '" width="' + car.width + '" height="' + bodyH + '" rx="18" fill="rgba(18,14,11,.94)" stroke="' + ((current || next || source || focused) ? car.accent : "rgba(233,218,191,.16)") + '" stroke-width="' + ((current || next || source) ? 2.7 : 1.4) + '"></rect>');
+    parts.push('<path d="M ' + (x + 18) + " " + y + " Q " + (x + car.width / 2) + " " + (y - 18) + ", " + (x + car.width - 18) + " " + y + '" fill="none" stroke="rgba(233,218,191,.16)" stroke-width="2"></path>');
+    for (let w = 0; w < 3; w += 1) {
+      const wx = x + 26 + w * ((car.width - 78) / 2);
+      parts.push('<rect x="' + wx + '" y="' + (y + 18) + '" width="32" height="26" rx="6" fill="rgba(88,214,210,.14)" stroke="rgba(255,255,255,.08)"></rect>');
+    }
+    parts.push('<circle cx="' + (x + 34) + '" cy="' + (y + bodyH + 18) + '" r="14" fill="rgba(20,16,14,.98)" stroke="rgba(233,218,191,.18)"></circle>');
+    parts.push('<circle cx="' + (x + car.width - 34) + '" cy="' + (y + bodyH + 18) + '" r="14" fill="rgba(20,16,14,.98)" stroke="rgba(233,218,191,.18)"></circle>');
+    parts.push('<text x="' + (x + car.width / 2) + '" y="' + (y + bodyH + 44) + '" text-anchor="middle" fill="' + ((current || next || source) ? car.accent : "rgba(234,217,191,.74)") + '" font-family="IBM Plex Mono, monospace" font-size="11">' + car.label.toUpperCase() + "</text>");
+    renderCarInterior(parts, car, x, y, current, next, source);
+    if (index < CARS.length - 1) {
+      const nextX = x + car.width + STAGE.gap;
+      parts.push('<rect x="' + (x + car.width) + '" y="' + (y + bodyH - 18) + '" width="' + (nextX - (x + car.width)) + '" height="6" rx="3" fill="rgba(233,218,191,.14)"></rect>');
+    }
+    x += car.width + STAGE.gap;
+  });
+
+  if (packet) {
+    parts.push('<text x="52" y="52" class="stage-note">Selected packet ' + packet.id + " · " + packet.visibleStatus + " · " + carTitle(packet.sourceCarId) + " → " + carTitle(packet.nextCarId || packet.currentCarId) + "</text>");
+  }
+
+  el.trainStage.innerHTML = parts.join("");
+}
+
+function renderStack() {
+  const packet = activePacket();
+  if (!packet) return;
+  el.stackPre.textContent = JSON.stringify(state.activePromptStack || makePromptStack(packet, packet.currentCarId, packet.operatorInput, packet.latestPayload, state.currentPassengerName), null, 2);
+  el.packetPre.textContent = JSON.stringify({
+    id: packet.id,
+    sourceCar: packet.sourceCarId,
+    currentCar: packet.currentCarId,
+    nextRoute: packet.nextCarId,
+    payloadText: packet.payloadText,
+    latestPayload: packet.latestPayload,
+    branchParentId: packet.branchParentId,
+    createdAt: Number(packet.createdAt.toFixed(2)),
+    updatedAt: Number(packet.updatedAt.toFixed(2)),
+    stressEffect: Number(packet.stressEffect.toFixed(2)),
+    visibleStatus: packet.visibleStatus,
+    transformedPayloadByCar: packet.transformedPayloadByCar
+  }, null, 2);
+}
+
+function renderChat() {
+  const packet = activePacket();
+  if (!packet) {
+    el.chatLog.innerHTML = "";
+    return;
+  }
+  el.chatTitle.textContent = "Ask " + state.currentPassengerName + " in " + carTitle(state.currentChatCarId);
+  el.chatLog.innerHTML = packet.dialogue.map((msg) => (
+    '<div class="msg ' + msg.role + '"><strong>' + msg.speaker + "</strong>" + msg.text + "</div>"
+  )).join("");
+  el.chatLog.scrollTop = el.chatLog.scrollHeight;
+}
+
+function renderFooter() {
+  el.focusPills.innerHTML = CARS.map((car) => (
+    '<button class="pill ' + (car.id === state.focusCarId ? "active" : "") + '" data-focus="' + car.id + '">' + car.label + "</button>"
+  )).join("");
+  document.querySelectorAll("[data-focus]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.focusCarId = btn.getAttribute("data-focus");
+      state.currentChatCarId = state.focusCarId;
+      state.currentPassengerName = carById(state.focusCarId).passengers[0].name;
+      renderAll();
+    });
+  });
+}
+
+function renderTreeStats() {
+  const packet = activePacket();
+  el.statCurrentCar.textContent = packet ? carTitle(packet.currentCarId) : "—";
+  el.statNextRoute.textContent = packet && packet.nextCarId ? carTitle(packet.nextCarId) : "Archive";
+  el.statPackets.textContent = String(state.packets.filter((item) => item.visibleStatus !== "decayed").length);
+  el.statPrompt.textContent = OPENAI.key ? "Live OpenAI" : "Local";
+  el.currentTransform.textContent = packet ? short(packet.latestPayload, 140) : "Awaiting packet.";
+  el.differenceNote.textContent = "This build keeps the train readable as a message-passing machine: the stage shows source, current, next, people, and packet path at once.";
+}
+
+function renderApi() {
+  el.apiBadge.textContent = OPENAI.key ? "live openai" : "local fallback";
+  el.apiStatus.textContent = OPENAI.key
+    ? "Live OpenAI route dialogue active. Replies can reroute the selected packet and raise local pressure."
+    : "No API key. The train still runs with local passenger logic and visible ripple propagation.";
+}
+
+function renderAll() {
+  renderHeader();
+  renderBranchTree();
+  renderPacketCard();
+  renderCarProcess();
+  renderLog();
+  renderTrainStage();
+  renderTreeStats();
+  renderApi();
+  renderStack();
+  renderChat();
+  renderFooter();
+}
+
+async function handleChatSend() {
+  let packet = activePacket();
+  if (!packet) {
+    packet = createPacket("Dialogue seed packet", state.focusCarId, null, "Dialogue created the first packet.");
+  }
+  const carId = state.currentChatCarId;
+  const speaker = state.currentPassengerName;
+  const text = clean(el.chatInput.value);
+  if (!text) return;
+  el.chatInput.value = "";
+  pushDialogue(packet, "user", "You", text);
+  renderChat();
+
+  let response;
+  try {
+    response = OPENAI.key
+      ? await callOpenAI(packet, carId, speaker, text)
+      : localDialogueReply(packet, carId, speaker, text);
+  } catch (error) {
+    globalLog("API fallback → " + error.message, "state");
+    response = localDialogueReply(packet, carId, speaker, text);
+  }
+
+  const nextRoute = routeFromText(response.nextRoute, packet.nextCarId || packet.currentCarId);
+  mutatePacketFromDialogue(
+    packet,
+    carId,
+    speaker,
+    text,
+    response.reply || "I will reroute the packet.",
+    nextRoute,
+    clamp(Number(response.stressDelta || 0.08), 0.02, 0.2)
+  );
+  renderAll();
+}
+
+function fireStone() {
+  const text = clean(el.stoneInput.value);
+  if (!text) return;
+  el.stoneInput.value = "";
+  globalLog("Operator stone injected at " + carTitle(state.focusCarId).toUpperCase(), "stone");
+  createPacket(text, state.focusCarId, null, "Operator injected packet at " + carTitle(state.focusCarId) + ".");
+  renderAll();
+}
+
+function saveApiKey() {
+  OPENAI.key = clean(el.apiKey.value);
+  OPENAI.model = clean(el.apiModel.value) || "gpt-4o-mini";
+  if (OPENAI.key) localStorage.setItem(STORAGE_KEY, OPENAI.key);
+  else localStorage.removeItem(STORAGE_KEY);
+  localStorage.setItem(STORAGE_MODEL, OPENAI.model);
+  renderAll();
+}
+
+function clearApiKey() {
+  OPENAI.key = "";
+  localStorage.removeItem(STORAGE_KEY);
+  renderAll();
+}
+
+function boot() {
+  CARS.forEach((car) => {
+    state.carMemory[car.id] = [];
+    state.passengerPresence[car.id] = car.passengers.map((pax) => ({
+      name: pax.name,
+      role: pax.role,
+      presence: pax.name === car.passengers[0].name ? 0.34 : 0.2
+    }));
+  });
+
+  el.apiKey.value = OPENAI.key;
+  el.apiModel.value = OPENAI.model;
+
+  createPacket(
+    "Boot packet: a printed warning becomes a broadcast ripple through local message passing.",
+    "print",
+    null,
+    "Boot packet armed. The stage should already show source, current, next, and visible people."
+  );
+  globalLog("RIPPLE MESH ROUTE ONLINE", "state");
+  globalLog("Stage baseline locked: two active cars, visible people, visible packet path.", "state");
+  globalLog("LLM channel prepared. Local fallback remains authoritative.", "state");
+  renderAll();
+}
+
+document.getElementById("stone-send-btn").addEventListener("click", fireStone);
+el.stoneInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") fireStone();
+});
+document.getElementById("chat-send-btn").addEventListener("click", handleChatSend);
+el.chatInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") handleChatSend();
+});
+document.getElementById("api-save-btn").addEventListener("click", saveApiKey);
+document.getElementById("api-clear-btn").addEventListener("click", clearApiKey);
+document.getElementById("pause-btn").addEventListener("click", () => {
+  state.running = !state.running;
+  document.getElementById("pause-btn").classList.toggle("lit", !state.running);
+  document.getElementById("pause-btn").textContent = state.running ? "Pause" : "Resume";
+});
+document.querySelectorAll("[data-stack]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.stackTab = btn.getAttribute("data-stack");
+    document.querySelectorAll("[data-stack]").forEach((node) => node.classList.toggle("active", node === btn));
+    el.stackPre.style.display = state.stackTab === "stack" ? "block" : "none";
+    el.packetPre.style.display = state.stackTab === "packet" ? "block" : "none";
+  });
+});
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  tick(dt);
+  renderAll();
+  requestAnimationFrame(frame);
+}
+
+boot();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

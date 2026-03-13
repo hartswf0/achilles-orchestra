@@ -1,0 +1,2889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ACHILLES // PHOTOSPHERE ORCHESTRA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=EB+Garamond:ital,wght@0,400;1,400&family=Cinzel:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #04060b;
+  --panel: rgba(8, 11, 18, 0.92);
+  --panel-strong: rgba(5, 8, 14, 0.96);
+  --border: rgba(0, 229, 255, 0.18);
+  --cyan: #00e5ff;
+  --amber: #ffb000;
+  --green: #00ff88;
+  --red: #ff4d5d;
+  --violet: #bd6dff;
+  --pink: #ff4cc6;
+  --ink: #c4d1e2;
+  --dim: #5d6a81;
+  --mono: "Share Tech Mono", monospace;
+  --serif: "EB Garamond", serif;
+  --display: "Cinzel", serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.18) 2px, rgba(0,0,0,0.18) 4px);
+  pointer-events: none;
+  z-index: 999;
+}
+button, input { font-family: inherit; }
+button {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--ink);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+button:hover:not(:disabled) {
+  border-color: var(--amber);
+  color: var(--amber);
+  box-shadow: 0 0 12px rgba(255, 176, 0, 0.18);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+input {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--border);
+  color: var(--cyan);
+  outline: none;
+}
+input:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.14);
+}
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-thumb { background: rgba(0,229,255,0.2); border-radius: 999px; }
+::-webkit-scrollbar-track { background: transparent; }
+* { scrollbar-width: thin; scrollbar-color: rgba(0,229,255,0.2) transparent; }
+
+#app {
+  height: 100vh;
+  display: grid;
+  grid-template-rows: 54px 1fr 78px;
+  grid-template-columns: 320px 1fr 360px;
+  grid-template-areas:
+    "header header header"
+    "left center right"
+    "bottom bottom bottom";
+}
+
+#header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  z-index: 30;
+}
+#title-block { min-width: 190px; }
+#title-main {
+  font-family: var(--display);
+  color: var(--amber);
+  font-size: 17px;
+  letter-spacing: 0.18em;
+  text-shadow: 0 0 12px rgba(255,176,0,0.28);
+}
+#title-sub {
+  font-size: 9px;
+  color: var(--dim);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+#concept-bar {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+#concept-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  font-size: 11px;
+}
+.header-btn {
+  padding: 6px 10px;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+#btn-generate { border-color: var(--cyan); color: var(--cyan); }
+#btn-demo { border-color: var(--green); color: var(--green); }
+#btn-pause { border-color: var(--amber); color: var(--amber); }
+#btn-zen { border-color: var(--violet); color: var(--violet); }
+#btn-export { border-color: var(--amber); color: var(--amber); }
+
+#status-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 9px;
+  color: var(--dim);
+}
+.status-item { display: flex; align-items: center; gap: 5px; }
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dim);
+}
+.status-dot.ok { background: var(--green); box-shadow: 0 0 5px var(--green); }
+.status-dot.busy { background: var(--amber); box-shadow: 0 0 5px var(--amber); animation: pulse 0.7s infinite; }
+.status-dot.err { background: var(--red); box-shadow: 0 0 5px var(--red); }
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.35;} }
+
+#api-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#api-key-input {
+  width: 150px;
+  padding: 5px 7px;
+  font-size: 10px;
+}
+.mini-btn {
+  padding: 4px 8px;
+  font-size: 9px;
+}
+
+.sidebar {
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+#left-panel {
+  grid-area: left;
+  border-right: 1px solid var(--border);
+}
+#right-panel {
+  grid-area: right;
+  border-left: 1px solid var(--border);
+}
+.panel-head {
+  flex-shrink: 0;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--amber);
+  letter-spacing: 0.14em;
+  font-size: 9px;
+  text-transform: uppercase;
+}
+.panel-scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 10px;
+}
+
+#center-panel {
+  grid-area: center;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 25%, rgba(0,229,255,0.06), transparent 30%),
+    radial-gradient(circle at 50% 85%, rgba(189,109,255,0.06), transparent 22%),
+    #04060b;
+}
+#three-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+#three-wrap canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+#terrain-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.85;
+}
+#hover-tip {
+  position: absolute;
+  display: none;
+  min-width: 170px;
+  max-width: 240px;
+  padding: 7px 8px;
+  background: rgba(5, 8, 14, 0.97);
+  border: 1px solid var(--border);
+  line-height: 1.55;
+  z-index: 20;
+  pointer-events: none;
+}
+#overlay-strip {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  z-index: 12;
+  pointer-events: none;
+}
+.overlay-card {
+  flex: 1;
+  min-width: 0;
+  max-width: 33.3%;
+  background: rgba(8, 11, 18, 0.86);
+  border: 1px solid var(--border);
+  padding: 8px 9px;
+  backdrop-filter: blur(10px);
+}
+.overlay-head {
+  color: var(--amber);
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  margin-bottom: 4px;
+}
+.overlay-text {
+  color: var(--ink);
+  font-size: 10px;
+  line-height: 1.4;
+}
+#legend {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 12;
+  background: rgba(8, 11, 18, 0.88);
+  border: 1px solid var(--border);
+  padding: 8px 10px;
+}
+#legend .legend-title {
+  color: var(--amber);
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  margin-bottom: 4px;
+}
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 8px;
+  margin-bottom: 2px;
+}
+.legend-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+#bottom-bar {
+  grid-area: bottom;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  background: var(--panel-strong);
+  border-top: 1px solid var(--border);
+  z-index: 30;
+}
+#stone-row, #timeline-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+}
+#timeline-row {
+  border-top: 1px solid rgba(0,229,255,0.08);
+}
+#mode-cycle {
+  min-width: 160px;
+  text-align: center;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  color: var(--violet);
+  white-space: nowrap;
+}
+#stone-input {
+  flex: 1;
+  padding: 7px 10px;
+  min-width: 0;
+}
+#stone-submit, #btn-conjure {
+  padding: 7px 14px;
+  border-color: var(--amber);
+  color: var(--amber);
+}
+#timeline-scrubber {
+  flex: 1;
+  accent-color: var(--cyan);
+}
+#tick-readout, #selected-readout {
+  min-width: 90px;
+  text-align: right;
+  color: var(--amber);
+}
+#conjure-input {
+  width: 220px;
+  padding: 7px 10px;
+}
+.drawer-toggle {
+  display: none;
+}
+
+.section {
+  margin-bottom: 14px;
+}
+.section-label {
+  color: var(--amber);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  margin-bottom: 6px;
+}
+.node-name {
+  font-family: var(--display);
+  font-size: 14px;
+  color: #fff3d0;
+  margin-bottom: 4px;
+}
+.node-meta {
+  color: var(--dim);
+  font-size: 10px;
+  margin-bottom: 10px;
+}
+.badge {
+  display: inline-block;
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  padding: 2px 6px;
+  border: 1px solid currentColor;
+  margin-right: 6px;
+  margin-bottom: 5px;
+}
+.img-preview {
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  border: 1px solid var(--border);
+  background: #000;
+  overflow: hidden;
+  position: relative;
+  margin-bottom: 8px;
+}
+.img-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.img-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dim);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+.gallery-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  margin-bottom: 8px;
+}
+.gallery-tab {
+  flex-shrink: 0;
+  font-size: 8px;
+  padding: 4px 7px;
+}
+.gallery-tab.active {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  background: rgba(0,229,255,0.08);
+}
+.gallery-text {
+  font-family: var(--serif);
+  font-size: 14px;
+  line-height: 1.35;
+  color: #f2f5ff;
+  min-height: 48px;
+  margin-bottom: 8px;
+}
+.stack-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 9px;
+  margin-bottom: 3px;
+}
+.stack-key { color: var(--dim); }
+.stack-val { color: var(--ink); text-align: right; }
+.bar-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 9px;
+  margin-bottom: 3px;
+}
+.bar-label span:first-child { color: var(--dim); }
+.bar-track {
+  height: 6px;
+  background: rgba(0,0,0,0.45);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+.memory-log {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.memory-entry {
+  border-left: 2px solid var(--border);
+  padding-left: 8px;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.memory-meta {
+  color: var(--dim);
+  font-size: 8px;
+  margin-bottom: 2px;
+}
+.log-entry {
+  border-bottom: 1px solid rgba(0,229,255,0.07);
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+}
+.log-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 8px;
+}
+.log-type {
+  padding: 1px 5px;
+  border: 1px solid currentColor;
+  letter-spacing: 0.08em;
+}
+.log-text {
+  color: var(--ink);
+  font-size: 10px;
+  line-height: 1.45;
+}
+.eco-card {
+  border: 1px solid var(--border);
+  padding: 8px;
+  margin-bottom: 10px;
+  background: rgba(0,229,255,0.03);
+}
+.eco-mode {
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  margin-bottom: 4px;
+}
+.eco-text {
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+body.zen #header,
+body.zen #left-panel,
+body.zen #right-panel,
+body.zen #bottom-bar,
+body.zen #overlay-strip,
+body.zen #legend {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+@media (max-width: 980px) {
+  #app {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "header"
+      "center"
+      "bottom";
+  }
+  #left-panel,
+  #right-panel {
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: 88px;
+    top: auto;
+    height: 44vh;
+    z-index: 50;
+    display: none;
+    border: 1px solid var(--border);
+    box-shadow: 0 12px 36px rgba(0,0,0,0.45);
+  }
+  body.show-inspector #left-panel { display: flex; }
+  body.show-log #right-panel { display: flex; }
+  .drawer-toggle {
+    display: inline-flex;
+    padding: 6px 9px;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+  }
+  #status-strip { display: none; }
+  #api-inline { display: none; }
+  #title-block { min-width: 0; }
+  #title-main { font-size: 13px; letter-spacing: 0.14em; }
+  #header { gap: 8px; }
+  #concept-bar { min-width: 0; }
+  #overlay-strip {
+    left: 8px;
+    right: 8px;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .overlay-card {
+    max-width: 100%;
+    min-width: 0;
+  }
+  #stone-row {
+    gap: 7px;
+  }
+  #mode-cycle {
+    min-width: 132px;
+    font-size: 10px;
+    padding: 6px 8px;
+  }
+  #stone-submit, #btn-conjure { padding: 7px 10px; }
+  #conjure-input { width: 130px; }
+  #tick-readout, #selected-readout { min-width: 64px; font-size: 10px; }
+}
+</style>
+<script async src="https://unpkg.com/es-module-shims@1.8.0/dist/es-module-shims.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <header id="header">
+    <div id="title-block">
+      <div id="title-main">ACHILLES // PHOTOSPHERE ORCHESTRA</div>
+      <div id="title-sub">Node minds · ecologist conductor · gtext motors · ring buffer</div>
+    </div>
+    <div id="concept-bar">
+      <input id="concept-input" type="text" placeholder="Enter world concept. Example: drowned switchyard monastery">
+      <button id="btn-generate" class="header-btn">GENERATE</button>
+      <button id="btn-demo" class="header-btn">DEMO</button>
+      <button id="btn-pause" class="header-btn">PAUSE</button>
+      <button id="btn-zen" class="header-btn">ZEN</button>
+      <button id="btn-export" class="header-btn">EXPORT</button>
+      <button id="btn-mobile-inspector" class="header-btn drawer-toggle">INSPECT</button>
+      <button id="btn-mobile-log" class="header-btn drawer-toggle">LOG</button>
+    </div>
+    <div id="api-inline">
+      <input id="api-key-input" type="password" placeholder="Gemini key">
+      <button id="btn-api-save" class="mini-btn">SAVE</button>
+      <button id="btn-api-clear" class="mini-btn">CLEAR</button>
+    </div>
+    <div id="status-strip">
+      <div class="status-item"><span id="dot-physics" class="status-dot"></span><span id="label-physics">PHYS</span></div>
+      <div class="status-item"><span id="dot-minds" class="status-dot"></span><span id="label-minds">MINDS</span></div>
+      <div class="status-item"><span id="dot-eco" class="status-dot"></span><span id="label-eco">ECO</span></div>
+      <div class="status-item"><span id="dot-api" class="status-dot"></span><span id="label-api">API OFF</span></div>
+      <div class="status-item"><span id="status-last-error">—</span></div>
+    </div>
+  </header>
+
+  <aside id="left-panel" class="sidebar">
+    <div class="panel-head">NODE INSPECTOR</div>
+    <div id="inspector-panel" class="panel-scroll"></div>
+  </aside>
+
+  <main id="center-panel">
+    <canvas id="terrain-canvas"></canvas>
+    <div id="three-wrap"></div>
+    <div id="hover-tip"></div>
+    <div id="overlay-strip">
+      <div class="overlay-card">
+        <div class="overlay-head">SOURCE TRACE</div>
+        <div id="overlay-source" class="overlay-text">No stone yet.</div>
+      </div>
+      <div class="overlay-card">
+        <div class="overlay-head">ACTIVE CHORUS</div>
+        <div id="overlay-frontier" class="overlay-text">No active voices.</div>
+      </div>
+      <div class="overlay-card">
+        <div class="overlay-head">ECOLOGIST</div>
+        <div id="overlay-eco" class="overlay-text">Awaiting field tension.</div>
+      </div>
+    </div>
+    <div id="legend"></div>
+  </main>
+
+  <aside id="right-panel" class="sidebar">
+    <div class="panel-head">FIELD LOG</div>
+    <div class="panel-scroll">
+      <div class="eco-card">
+        <div class="section-label">ECOLOGIST DIRECTIVE</div>
+        <div id="eco-mode" class="eco-mode">STILL</div>
+        <div id="eco-text" class="eco-text">The field is quiet.</div>
+      </div>
+      <div class="section">
+        <div class="section-label">CONJURE ENTITY</div>
+        <input id="conjure-input" type="text" placeholder="Forge a new site..." style="width:100%;padding:7px 9px;margin-bottom:6px;">
+        <button id="btn-conjure">CONJURE</button>
+      </div>
+      <div id="log-list"></div>
+    </div>
+  </aside>
+
+  <footer id="bottom-bar">
+    <div id="stone-row">
+      <div id="mode-cycle">∫ IMPLICIT: SHIFT</div>
+      <input id="stone-input" type="text" placeholder="Inject vector into selected site...">
+      <button id="stone-submit">INTEGRATE</button>
+    </div>
+    <div id="timeline-row">
+      <div class="section-label" style="margin:0;color:var(--amber)">RING BUFFER</div>
+      <input id="timeline-scrubber" type="range" min="0" max="0" value="0" disabled>
+      <div id="selected-readout">—</div>
+      <div id="tick-readout">TICK:0</div>
+    </div>
+  </footer>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+const CONFIG = {
+  historyMax: 768,
+  physicsMs: 220,
+  mindsMs: 2600,
+  ecoMs: 7600,
+  mindSettleMs: 900,
+  ecoSettleMs: 1800,
+  collapseGraceTicks: 16,
+  spawnGraceTicks: 10,
+  diffusionRate: 0.075,
+  decayRate: 0.045,
+  sedimentRatio: 0.18,
+  worldScale: 28,
+  sphereRadius: 11.5
+};
+
+const MODES = ['SHIFT', 'GOAL', 'OBSTACLE'];
+const MODE_LABEL = {
+  SHIFT: '∫ IMPLICIT: SHIFT',
+  GOAL: 'Δ EXPLICIT: GOAL',
+  OBSTACLE: '∞ BOUNDARY: OBSTACLE'
+};
+const MODE_COLORS = {
+  SHIFT: '#bd6dff',
+  GOAL: '#00ff88',
+  OBSTACLE: '#ff4d5d'
+};
+const REGIME_COLORS = {
+  arrival: '#00e5ff',
+  bloom: '#00ff88',
+  contamination: '#ff4d5d',
+  fracture: '#ff7b54',
+  ritual: '#bd6dff',
+  recovery: '#7dffbf',
+  scarcity: '#ffb000',
+  silence: '#6c7892',
+  panic: '#ff4cc6',
+  electrical: '#7ec8ff',
+  outage: '#5e6b7f'
+};
+const THEME_BANKS = {
+  village: ['Village Square', 'Signal Box', 'Well Mouth', 'Latch Assembly', 'Mycelium Shelf', 'Archive Cloth'],
+  orbital: ['Dock Ring', 'Signal Tower', 'Sublevel 9', 'The Vault', 'Platform Zero', 'Cistern'],
+  archive: ['Index Well', 'Scriptorium', 'Dust Annex', 'Card Chapel', 'Cabinet Mouth', 'Memory Ledge'],
+  marsh: ['Reed Gate', 'Drowned Causeway', 'Fen Choir', 'Silt Oracle', 'Mud Bell', 'Ghost Boardwalk'],
+  industrial: ['Switchyard', 'Turbine Well', 'Fuse Chapel', 'Iron Dormitory', 'Cooling Reef', 'Conveyor Mouth']
+};
+const MOTIF_MAP = {
+  donkey: ['arrival', 'myth', 'burden'],
+  astronaut: ['arrival', 'orbit', 'signal'],
+  well: ['depth', 'ritual', 'water'],
+  poison: ['contamination', 'blight', 'pressure'],
+  charged: ['electrical', 'signal', 'charge'],
+  signal: ['signal', 'arrival', 'broadcast'],
+  latch: ['fracture', 'pressure', 'constraint'],
+  wall: ['obstacle', 'fracture', 'mass'],
+  mycelium: ['bloom', 'memory', 'spread'],
+  archive: ['ritual', 'memory', 'record'],
+  village: ['chorus', 'arrival', 'scarcity'],
+  pressure: ['pressure', 'fracture', 'surge'],
+  dust: ['silence', 'drift', 'residue'],
+  water: ['recovery', 'ritual', 'flow'],
+  repair: ['recovery', 'stability', 'mend'],
+  fracture: ['fracture', 'shard', 'stress'],
+  bloom: ['bloom', 'spread', 'growth'],
+  light: ['arrival', 'signal', 'glow']
+};
+
+const DOM = {
+  body: document.body,
+  conceptInput: document.getElementById('concept-input'),
+  stoneInput: document.getElementById('stone-input'),
+  conjureInput: document.getElementById('conjure-input'),
+  apiKeyInput: document.getElementById('api-key-input'),
+  inspector: document.getElementById('inspector-panel'),
+  logList: document.getElementById('log-list'),
+  ecoMode: document.getElementById('eco-mode'),
+  ecoText: document.getElementById('eco-text'),
+  tickReadout: document.getElementById('tick-readout'),
+  selectedReadout: document.getElementById('selected-readout'),
+  scrubber: document.getElementById('timeline-scrubber'),
+  overlaySource: document.getElementById('overlay-source'),
+  overlayFrontier: document.getElementById('overlay-frontier'),
+  overlayEco: document.getElementById('overlay-eco'),
+  modeCycle: document.getElementById('mode-cycle'),
+  terrain: document.getElementById('terrain-canvas'),
+  terrainCtx: document.getElementById('terrain-canvas').getContext('2d'),
+  hoverTip: document.getElementById('hover-tip'),
+  threeWrap: document.getElementById('three-wrap'),
+  legend: document.getElementById('legend'),
+  errorLabel: document.getElementById('status-last-error')
+};
+
+const STATE = {
+  worldConcept: '',
+  worldTheme: 'village',
+  nodes: [],
+  edges: [],
+  logs: [],
+  history: new Array(CONFIG.historyMax),
+  historyHead: 0,
+  historyCount: 0,
+  tick: 0,
+  paused: false,
+  scrubbing: false,
+  scrubIndex: -1,
+  selectedNodeId: null,
+  hoveredNodeId: null,
+  immersiveNodeId: null,
+  sourceTrace: 'No stone yet.',
+  frontierTrace: 'No active voices.',
+  ecologistDirective: null,
+  lastApiError: '',
+  apiDegraded: false,
+  apiKey: '',
+  packets: [],
+  pulses: [],
+  imageQueue: [],
+  imageBusy: false,
+  lastPhysicsMs: 0,
+  lastMindsMs: 0,
+  lastEcoMs: 0,
+  lastFrameMs: 0,
+  nextMindAt: 0,
+  nextEcoAt: 0,
+  lastStimulusAt: 0,
+  nodeSweepActive: false,
+  ecoSweepActive: false,
+  currentMode: 'SHIFT',
+  zen: false,
+  mobilePanel: null
+};
+
+const nodeMeshes = new Map();
+const edgeMeshes = new Map();
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let activeCameraTarget = new THREE.Vector3();
+
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function cleanLine(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+function storageKey() { return 'achilles.photosphere.apiKey'; }
+
+function setStatus(dotId, labelId, mode, label) {
+  const dot = document.getElementById(dotId);
+  const span = document.getElementById(labelId);
+  if (!dot || !span) return;
+  dot.className = 'status-dot' + (mode ? ` ${mode}` : '');
+  span.textContent = label;
+}
+
+function addLog(type, node, text, meta = null) {
+  STATE.logs.unshift({
+    type,
+    nodeId: node ? node.id : null,
+    nodeName: node ? node.name : 'SYSTEM',
+    tick: STATE.tick,
+    text: cleanLine(text),
+    meta
+  });
+  if (STATE.logs.length > 160) STATE.logs.length = 160;
+  renderLogs();
+}
+
+function renderLogs() {
+  DOM.logList.innerHTML = '';
+  STATE.logs.slice(0, 70).forEach(entry => {
+    const color =
+      entry.type === 'STONE' ? MODE_COLORS[STATE.currentMode] :
+      entry.type === 'NODE' ? REGIME_COLORS.arrival :
+      entry.type === 'ECO' ? REGIME_COLORS.ritual :
+      entry.type === 'SPAWN' ? REGIME_COLORS.bloom :
+      entry.type === 'COLLAPSE' ? REGIME_COLORS.fracture :
+      REGIME_COLORS.silence;
+    const div = document.createElement('div');
+    div.className = 'log-entry';
+    div.innerHTML = `
+      <div class="log-head">
+        <span class="log-type" style="color:${color}">${entry.type}</span>
+        <span style="color:var(--amber)">T:${entry.tick}</span>
+        <span style="color:var(--dim)">${entry.nodeName}</span>
+      </div>
+      <div class="log-text">${entry.text}</div>`;
+    DOM.logList.appendChild(div);
+  });
+}
+
+function updateOverlay() {
+  DOM.overlaySource.textContent = STATE.sourceTrace;
+  DOM.overlayFrontier.textContent = STATE.frontierTrace;
+  DOM.overlayEco.textContent = STATE.ecologistDirective ? STATE.ecologistDirective.text : 'Awaiting field tension.';
+}
+
+function updateErrorLabel() {
+  DOM.errorLabel.textContent = STATE.lastApiError ? STATE.lastApiError.slice(0, 64) : '—';
+  DOM.errorLabel.style.color = STATE.lastApiError ? 'var(--red)' : 'var(--dim)';
+}
+
+function loadApiKey() {
+  try { STATE.apiKey = (localStorage.getItem(storageKey()) || '').trim(); } catch (_) { STATE.apiKey = ''; }
+  DOM.apiKeyInput.value = STATE.apiKey;
+  setStatus('dot-api', 'label-api', STATE.apiKey ? 'ok' : '', STATE.apiKey ? 'API ON' : 'API OFF');
+}
+
+function saveApiKey() {
+  STATE.apiKey = DOM.apiKeyInput.value.trim();
+  try {
+    if (STATE.apiKey) localStorage.setItem(storageKey(), STATE.apiKey);
+    else localStorage.removeItem(storageKey());
+  } catch (_) {}
+  STATE.lastApiError = '';
+  STATE.apiDegraded = false;
+  updateErrorLabel();
+  setStatus('dot-api', 'label-api', STATE.apiKey ? 'ok' : '', STATE.apiKey ? 'API ON' : 'API OFF');
+  addLog('SYS', null, STATE.apiKey ? 'Gemini key saved. Live text and image mode armed.' : 'Gemini key cleared. Local-first mode remains active.');
+}
+
+function clearApiKey() {
+  DOM.apiKeyInput.value = '';
+  STATE.apiKey = '';
+  try { localStorage.removeItem(storageKey()); } catch (_) {}
+  STATE.lastApiError = '';
+  STATE.apiDegraded = false;
+  updateErrorLabel();
+  setStatus('dot-api', 'label-api', '', 'API OFF');
+  addLog('SYS', null, 'Gemini key cleared. Local-first mode remains active.');
+}
+
+async function askGeminiJson(systemPrompt, userPrompt) {
+  if (!STATE.apiKey) return null;
+  try {
+    setStatus('dot-api', 'label-api', 'busy', 'API…');
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${STATE.apiKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ parts: [{ text: userPrompt }] }],
+        generationConfig: { responseMimeType: 'application/json', temperature: 0.6 }
+      })
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new Error(`Gemini ${res.status} ${errText.slice(0, 140)}`);
+    }
+    const data = await res.json();
+    const raw = cleanLine(data?.candidates?.[0]?.content?.parts?.[0]?.text || '');
+    const parsed = JSON.parse(raw.replace(/^```json/i, '').replace(/^```/, '').replace(/```$/, '').trim());
+    STATE.lastApiError = '';
+    STATE.apiDegraded = false;
+    updateErrorLabel();
+    setStatus('dot-api', 'label-api', 'ok', 'API ON');
+    return parsed;
+  } catch (err) {
+    STATE.lastApiError = String(err.message || err);
+    STATE.apiDegraded = true;
+    updateErrorLabel();
+    setStatus('dot-api', 'label-api', 'err', 'API ERR');
+    addLog('SYS', null, `Gemini fallback: ${STATE.lastApiError}`);
+    return null;
+  }
+}
+
+async function generateGeminiImage(prompt) {
+  if (!STATE.apiKey) return null;
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${STATE.apiKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        instances: [{ prompt }],
+        parameters: { sampleCount: 1 }
+      })
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new Error(`Imagen ${res.status} ${errText.slice(0, 140)}`);
+    }
+    const data = await res.json();
+    const b64 = data?.predictions?.[0]?.bytesBase64Encoded;
+    if (!b64) throw new Error('Imagen returned no image bytes.');
+    return `data:image/png;base64,${b64}`;
+  } catch (err) {
+    STATE.lastApiError = String(err.message || err);
+    STATE.apiDegraded = true;
+    updateErrorLabel();
+    setStatus('dot-api', 'label-api', 'err', 'API ERR');
+    addLog('SYS', null, `Image fallback: ${STATE.lastApiError}`);
+    return null;
+  }
+}
+
+function themeFromConcept(concept) {
+  const c = concept.toLowerCase();
+  if (/(orbital|station|astronaut|space|dock|platform|signal)/.test(c)) return 'orbital';
+  if (/(archive|memory|scriptorium|index|cabinet|card)/.test(c)) return 'archive';
+  if (/(marsh|fen|swamp|drowned|reed|silt|mud)/.test(c)) return 'marsh';
+  if (/(switch|turbine|factory|industrial|conveyor|fuse|iron)/.test(c)) return 'industrial';
+  return 'village';
+}
+
+function inferMotifs(text) {
+  const lower = String(text || '').toLowerCase();
+  const out = new Set();
+  Object.entries(MOTIF_MAP).forEach(([key, vals]) => {
+    if (lower.includes(key)) vals.forEach(v => out.add(v));
+  });
+  if (!out.size) out.add('pressure');
+  return [...out].slice(0, 4);
+}
+
+function scalarToRegime(scalar) {
+  const s = String(scalar || '').toLowerCase();
+  if (/contamin|poison|blight|taint/.test(s)) return 'contamination';
+  if (/fracture|break|shard|stress|constraint|pressure/.test(s)) return 'fracture';
+  if (/arrival|signal|orbit|myth|broadcast/.test(s)) return 'arrival';
+  if (/bloom|growth|spread|root/.test(s)) return 'bloom';
+  if (/repair|mend|recovery|water|stability/.test(s)) return 'recovery';
+  if (/memory|record|ritual|depth/.test(s)) return 'ritual';
+  if (/scarcity|lack|hunger/.test(s)) return 'scarcity';
+  if (/panic|alarm|fear/.test(s)) return 'panic';
+  if (/electrical|charge|spark/.test(s)) return 'electrical';
+  if (/outage|failure|dark/.test(s)) return 'outage';
+  return 'silence';
+}
+
+function topEntries(map, n = 4) {
+  return Object.entries(map || {}).sort((a, b) => b[1] - a[1]).slice(0, n).map(([key, value]) => ({ key, value: Number(value.toFixed(3)) }));
+}
+
+function dominantScalar(node) {
+  const top = topEntries(node.dynamic_scalars, 1)[0];
+  return top ? top.key : 'silence';
+}
+
+function regimeCue(regime) {
+  const cues = {
+    arrival: 'opens to a new signal',
+    bloom: 'pushes outward in growth',
+    contamination: 'leaks a tainted residue',
+    fracture: 'strains toward a break',
+    ritual: 'repeats an old pattern',
+    recovery: 'begins to mend',
+    scarcity: 'runs hollow',
+    silence: 'holds still',
+    panic: 'vibrates with alarm',
+    electrical: 'crackles with charge',
+    outage: 'dims toward failure'
+  };
+  return cues[regime] || cues.silence;
+}
+
+function makeNode(id, name, gx, gz, friction) {
+  return {
+    id,
+    name,
+    grid: { x: gx, z: gz },
+    friction,
+    lifecycle_state: 'ACTIVE',
+    phase: 'IDLE',
+    physics: {
+      entropy: 0.12 + Math.random() * 0.08,
+      kinetic_energy: 0.08 + Math.random() * 0.05,
+      structural_integrity: 0.88 - Math.random() * 0.07,
+      coherence: 0.72 + Math.random() * 0.12
+    },
+    dynamic_scalars: {},
+    sediment: {},
+    layers: [],
+    local_history: [],
+    gallery: [],
+    currentGalleryIndex: 0,
+    currentImage: null,
+    textureSeed: Math.random(),
+    lastFragment: name.toUpperCase(),
+    lastWorldtext: '',
+    lastStage: '',
+    speakingCooldownUntil: 0,
+    lastUtteranceTick: -999,
+    spawnAtTick: -1,
+    deathAtTick: -1,
+    gtext: { phrase: '', motifs: ['still'], impulse: {}, action: 'hold', charge: 0.04 },
+    harmonicSignature: { regime: 'silence', motifs: ['still'] },
+    resonanceScore: 0.1
+  };
+}
+
+function makeEdge(id, source, target, type = 'associative') {
+  return {
+    id,
+    source,
+    target,
+    type,
+    resonance: 0.22,
+    tension: 0.12,
+    bus: 0,
+    harmonyBias: 0,
+    permeability: 0.7,
+    weight: 0.72
+  };
+}
+
+function localGenesis(concept) {
+  const theme = themeFromConcept(concept);
+  const names = THEME_BANKS[theme];
+  const positions = [
+    [0, -2], [2, -1], [2, 1], [0, 2], [-2, 1], [-2, -1]
+  ];
+  const nodes = names.map((name, i) => makeNode(`n${i}`, name, positions[i][0], positions[i][1], 0.14 + (i % 3) * 0.1));
+  const pairs = [
+    ['n0', 'n1'], ['n1', 'n2'], ['n2', 'n3'], ['n3', 'n4'], ['n4', 'n5'], ['n5', 'n0'],
+    ['n0', 'n2'], ['n1', 'n4'], ['n2', 'n5']
+  ];
+  const edges = pairs.map((pair, i) => makeEdge(`e${i}`, pair[0], pair[1], i < 6 ? 'associative' : 'cross'));
+  return {
+    name: `${concept.split(/\s+/).slice(0, 3).join(' ').toUpperCase() || 'THRESHOLD COMMONS'} CHOIR`,
+    concept,
+    theme,
+    nodes,
+    edges
+  };
+}
+
+async function liveGenesis(concept) {
+  return askGeminiJson(
+    `You are a genesis architect for a photosphere node ecology.
+Return JSON only with this schema:
+{"nodes":[{"id":"n0","name":"Name","grid":[0,0],"friction":0.2}],"edges":[{"source":"n0","target":"n1","type":"associative"}]}
+Rules:
+- Create exactly 5 or 6 nodes.
+- Keep grid coordinates between -2 and 2.
+- Names should be concrete and evocative.
+- Make a sparse connected graph.`,
+    concept
+  );
+}
+
+function cloneNodeForHistory(node) {
+  return {
+    id: node.id,
+    name: node.name,
+    grid: { ...node.grid },
+    friction: node.friction,
+    lifecycle_state: node.lifecycle_state,
+    phase: node.phase,
+    physics: { ...node.physics },
+    dynamic_scalars: { ...node.dynamic_scalars },
+    sediment: { ...node.sediment },
+    layers: node.layers.map(layer => ({ ...layer })),
+    local_history: node.local_history.slice(-10),
+    currentGalleryIndex: node.currentGalleryIndex,
+    lastFragment: node.lastFragment,
+    lastWorldtext: node.lastWorldtext,
+    lastStage: node.lastStage,
+    speakingCooldownUntil: node.speakingCooldownUntil,
+    lastUtteranceTick: node.lastUtteranceTick,
+    spawnAtTick: node.spawnAtTick,
+    deathAtTick: node.deathAtTick,
+    gtext: {
+      phrase: node.gtext.phrase,
+      motifs: [...node.gtext.motifs],
+      impulse: { ...node.gtext.impulse },
+      action: node.gtext.action,
+      charge: node.gtext.charge
+    },
+    harmonicSignature: {
+      regime: node.harmonicSignature.regime,
+      motifs: [...node.harmonicSignature.motifs]
+    },
+    resonanceScore: node.resonanceScore,
+    currentImage: node.currentImage,
+    gallery: node.gallery.map(item => ({
+      id: item.id,
+      text: item.text,
+      prompt: item.prompt,
+      imageUrl: item.imageUrl
+    }))
+  };
+}
+
+function cloneEdgeForHistory(edge) {
+  return { ...edge };
+}
+
+function snapshotState(reason) {
+  const snapshot = {
+    tick: STATE.tick,
+    reason,
+    nodes: STATE.nodes.map(cloneNodeForHistory),
+    edges: STATE.edges.map(cloneEdgeForHistory),
+    sourceTrace: STATE.sourceTrace,
+    frontierTrace: STATE.frontierTrace,
+    ecologistDirective: STATE.ecologistDirective ? { ...STATE.ecologistDirective } : null
+  };
+  STATE.history[STATE.historyHead] = snapshot;
+  STATE.historyHead = (STATE.historyHead + 1) % CONFIG.historyMax;
+  STATE.historyCount = Math.min(CONFIG.historyMax, STATE.historyCount + 1);
+  DOM.scrubber.max = String(Math.max(0, STATE.historyCount - 1));
+  if (!STATE.scrubbing) DOM.scrubber.value = String(Math.max(0, STATE.historyCount - 1));
+  DOM.scrubber.disabled = STATE.historyCount <= 1;
+}
+
+function historyAtVisibleIndex(index) {
+  if (STATE.historyCount === 0) return null;
+  const start = (STATE.historyHead - STATE.historyCount + CONFIG.historyMax) % CONFIG.historyMax;
+  return STATE.history[(start + index) % CONFIG.historyMax];
+}
+
+function currentSnapshot() {
+  return STATE.scrubbing ? historyAtVisibleIndex(STATE.scrubIndex) : null;
+}
+
+function getRenderNodes() {
+  const snap = currentSnapshot();
+  return (snap ? snap.nodes : STATE.nodes).filter(node => node.lifecycle_state !== 'COLLAPSED');
+}
+
+function getRenderEdges() {
+  const snap = currentSnapshot();
+  const nodes = getRenderNodes();
+  const active = new Set(nodes.map(node => node.id));
+  return (snap ? snap.edges : STATE.edges).filter(edge => active.has(edge.source) && active.has(edge.target));
+}
+
+function markFieldStimulus(now = performance.now()) {
+  STATE.lastStimulusAt = now;
+  STATE.nextMindAt = Math.max(STATE.nextMindAt, now + CONFIG.mindSettleMs);
+  STATE.nextEcoAt = Math.max(STATE.nextEcoAt, now + CONFIG.ecoSettleMs);
+}
+
+function nodeById(id, pool = STATE.nodes) {
+  return pool.find(node => node.id === id) || null;
+}
+
+function liveNode(id) {
+  return nodeById(id, STATE.nodes);
+}
+
+function edgeByPair(a, b, pool = STATE.edges) {
+  return pool.find(edge => (edge.source === a && edge.target === b) || (edge.source === b && edge.target === a)) || null;
+}
+
+function neighborsOf(node, nodesPool = STATE.nodes, edgesPool = STATE.edges) {
+  const ids = [];
+  edgesPool.forEach(edge => {
+    if (edge.source === node.id) ids.push(edge.target);
+    else if (edge.target === node.id) ids.push(edge.source);
+  });
+  return ids.map(id => nodeById(id, nodesPool)).filter(Boolean);
+}
+
+function addNodeLayer(node, text, kind = 'trace', color = '') {
+  const cleaned = cleanLine(text).slice(0, 120);
+  if (!cleaned) return;
+  node.layers.push({
+    kind,
+    text: cleaned,
+    tick: STATE.tick,
+    color: color || REGIME_COLORS[node.harmonicSignature.regime] || REGIME_COLORS.silence
+  });
+  if (node.layers.length > 7) node.layers.shift();
+}
+
+function storeNodeMemory(node, text) {
+  node.local_history.push(`[T${STATE.tick}] ${cleanLine(text).slice(0, 120)}`);
+  if (node.local_history.length > 14) node.local_history.shift();
+}
+
+function inferGTextAction(text) {
+  const lower = String(text || '').toLowerCase();
+  if (/(fracture|break|crack|collapse|strain|shard)/.test(lower)) return 'fracture';
+  if (/(push|surge|spill|move|travel|answer outward)/.test(lower)) return 'push';
+  if (/(bloom|grow|spread|sprout|weave)/.test(lower)) return 'bloom';
+  if (/(repair|mend|heal|steady|restore)/.test(lower)) return 'repair';
+  if (/(wait|hold|listen|still|quiet)/.test(lower)) return 'hold';
+  return 'echo';
+}
+
+function recompileVisibleGText(node) {
+  const visible = cleanLine([
+    node.lastFragment,
+    node.lastWorldtext,
+    ...node.layers.slice(-4).map(layer => layer.text),
+    ...node.gallery.slice(-2).map(item => item.text)
+  ].join(' '));
+  const motifs = inferMotifs(visible).slice(0, 4);
+  const impulse = {};
+  motifs.forEach((motif, idx) => {
+    impulse[motif] = clamp(0.012 + Math.max(0, 0.022 - idx * 0.004) + node.layers.filter(layer => layer.text.toLowerCase().includes(motif)).length * 0.003, 0.01, 0.05);
+  });
+  node.gtext = {
+    phrase: visible.slice(0, 220),
+    motifs: motifs.length ? motifs : ['still'],
+    impulse,
+    action: inferGTextAction(visible),
+    charge: clamp(0.035 + node.layers.length * 0.01 + node.gallery.length * 0.01, 0.04, 0.16)
+  };
+}
+
+function applyGTextMotor(node) {
+  if (node.lifecycle_state === 'COLLAPSED' || node.lifecycle_state === 'PENDING_DEATH') return;
+  Object.entries(node.gtext.impulse || {}).forEach(([motif, amount]) => {
+    let delta = amount * 0.2;
+    if (node.gtext.action === 'push') delta *= 1.28;
+    if (node.gtext.action === 'hold') delta *= 0.74;
+    if (node.gtext.action === 'repair' && motif === 'repair') delta *= 1.35;
+    node.dynamic_scalars[motif] = clamp((node.dynamic_scalars[motif] || 0) + delta, 0, 2);
+  });
+  if (node.gtext.action === 'fracture') {
+    node.physics.entropy = clamp(node.physics.entropy + node.gtext.charge * 0.04, 0, 1.5);
+  } else if (node.gtext.action === 'repair') {
+    node.physics.structural_integrity = clamp(node.physics.structural_integrity + node.gtext.charge * 0.01, 0, 1.2);
+  } else if (node.gtext.action === 'hold') {
+    node.physics.coherence = clamp(node.physics.coherence + node.gtext.charge * 0.016, 0, 1.5);
+  }
+}
+
+function encodeStoneLocal(text, node, mode) {
+  const motifs = inferMotifs(text);
+  const dynamics = {};
+  motifs.forEach((motif, index) => {
+    let base = 0.16 + Math.max(0, 0.12 - index * 0.03);
+    if (mode === 'GOAL') base += 0.08;
+    if (mode === 'OBSTACLE' && /obstacle|fracture|pressure|constraint/.test(motif)) base += 0.1;
+    if (mode === 'SHIFT' && /memory|ritual|arrival|bloom/.test(motif)) base += 0.06;
+    dynamics[motif] = Number(base.toFixed(3));
+  });
+  return {
+    dynamics,
+    physics: {
+      entropy: mode === 'OBSTACLE' ? 0.18 : mode === 'SHIFT' ? 0.11 : 0.08,
+      kinetic_energy: mode === 'GOAL' ? 0.24 : mode === 'SHIFT' ? 0.12 : 0.06,
+      structural_integrity: mode === 'OBSTACLE' ? -0.13 : -0.04,
+      coherence: mode === 'SHIFT' ? 0.08 : mode === 'GOAL' ? 0.04 : -0.02
+    }
+  };
+}
+
+async function encodeStoneLive(text, node, mode) {
+  return askGeminiJson(
+    `You are a stone encoder for a polyphonic photosphere engine.
+Return JSON only with schema:
+{"dynamics":{"motif":0.2},"physics":{"entropy":0.1,"kinetic_energy":0.1,"structural_integrity":-0.04,"coherence":0.05}}
+Rules:
+- Invent 1 to 3 motifs.
+- Keep values conservative.
+- Encode mechanics, not story.
+- Respect mode: ${mode}.`,
+    JSON.stringify({
+      text,
+      node: node.name,
+      current_regime: node.harmonicSignature.regime,
+      current_dynamics: topEntries(node.dynamic_scalars, 3),
+      sediment: topEntries(node.sediment, 3)
+    }, null, 2)
+  );
+}
+
+function applyStonePayload(node, payload) {
+  Object.entries(payload.dynamics || {}).forEach(([key, value]) => {
+    node.dynamic_scalars[key] = clamp((node.dynamic_scalars[key] || 0) + Number(value || 0), 0, 2);
+  });
+  const p = payload.physics || {};
+  node.physics.entropy = clamp(node.physics.entropy + Number(p.entropy || 0), 0, 1.5);
+  node.physics.kinetic_energy = clamp(node.physics.kinetic_energy + Number(p.kinetic_energy || 0), 0, 1.5);
+  node.physics.structural_integrity = clamp(node.physics.structural_integrity + Number(p.structural_integrity || 0), 0, 1.2);
+  node.physics.coherence = clamp(node.physics.coherence + Number(p.coherence || 0), 0, 1.5);
+  node.phase = 'STIMULATED';
+  node.lastUtteranceTick = STATE.tick;
+  node.harmonicSignature.regime = scalarToRegime(dominantScalar(node));
+  node.harmonicSignature.motifs = inferMotifs(Object.keys(node.dynamic_scalars).join(' '));
+}
+
+function buildNodeContext(node, cause) {
+  const neighbors = neighborsOf(node).map(neighbor => {
+    const edge = edgeByPair(node.id, neighbor.id);
+    return {
+      id: neighbor.id,
+      name: neighbor.name,
+      phase: neighbor.phase,
+      activation: Number(neighbor.resonanceScore.toFixed(3)),
+      regime: neighbor.harmonicSignature.regime,
+      resonance: edge ? Number(edge.resonance.toFixed(3)) : 0,
+      tension: edge ? Number(edge.tension.toFixed(3)) : 0
+    };
+  }).sort((a, b) => (b.activation + b.resonance) - (a.activation + a.resonance)).slice(0, 3);
+  return {
+    node: {
+      id: node.id,
+      name: node.name,
+      phase: node.phase,
+      lifecycle: node.lifecycle_state,
+      physics: { ...node.physics },
+      dynamics: topEntries(node.dynamic_scalars, 4),
+      sediment: topEntries(node.sediment, 3),
+      gtext: { ...node.gtext }
+    },
+    cause,
+    ecologist: STATE.ecologistDirective,
+    neighbors
+  };
+}
+
+function localNodeMind(node, cause, context) {
+  const regime = node.harmonicSignature.regime || scalarToRegime(dominantScalar(node));
+  const cue = regimeCue(regime);
+  const neighbor = context.neighbors[0];
+  const fragment = `${node.name.toUpperCase()} ${cue.toUpperCase()}.`.slice(0, 44);
+  let worldtext = `${node.name} ${cue}.`;
+  let intent = 'stabilize';
+  if (neighbor) {
+    if (STATE.ecologistDirective && STATE.ecologistDirective.mode === 'counterpoint') {
+      worldtext += ` It refuses ${neighbor.name.toLowerCase()} and sharpens the difference between them.`;
+      intent = 'counter';
+    } else if (STATE.ecologistDirective && STATE.ecologistDirective.mode === 'harmonize') {
+      worldtext += ` It starts answering ${neighbor.name.toLowerCase()} in the same register.`;
+      intent = 'harmonize';
+    } else {
+      worldtext += ` ${neighbor.name} catches the tremor on the edge of hearing.`;
+      intent = 'echo';
+    }
+  } else {
+    worldtext += ` No adjacent site fully receives it yet.`;
+  }
+  return {
+    stage: `${node.name} leans into ${regime}.`,
+    fragment,
+    worldtext: cleanLine(worldtext).slice(0, 180),
+    intent,
+    targetNeighborId: neighbor ? neighbor.id : null,
+    resonanceDelta: intent === 'counter' ? -0.12 : 0.14,
+    scalarPush: { [context.node.dynamics[0]?.key || dominantScalar(node)]: intent === 'counter' ? 0.05 : 0.08 },
+    galleryLines: [
+      `${fragment}`,
+      cleanLine(worldtext).slice(0, 120)
+    ]
+  };
+}
+
+async function liveNodeMind(node, cause, context) {
+  return askGeminiJson(
+    `You are one local node mind in a polyphonic worldmodel.
+Return JSON only:
+{"stage":"<=80 chars","fragment":"<=44 chars","worldtext":"1-2 short sentences <=180 chars","intent":"harmonize|counter|echo|stabilize","targetNeighborId":"optional id","resonanceDelta":0.14,"scalarPush":{"motif":0.08},"galleryLines":["short line","short line"]}
+Rules:
+- Stay local and diegetic.
+- Mention at most one neighbor.
+- Do not mention prompts, simulation, physics, tensors, or models.`,
+    JSON.stringify(context, null, 2)
+  );
+}
+
+function buildEcologistContext() {
+  return {
+    concept: STATE.worldConcept,
+    top_nodes: STATE.nodes
+      .filter(node => node.lifecycle_state !== 'COLLAPSED')
+      .sort((a, b) => activationScore(b) - activationScore(a))
+      .slice(0, 5)
+      .map(node => ({
+        id: node.id,
+        name: node.name,
+        phase: node.phase,
+        regime: node.harmonicSignature.regime,
+        resonanceScore: Number(node.resonanceScore.toFixed(3)),
+        lastWorldtext: node.lastWorldtext
+      })),
+    top_edges: STATE.edges
+      .slice()
+      .sort((a, b) => (b.resonance + b.tension + Math.abs(b.bus)) - (a.resonance + a.tension + Math.abs(a.bus)))
+      .slice(0, 4)
+      .map(edge => ({
+        source: liveNode(edge.source)?.name || edge.source,
+        target: liveNode(edge.target)?.name || edge.target,
+        resonance: Number(edge.resonance.toFixed(3)),
+        tension: Number(edge.tension.toFixed(3)),
+        bus: Number(edge.bus.toFixed(3))
+      })),
+    recent_logs: STATE.logs.slice(0, 6).map(log => ({ type: log.type, node: log.nodeName, text: log.text }))
+  };
+}
+
+function localEcologist(context) {
+  const top = context.top_nodes;
+  if (top.length < 2) {
+    return { mode: 'stabilize', regime: 'silence', text: 'The field remains mostly still. No pair has enough charge to braid.', pairs: [] };
+  }
+  const a = top[0];
+  const b = top[1];
+  let mode = 'harmonize';
+  if (a.regime === b.regime) mode = 'harmonize';
+  else if ((a.regime === 'recovery' && b.regime === 'contamination') || (a.regime === 'bloom' && b.regime === 'fracture') || (a.regime === 'arrival' && b.regime === 'outage')) mode = 'counterpoint';
+  else if (a.resonanceScore - b.resonanceScore > 0.35) mode = 'stabilize';
+  return {
+    mode,
+    regime: mode === 'counterpoint' ? a.regime : (a.regime || 'silence'),
+    text:
+      mode === 'harmonize'
+        ? `${a.name} and ${b.name} should sing the same thought. Increase resonance and let the shared motif travel.`
+        : mode === 'counterpoint'
+          ? `${a.name} and ${b.name} should not agree. Hold them in tension and let the difference sharpen the field.`
+          : `${a.name} is overpowering the others. Spread its charge without letting it flatten the chorus.`,
+    pairs: [{ source: a.id, target: b.id, bias: mode === 'counterpoint' ? -0.18 : 0.16 }]
+  };
+}
+
+async function liveEcologist(context) {
+  return askGeminiJson(
+    `You are the ecologist conductor of a node-choir.
+Return JSON only:
+{"mode":"harmonize|counterpoint|stabilize","regime":"arrival|bloom|contamination|fracture|ritual|recovery|scarcity|silence|panic|electrical|outage","text":"<=180 chars","pairs":[{"source":"n0","target":"n1","bias":0.16}]}
+Rules:
+- Write one field directive, not local prose.
+- Prefer one strong pair over many weak pairs.`,
+    JSON.stringify(context, null, 2)
+  );
+}
+
+function makeGalleryItem(node, text, prompt) {
+  return {
+    id: `${node.id}-g-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    text: cleanLine(text).slice(0, 180),
+    prompt: cleanLine(prompt).slice(0, 220),
+    imageUrl: null
+  };
+}
+
+function proceduralPanorama(node, text, prompt) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  const regime = node.harmonicSignature.regime || scalarToRegime(dominantScalar(node));
+  const col = REGIME_COLORS[regime] || REGIME_COLORS.silence;
+  const motifs = inferMotifs(`${text} ${prompt}`);
+  const grad = ctx.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0, '#04060b');
+  grad.addColorStop(0.55, col + '66');
+  grad.addColorStop(1, '#050811');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1024, 512);
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  for (let i = 0; i < 16; i += 1) {
+    ctx.beginPath();
+    ctx.arc((i / 16) * 1024, 260 + Math.sin(i * 0.7 + node.textureSeed * 10) * 40, 120 + i * 16, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 2;
+  motifs.forEach((motif, idx) => {
+    const y = 90 + idx * 96;
+    ctx.beginPath();
+    for (let x = 0; x <= 1024; x += 32) {
+      const yy = y + Math.sin((x * 0.01) + idx + node.textureSeed * 6) * (10 + idx * 4);
+      if (x === 0) ctx.moveTo(x, yy);
+      else ctx.lineTo(x, yy);
+    }
+    ctx.stroke();
+  });
+  ctx.fillStyle = 'rgba(0,0,0,0.36)';
+  ctx.fillRect(0, 390, 1024, 122);
+  ctx.fillStyle = '#f3f6ff';
+  ctx.font = 'bold 32px "Share Tech Mono"';
+  ctx.fillText(node.name.toUpperCase(), 26, 432);
+  ctx.fillStyle = col;
+  ctx.font = '20px "Share Tech Mono"';
+  ctx.fillText(motifs.join(' // ').toUpperCase().slice(0, 72), 26, 470);
+  return canvas.toDataURL('image/png');
+}
+
+function enqueueNodeImage(node, item) {
+  if (!STATE.apiKey) {
+    item.imageUrl = proceduralPanorama(node, item.text, item.prompt);
+    node.currentImage = item.imageUrl;
+    const mesh = nodeMeshes.get(node.id);
+    if (mesh) mesh.applyImage(item.imageUrl);
+    if (STATE.selectedNodeId === node.id) renderInspector();
+    return;
+  }
+  STATE.imageQueue.push({ nodeId: node.id, itemId: item.id, prompt: item.prompt });
+  processImageQueue();
+}
+
+async function processImageQueue() {
+  if (STATE.imageBusy || !STATE.imageQueue.length) return;
+  STATE.imageBusy = true;
+  const task = STATE.imageQueue.shift();
+  const node = liveNode(task.nodeId);
+  const item = node ? node.gallery.find(entry => entry.id === task.itemId) : null;
+  if (!node || !item) {
+    STATE.imageBusy = false;
+    processImageQueue();
+    return;
+  }
+  const url = await generateGeminiImage(task.prompt);
+  item.imageUrl = url || proceduralPanorama(node, item.text, item.prompt);
+  node.currentImage = item.imageUrl;
+  const mesh = nodeMeshes.get(node.id);
+  if (mesh) mesh.applyImage(item.imageUrl);
+  if (STATE.selectedNodeId === node.id) renderInspector();
+  setTimeout(() => {
+    STATE.imageBusy = false;
+    processImageQueue();
+  }, 600);
+}
+
+function appendGallery(node, lines, promptPrefix) {
+  const items = lines.filter(Boolean).map(line => makeGalleryItem(node, line, `${promptPrefix}. ${line}`));
+  items.forEach(item => {
+    node.gallery.push(item);
+    if (node.gallery.length > 6) node.gallery.shift();
+    enqueueNodeImage(node, item);
+  });
+  node.currentGalleryIndex = node.gallery.length ? node.gallery.length - 1 : 0;
+}
+
+function activationScore(node) {
+  const dyn = topEntries(node.dynamic_scalars, 4).reduce((sum, entry) => sum + entry.value, 0);
+  const sed = topEntries(node.sediment, 4).reduce((sum, entry) => sum + entry.value, 0);
+  return dyn * 0.55 + sed * 0.2 + node.physics.kinetic_energy * 0.35 + node.physics.coherence * 0.2;
+}
+
+function queueResonancePacket(sourceNode, targetNode, text, regime, payload) {
+  if (!sourceNode || !targetNode) return;
+  const edge = edgeByPair(sourceNode.id, targetNode.id);
+  if (edge) edge.bus = clamp(edge.bus + (payload.intent === 'counter' ? -0.12 : 0.16), -1, 1);
+  STATE.packets.push({
+    sourceId: sourceNode.id,
+    targetId: targetNode.id,
+    text: cleanLine(text).slice(0, 40),
+    regime,
+    color: REGIME_COLORS[regime] || REGIME_COLORS.silence,
+    elapsed: 0,
+    dur: 920 + Math.round((1 - clamp(targetNode.friction, 0, 1)) * 320),
+    delivered: false,
+    payload: {
+      intent: payload.intent,
+      resonanceDelta: payload.resonanceDelta,
+      scalarPush: { ...(payload.scalarPush || {}) }
+    }
+  });
+}
+
+function triggerPulse(node, color, magnitude = 1) {
+  const geometry = new THREE.RingGeometry(CONFIG.sphereRadius + 2, CONFIG.sphereRadius + 4, 48);
+  const material = new THREE.MeshBasicMaterial({
+    color,
+    transparent: true,
+    opacity: 0.7,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.rotation.x = -Math.PI / 2;
+  const baseX = node.grid.x * CONFIG.worldScale;
+  const baseZ = node.grid.z * CONFIG.worldScale;
+  mesh.position.set(baseX, -14, baseZ);
+  scene.add(mesh);
+  STATE.pulses.push({ mesh, elapsed: 0, dur: 900 + magnitude * 200, magnitude });
+}
+
+function deliverPacket(packet) {
+  if (packet.delivered) return;
+  packet.delivered = true;
+  const sourceNode = liveNode(packet.sourceId);
+  const targetNode = liveNode(packet.targetId);
+  if (!targetNode || targetNode.lifecycle_state === 'COLLAPSED') return;
+  const edge = edgeByPair(packet.sourceId, packet.targetId);
+  triggerPulse(targetNode, packet.color, 0.8);
+  addNodeLayer(targetNode, packet.text, 'heard', packet.color);
+  storeNodeMemory(targetNode, `${sourceNode ? sourceNode.name : 'Field'}: ${packet.text}`);
+  targetNode.phase = targetNode.phase === 'RESONATING' ? 'RESONATING' : 'RECEIVING';
+  Object.entries(packet.payload.scalarPush || {}).forEach(([key, value]) => {
+    targetNode.dynamic_scalars[key] = clamp((targetNode.dynamic_scalars[key] || 0) + Number(value || 0), 0, 2);
+  });
+  targetNode.physics.kinetic_energy = clamp(targetNode.physics.kinetic_energy + 0.06, 0, 1.5);
+  if (edge) {
+    edge.resonance = clamp(edge.resonance + Number(packet.payload.resonanceDelta || 0.12), 0, 1.5);
+    edge.tension = clamp(edge.tension + (packet.payload.intent === 'counter' ? 0.14 : -0.04), 0, 1.5);
+    edge.bus = clamp(edge.bus + (packet.payload.intent === 'counter' ? -0.08 : 0.08), -1, 1);
+  }
+  recompileVisibleGText(targetNode);
+  markFieldStimulus();
+}
+
+function compileWorldtextFeedback(node, output) {
+  const visible = cleanLine(`${output.fragment || ''} ${output.worldtext || ''}`);
+  const motifs = inferMotifs(visible);
+  const scale = clamp(0.036 + Math.abs(Number(output.resonanceDelta || 0.08)) * 0.22, 0.03, 0.12);
+  motifs.forEach((motif, index) => {
+    const amount = clamp(scale - index * 0.012, 0.01, 0.12);
+    node.dynamic_scalars[motif] = clamp((node.dynamic_scalars[motif] || 0) + amount, 0, 2);
+  });
+  if (motifs[0]) node.sediment[motifs[0]] = clamp((node.sediment[motifs[0]] || 0) + scale * 0.08, 0, 2);
+  node.physics.entropy = clamp(node.physics.entropy + (output.intent === 'counter' ? 0.028 : 0.012), 0, 1.5);
+  node.physics.coherence = clamp(node.physics.coherence + (output.intent === 'harmonize' ? 0.028 : 0.012), 0, 1.5);
+}
+
+function applyNodeUtterance(node, output) {
+  const regime = node.harmonicSignature.regime || scalarToRegime(dominantScalar(node));
+  node.lastStage = cleanLine(output.stage || `${node.name} leans into ${regime}.`);
+  node.lastFragment = cleanLine(output.fragment || node.name.toUpperCase()).slice(0, 44);
+  node.lastWorldtext = cleanLine(output.worldtext || `${node.name} speaks into the field.`).slice(0, 180);
+  node.lastUtteranceTick = STATE.tick;
+  node.speakingCooldownUntil = STATE.tick + 16;
+  node.phase = 'RESONATING';
+  addNodeLayer(node, node.lastFragment, 'utterance', REGIME_COLORS[regime] || REGIME_COLORS.silence);
+  storeNodeMemory(node, node.lastWorldtext);
+  compileWorldtextFeedback(node, output);
+  recompileVisibleGText(node);
+  appendGallery(node, output.galleryLines || [node.lastFragment, node.lastWorldtext], `${node.name} in ${STATE.worldConcept}`);
+  triggerPulse(node, REGIME_COLORS[regime] || REGIME_COLORS.silence, 1.25);
+  addLog('NODE', node, node.lastWorldtext, output);
+  markFieldStimulus();
+  if (output.targetNeighborId) {
+    const neighbor = liveNode(output.targetNeighborId);
+    if (neighbor) {
+      queueResonancePacket(node, neighbor, node.lastFragment, regime, {
+        intent: output.intent || 'echo',
+        resonanceDelta: Number(output.resonanceDelta || 0.12),
+        scalarPush: output.scalarPush || {}
+      });
+    }
+  }
+}
+
+async function speakNode(node, cause) {
+  if (!node || node.lifecycle_state !== 'ACTIVE') return;
+  const context = buildNodeContext(node, cause);
+  let output = null;
+  if (STATE.apiKey) output = await liveNodeMind(node, cause, context).catch(() => null);
+  if (!output) output = localNodeMind(node, cause, context);
+  applyNodeUtterance(node, output);
+}
+
+async function runEcologist() {
+  if (STATE.ecoSweepActive) return;
+  STATE.ecoSweepActive = true;
+  setStatus('dot-eco', 'label-eco', 'busy', 'ECO…');
+  try {
+    const context = buildEcologistContext();
+    let directive = null;
+    if (STATE.apiKey) directive = await liveEcologist(context).catch(() => null);
+    if (!directive) directive = localEcologist(context);
+    STATE.ecologistDirective = directive;
+    STATE.edges.forEach(edge => edge.harmonyBias *= 0.82);
+    (directive.pairs || []).forEach(pair => {
+      const edge = edgeByPair(pair.source, pair.target);
+      const sourceNode = liveNode(pair.source);
+      const targetNode = liveNode(pair.target);
+      if (!edge) return;
+      edge.harmonyBias = clamp(edge.harmonyBias + Number(pair.bias || 0), -1, 1);
+      if (pair.bias >= 0) edge.resonance = clamp(edge.resonance + pair.bias, 0, 1.5);
+      else edge.tension = clamp(edge.tension + Math.abs(pair.bias), 0, 1.5);
+      edge.bus = clamp(edge.bus + pair.bias, -1, 1);
+      if (sourceNode) triggerPulse(sourceNode, REGIME_COLORS[directive.regime] || REGIME_COLORS.silence, 0.7);
+      if (targetNode) triggerPulse(targetNode, REGIME_COLORS[directive.regime] || REGIME_COLORS.silence, 0.7);
+    });
+    DOM.ecoMode.textContent = directive.mode.toUpperCase();
+    DOM.ecoMode.style.color = REGIME_COLORS[directive.regime] || REGIME_COLORS.silence;
+    DOM.ecoText.textContent = directive.text;
+    STATE.overlayEco = directive.text;
+    updateOverlay();
+    addLog('ECO', null, directive.text, directive);
+  } finally {
+    STATE.ecoSweepActive = false;
+    setStatus('dot-eco', 'label-eco', '', 'ECO');
+  }
+}
+
+async function runNodeSweep() {
+  if (STATE.nodeSweepActive) return;
+  STATE.nodeSweepActive = true;
+  setStatus('dot-minds', 'label-minds', 'busy', 'MINDS…');
+  try {
+    const candidates = STATE.nodes
+      .filter(node => node.lifecycle_state === 'ACTIVE' && STATE.tick >= node.speakingCooldownUntil && activationScore(node) > 0.18)
+      .sort((a, b) => activationScore(b) - activationScore(a))
+      .slice(0, STATE.apiKey ? 2 : 3);
+    if (!candidates.length) {
+      STATE.frontierTrace = 'No active nodes above utterance threshold.';
+      updateOverlay();
+      return;
+    }
+    STATE.frontierTrace = candidates.map(node => `${node.name} (${node.harmonicSignature.regime})`).join(' · ');
+    updateOverlay();
+    for (const node of candidates) {
+      await speakNode(node, 'mind_sweep');
+    }
+  } finally {
+    STATE.nodeSweepActive = false;
+    setStatus('dot-minds', 'label-minds', '', 'MINDS');
+  }
+}
+
+function findOpenNeighbor(node) {
+  const used = new Set(STATE.nodes.filter(n => n.lifecycle_state !== 'COLLAPSED').map(n => `${n.grid.x},${n.grid.z}`));
+  const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+  for (let i = dirs.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [dirs[i], dirs[j]] = [dirs[j], dirs[i]];
+  }
+  for (const [dx, dz] of dirs) {
+    const gx = node.grid.x + dx;
+    const gz = node.grid.z + dz;
+    if (!used.has(`${gx},${gz}`)) return { x: gx, z: gz };
+  }
+  return null;
+}
+
+function trySpawnFrom(node) {
+  if (node.lifecycle_state !== 'ACTIVE') return;
+  if (node.physics.kinetic_energy < 0.92 || node.physics.entropy < 0.82) return;
+  const open = findOpenNeighbor(node);
+  if (!open) return;
+  const child = makeNode(`n${Date.now()}${Math.floor(Math.random() * 999)}`, `New ${node.name.split(' ')[0]}`, open.x, open.z, clamp(node.friction + (Math.random() * 0.14 - 0.07), 0.08, 0.62));
+  child.lifecycle_state = 'PENDING_SPAWN';
+  child.phase = 'PENDING_SPAWN';
+  child.spawnAtTick = STATE.tick;
+  child.dynamic_scalars = { ...node.dynamic_scalars };
+  child.sediment = { ...node.sediment };
+  child.currentImage = proceduralPanorama(child, `${child.name} coheres from ${node.name}.`, `${STATE.worldConcept} lineage bloom`);
+  child.gallery.push(makeGalleryItem(child, `${child.name} coheres from ${node.name}.`, `${STATE.worldConcept} lineage bloom`));
+  child.gallery[0].imageUrl = child.currentImage;
+  child.currentGalleryIndex = 0;
+  recompileVisibleGText(child);
+  STATE.nodes.push(child);
+  STATE.edges.push(makeEdge(`e${Date.now()}${Math.floor(Math.random() * 999)}`, node.id, child.id, 'lineage'));
+  node.physics.kinetic_energy *= 0.55;
+  addLog('SPAWN', child, `${child.name} begins cohering at the edge of ${node.name}.`);
+  triggerPulse(child, REGIME_COLORS.bloom, 1.1);
+  markFieldStimulus();
+}
+
+function updateLifecycle(node) {
+  if (node.lifecycle_state === 'ACTIVE' && node.physics.structural_integrity <= 0.03) {
+    node.lifecycle_state = 'PENDING_DEATH';
+    node.phase = 'PENDING_DEATH';
+    node.deathAtTick = STATE.tick;
+    node.physics.kinetic_energy = 0;
+    addLog('SYS', node, `${node.name} enters collapse limbo.`);
+    markFieldStimulus();
+  }
+  if (node.lifecycle_state === 'PENDING_DEATH' && STATE.tick - node.deathAtTick >= CONFIG.collapseGraceTicks) {
+    node.lifecycle_state = 'COLLAPSED';
+    node.phase = 'COLLAPSED';
+    node.lastFragment = `${node.name.toUpperCase()} FALLS.`;
+    node.lastWorldtext = `${node.name} gives way and drops out of the chorus.`;
+    addNodeLayer(node, node.lastFragment, 'collapse', REGIME_COLORS.fracture);
+    storeNodeMemory(node, node.lastWorldtext);
+    appendGallery(node, [node.lastFragment, node.lastWorldtext], `${node.name} collapse state`);
+    triggerPulse(node, REGIME_COLORS.fracture, 1.4);
+    addLog('COLLAPSE', node, node.lastWorldtext);
+    markFieldStimulus();
+  }
+  if (node.lifecycle_state === 'PENDING_SPAWN' && STATE.tick - node.spawnAtTick >= CONFIG.spawnGraceTicks) {
+    node.lifecycle_state = 'ACTIVE';
+    node.phase = 'LISTENING';
+    addLog('SPAWN', node, `${node.name} enters the field fully formed.`);
+    markFieldStimulus();
+  }
+}
+
+function physicsTick() {
+  setStatus('dot-physics', 'label-physics', 'busy', 'PHYS');
+  STATE.tick += 1;
+  const incoming = new Map(STATE.nodes.map(node => [node.id, {}]));
+
+  STATE.edges.forEach(edge => {
+    const a = liveNode(edge.source);
+    const b = liveNode(edge.target);
+    if (!a || !b || a.lifecycle_state === 'COLLAPSED' || b.lifecycle_state === 'COLLAPSED') return;
+    const sharedMotifs = (a.gtext?.motifs || []).filter(motif => (b.gtext?.motifs || []).includes(motif));
+    if (sharedMotifs.length) {
+      edge.resonance = clamp(edge.resonance + sharedMotifs.length * 0.008, 0, 1.5);
+      edge.bus = clamp(edge.bus + 0.012 * sharedMotifs.length, -1, 1);
+    } else if (a.gtext?.action === 'fracture' || b.gtext?.action === 'fracture') {
+      edge.tension = clamp(edge.tension + 0.01, 0, 1.5);
+    }
+
+    const aTop = topEntries(a.dynamic_scalars, 1)[0];
+    const bTop = topEntries(b.dynamic_scalars, 1)[0];
+    const transferA = aTop ? aTop.value * CONFIG.diffusionRate * edge.weight * edge.permeability * (1 - b.friction) * (1 + Math.max(0, edge.harmonyBias)) : 0;
+    const transferB = bTop ? bTop.value * CONFIG.diffusionRate * edge.weight * edge.permeability * (1 - a.friction) * (1 + Math.max(0, edge.harmonyBias)) : 0;
+
+    if (aTop && transferA > 0.002) {
+      incoming.get(b.id)[aTop.key] = (incoming.get(b.id)[aTop.key] || 0) + transferA;
+      a.dynamic_scalars[aTop.key] = clamp(a.dynamic_scalars[aTop.key] - transferA * 0.46, 0, 2);
+    }
+    if (bTop && transferB > 0.002) {
+      incoming.get(a.id)[bTop.key] = (incoming.get(a.id)[bTop.key] || 0) + transferB;
+      b.dynamic_scalars[bTop.key] = clamp(b.dynamic_scalars[bTop.key] - transferB * 0.46, 0, 2);
+    }
+
+    edge.bus *= 0.9;
+    edge.resonance = clamp(edge.resonance * 0.992 + Math.max(0, edge.harmonyBias) * 0.016, 0, 1.5);
+    edge.tension = clamp(edge.tension * 0.991 + Math.max(0, -edge.harmonyBias) * 0.018, 0, 1.5);
+  });
+
+  STATE.nodes.forEach(node => {
+    if (node.lifecycle_state === 'COLLAPSED') return;
+    applyGTextMotor(node);
+    const inMap = incoming.get(node.id);
+    Object.entries(inMap).forEach(([key, value]) => {
+      node.dynamic_scalars[key] = clamp((node.dynamic_scalars[key] || 0) + value, 0, 2);
+    });
+    Object.entries({ ...node.dynamic_scalars }).forEach(([key, value]) => {
+      const decay = value * CONFIG.decayRate;
+      node.dynamic_scalars[key] = clamp(value - decay, 0, 2);
+      node.sediment[key] = clamp((node.sediment[key] || 0) + decay * CONFIG.sedimentRatio, 0, 2);
+      if (node.dynamic_scalars[key] < 0.002) delete node.dynamic_scalars[key];
+    });
+    const dynamicLoad = topEntries(node.dynamic_scalars, 5).reduce((sum, entry) => sum + entry.value, 0);
+    const sedimentLoad = topEntries(node.sediment, 5).reduce((sum, entry) => sum + entry.value, 0);
+    const edgeLoad = neighborsOf(node).reduce((sum, neighbor) => {
+      const edge = edgeByPair(node.id, neighbor.id);
+      return sum + (edge ? edge.resonance + edge.tension * 0.5 + Math.abs(edge.bus) * 0.35 : 0);
+    }, 0) / Math.max(1, neighborsOf(node).length);
+
+    const targetEntropy = clamp(0.08 + dynamicLoad * 0.16 + sedimentLoad * 0.06 + edgeLoad * 0.04, 0, 1.5);
+    const targetKinetic = clamp(0.05 + dynamicLoad * 0.16 + Math.max(0, edgeLoad - 0.12) * 0.08, 0, 1.5);
+    const targetCoherence = clamp(0.54 + Math.max(0, edgeLoad * 0.06) + (node.harmonicSignature.regime === 'ritual' ? 0.04 : 0) - targetEntropy * 0.04, 0, 1.5);
+    node.physics.entropy = clamp(lerp(node.physics.entropy, targetEntropy, 0.22), 0, 1.5);
+    node.physics.kinetic_energy = clamp(lerp(node.physics.kinetic_energy, targetKinetic, 0.24), 0, 1.5);
+    node.physics.structural_integrity = clamp(
+      node.physics.structural_integrity
+      - dynamicLoad * 0.009
+      - sedimentLoad * 0.003
+      + (node.harmonicSignature.regime === 'recovery' ? 0.006 : 0)
+      + targetCoherence * 0.0025,
+      0,
+      1.2
+    );
+    node.physics.coherence = clamp(lerp(node.physics.coherence, targetCoherence, 0.18), 0, 1.5);
+    node.resonanceScore = edgeLoad;
+    if (node.phase === 'RESONATING' && STATE.tick - node.lastUtteranceTick > 18) node.phase = 'LISTENING';
+    if (node.phase === 'STIMULATED' && STATE.tick - node.lastUtteranceTick > 8) node.phase = 'LISTENING';
+    node.harmonicSignature.regime = scalarToRegime(dominantScalar(node));
+    node.harmonicSignature.motifs = inferMotifs(Object.keys(node.dynamic_scalars).join(' '));
+    recompileVisibleGText(node);
+    updateLifecycle(node);
+    trySpawnFrom(node);
+  });
+
+  snapshotState('physics');
+  updateOverlay();
+  updateStatusBar();
+  renderInspector();
+  setStatus('dot-physics', 'label-physics', '', 'PHYS');
+}
+
+async function processStone(rawText, opts = {}) {
+  const text = cleanLine(rawText);
+  if (!text) return;
+  const node = opts.node || liveNode(STATE.selectedNodeId) || STATE.nodes.find(n => n.lifecycle_state === 'ACTIVE') || STATE.nodes[0];
+  if (!node) return;
+  node.phase = 'STIMULATED';
+  node.lastFragment = text.slice(0, 30).toUpperCase();
+  node.lastUtteranceTick = STATE.tick;
+  STATE.sourceTrace = `${node.name} received: "${text}"`;
+  updateOverlay();
+  addLog('STONE', node, text, { auto: !!opts.auto, mode: STATE.currentMode });
+  storeNodeMemory(node, `Stone ${STATE.currentMode}: ${text}`);
+  addNodeLayer(node, text, 'stone', MODE_COLORS[STATE.currentMode]);
+  triggerPulse(node, MODE_COLORS[STATE.currentMode], 1.35);
+  let payload = null;
+  if (STATE.apiKey) payload = await encodeStoneLive(text, node, STATE.currentMode).catch(() => null);
+  if (!payload) payload = encodeStoneLocal(text, node, STATE.currentMode);
+  applyStonePayload(node, payload);
+  recompileVisibleGText(node);
+  markFieldStimulus();
+  neighborsOf(node).forEach(neighbor => {
+    neighbor.physics.kinetic_energy = clamp(neighbor.physics.kinetic_energy + 0.04, 0, 1.5);
+  });
+  renderInspector();
+  await speakNode(node, 'source_stone');
+}
+
+async function conjureEntity(rawText) {
+  const text = cleanLine(rawText);
+  if (!text) return;
+  const seed = STATE.nodes.filter(node => node.lifecycle_state === 'ACTIVE').sort((a, b) => activationScore(b) - activationScore(a))[0];
+  if (!seed) return;
+  let data = null;
+  if (STATE.apiKey) {
+    data = await askGeminiJson(
+      `You are a conjurer of one new ecology node.
+Return JSON only:
+{"name":"Concrete Name","motifs":["arrival","signal"],"regime":"arrival"}
+Rules:
+- Produce one concise site name.
+- Keep motifs short.`,
+      JSON.stringify({ prompt: text, world: STATE.worldConcept, strongestSite: seed.name }, null, 2)
+    ).catch(() => null);
+  }
+  const open = findOpenNeighbor(seed);
+  if (!open) {
+    addLog('SYS', null, 'No open neighbor slot to conjure into.');
+    return;
+  }
+  const child = makeNode(`n${Date.now()}${Math.floor(Math.random() * 999)}`, data?.name || cleanLine(text).slice(0, 20), open.x, open.z, 0.18 + Math.random() * 0.14);
+  child.lifecycle_state = 'PENDING_SPAWN';
+  child.phase = 'PENDING_SPAWN';
+  child.spawnAtTick = STATE.tick;
+  (data?.motifs || inferMotifs(text)).slice(0, 3).forEach((motif, index) => {
+    child.dynamic_scalars[motif] = 0.16 + Math.max(0, 0.08 - index * 0.02);
+  });
+  child.harmonicSignature.regime = data?.regime || scalarToRegime(dominantScalar(child));
+  child.harmonicSignature.motifs = inferMotifs(text);
+  child.currentImage = proceduralPanorama(child, `${child.name} is conjured from the chorus.`, `${STATE.worldConcept} ${text}`);
+  const item = makeGalleryItem(child, `${child.name} is conjured from the chorus.`, `${STATE.worldConcept} ${text}`);
+  item.imageUrl = child.currentImage;
+  child.gallery.push(item);
+  recompileVisibleGText(child);
+  STATE.nodes.push(child);
+  STATE.edges.push(makeEdge(`e${Date.now()}${Math.floor(Math.random() * 999)}`, seed.id, child.id, 'lineage'));
+  triggerPulse(child, REGIME_COLORS.bloom, 1.15);
+  addLog('SPAWN', child, `${child.name} begins cohering beside ${seed.name}.`);
+  markFieldStimulus();
+  DOM.conjureInput.value = '';
+  renderInspector();
+}
+
+function initWorldFromData(world) {
+  STATE.worldConcept = world.concept;
+  STATE.worldTheme = world.theme;
+  STATE.nodes = world.nodes;
+  STATE.edges = world.edges;
+  STATE.logs = [];
+  STATE.history = new Array(CONFIG.historyMax);
+  STATE.historyHead = 0;
+  STATE.historyCount = 0;
+  STATE.tick = 0;
+  STATE.paused = false;
+  STATE.scrubbing = false;
+  STATE.scrubIndex = -1;
+  STATE.selectedNodeId = STATE.nodes[0]?.id || null;
+  STATE.hoveredNodeId = null;
+  STATE.immersiveNodeId = null;
+  STATE.packets = [];
+  STATE.pulses.forEach(pulse => scene.remove(pulse.mesh));
+  STATE.pulses = [];
+  STATE.lastPhysicsMs = 0;
+  STATE.lastMindsMs = 0;
+  STATE.lastEcoMs = 0;
+  STATE.lastFrameMs = 0;
+  STATE.nextMindAt = 0;
+  STATE.nextEcoAt = 0;
+  STATE.lastStimulusAt = 0;
+  STATE.nodeSweepActive = false;
+  STATE.ecoSweepActive = false;
+  STATE.sourceTrace = 'No stone yet.';
+  STATE.frontierTrace = 'No active voices.';
+  STATE.ecologistDirective = null;
+  STATE.imageQueue = [];
+  STATE.imageBusy = false;
+  STATE.packets.forEach(packet => {
+    if (packet.mesh) {
+      scene.remove(packet.mesh);
+      packet.mesh.material.map.dispose();
+      packet.mesh.material.dispose();
+    }
+  });
+  STATE.packets = [];
+  DOM.scrubber.disabled = true;
+  DOM.scrubber.value = '0';
+  DOM.scrubber.max = '0';
+  nodeMeshes.forEach(mesh => mesh.dispose());
+  nodeMeshes.clear();
+  edgeMeshes.forEach(line => {
+    scene.remove(line);
+    line.geometry.dispose();
+    line.material.dispose();
+  });
+  edgeMeshes.clear();
+  STATE.nodes.forEach(node => {
+    recompileVisibleGText(node);
+    const item = makeGalleryItem(node, `${node.name} waits at the edge of the world.`, `${world.concept} ${node.name} dormant panorama`);
+    node.gallery = [item];
+    node.currentGalleryIndex = 0;
+    enqueueNodeImage(node, item);
+  });
+  addLog('SYS', null, `${world.name} online. Photospheres are waking.`);
+  addLog('SYS', null, 'Physics, node minds, and ecologist now run on separate clocks.');
+  DOM.ecoMode.textContent = 'STILL';
+  DOM.ecoMode.style.color = REGIME_COLORS.silence;
+  DOM.ecoText.textContent = 'The field is quiet.';
+  updateOverlay();
+  snapshotState('boot');
+  updateStatusBar();
+  renderInspector();
+}
+
+async function generateWorld(concept) {
+  let world = null;
+  if (STATE.apiKey) {
+    const live = await liveGenesis(concept).catch(() => null);
+    if (live && Array.isArray(live.nodes)) {
+      const theme = themeFromConcept(concept);
+      world = {
+        name: `${concept.split(/\s+/).slice(0, 3).join(' ').toUpperCase() || 'THRESHOLD COMMONS'} CHOIR`,
+        concept,
+        theme,
+        nodes: live.nodes.map((entry, index) => makeNode(entry.id || `n${index}`, entry.name || `Node ${index + 1}`, entry.grid?.[0] ?? 0, entry.grid?.[1] ?? 0, clamp(Number(entry.friction || 0.2), 0.06, 0.7))),
+        edges: (live.edges || []).map((entry, index) => makeEdge(`e${index}`, entry.source, entry.target, entry.type || 'associative'))
+      };
+    }
+  }
+  if (!world) world = localGenesis(concept);
+  initWorldFromData(world);
+  seedBootStone();
+}
+
+function seedBootStone() {
+  const node = STATE.nodes[0];
+  if (!node) return;
+  const prompts = {
+    village: 'A first rumor enters the square and refuses to stay local.',
+    orbital: 'A first signal leaks through the dock ring and demands witnesses.',
+    archive: 'A first index card slips free and rewrites the room around it.',
+    marsh: 'A first ripple rises through the drowned reeds and names a path.',
+    industrial: 'A first fault line moves through the switchyard and hums for reply.'
+  };
+  void processStone(prompts[STATE.worldTheme] || 'A first premise enters the field.', { auto: true, node });
+}
+
+function gridToWorld(grid) {
+  return new THREE.Vector3(grid.x * CONFIG.worldScale, 0, grid.z * CONFIG.worldScale);
+}
+
+function makeLabelTexture(text, color) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 420;
+  canvas.height = 84;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'rgba(6,10,18,0.72)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = color;
+  ctx.strokeRect(1, 1, canvas.width - 2, canvas.height - 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 26px "Share Tech Mono"';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text.slice(0, 20).toUpperCase(), canvas.width / 2, canvas.height / 2);
+  const texture = new THREE.CanvasTexture(canvas);
+  return texture;
+}
+
+function makeFallbackTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#050811';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = 'rgba(0,229,255,0.25)';
+  for (let i = 0; i < 10; i += 1) {
+    ctx.beginPath();
+    ctx.arc(512, 256, 30 + i * 40, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  return canvas;
+}
+
+function createPhotosphereMaterial(texture) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      tMosaic: { value: texture },
+      uTime: { value: 0 },
+      uOpacity: { value: 1.0 },
+      uTint: { value: new THREE.Color(0x00e5ff) }
+    },
+    side: THREE.DoubleSide,
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vNormal;
+      varying vec3 vViewPosition;
+      void main() {
+        vUv = uv;
+        vNormal = normalize(normalMatrix * normal);
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        vViewPosition = -mvPosition.xyz;
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D tMosaic;
+      uniform float uTime;
+      uniform float uOpacity;
+      uniform vec3 uTint;
+      varying vec2 vUv;
+      varying vec3 vNormal;
+      varying vec3 vViewPosition;
+      void main() {
+        vec4 tex = texture2D(tMosaic, vUv);
+        vec3 normal = normalize(vNormal);
+        vec3 viewDir = normalize(vViewPosition);
+        float fresnel = pow(1.0 - max(dot(normal, viewDir), 0.0), 2.5);
+        float pulse = sin(vUv.y * 60.0 - uTime * 1.8) * 0.5 + 0.5;
+        vec3 finalColor = mix(tex.rgb, uTint, 0.18);
+        finalColor += uTint * pulse * 0.08;
+        finalColor += uTint * fresnel * 0.7;
+        gl_FragColor = vec4(finalColor, 0.82 * uOpacity);
+      }
+    `
+  });
+}
+
+class NodeMesh {
+  constructor(node) {
+    this.id = node.id;
+    this.group = new THREE.Group();
+    this.basePosition = gridToWorld(node.grid);
+    this.group.position.copy(this.basePosition);
+
+    const fallbackTexture = new THREE.CanvasTexture(makeFallbackTexture());
+    this.material = createPhotosphereMaterial(fallbackTexture);
+    this.sphere = new THREE.Mesh(new THREE.SphereGeometry(CONFIG.sphereRadius, 64, 32), this.material);
+    this.group.add(this.sphere);
+
+    this.coreMat = new THREE.MeshBasicMaterial({
+      color: 0x00e5ff,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending
+    });
+    this.core = new THREE.Mesh(new THREE.SphereGeometry(CONFIG.sphereRadius * 0.28, 24, 24), this.coreMat);
+    this.group.add(this.core);
+
+    this.ring = new THREE.Mesh(
+      new THREE.RingGeometry(CONFIG.sphereRadius + 2.5, CONFIG.sphereRadius + 4.3, 48),
+      new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.16, side: THREE.DoubleSide })
+    );
+    this.ring.rotation.x = -Math.PI / 2;
+    this.ring.position.y = -CONFIG.sphereRadius - 4;
+    this.group.add(this.ring);
+
+    this.hitMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(CONFIG.sphereRadius, 18, 18),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    this.hitMesh.userData.nodeId = this.id;
+    this.group.add(this.hitMesh);
+
+    const labelTexture = makeLabelTexture(node.name, '#00e5ff');
+    this.labelMat = new THREE.SpriteMaterial({ map: labelTexture, transparent: true });
+    this.label = new THREE.Sprite(this.labelMat);
+    this.label.scale.set(22, 4.4, 1);
+    this.label.position.y = CONFIG.sphereRadius + 5;
+    this.group.add(this.label);
+
+    scene.add(this.group);
+  }
+
+  applyImage(url) {
+    if (!url) return;
+    const img = new Image();
+    img.onload = () => {
+      const texture = new THREE.Texture(img);
+      texture.needsUpdate = true;
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      this.material.uniforms.tMosaic.value = texture;
+    };
+    img.src = url;
+  }
+
+  update(node, time, selected) {
+    const regime = node.harmonicSignature.regime || scalarToRegime(dominantScalar(node));
+    const col = new THREE.Color(REGIME_COLORS[regime] || REGIME_COLORS.silence);
+    this.material.uniforms.uTime.value = time;
+    this.material.uniforms.uTint.value.copy(col);
+    this.material.uniforms.uOpacity.value = Math.max(0.12, node.physics.structural_integrity);
+    this.coreMat.color.copy(col);
+    const coreScale = Math.max(0.18, node.physics.coherence);
+    this.core.scale.set(coreScale, coreScale, coreScale);
+    this.sphere.rotation.y += 0.002 + node.physics.kinetic_energy * 0.016;
+    this.ring.material.color.copy(col);
+    this.ring.material.opacity = selected ? 0.42 : 0.16;
+    if (STATE.immersiveNodeId !== node.id) {
+      this.group.position.y = Math.sin(time * 1.4 + this.basePosition.x * 0.04) * (1.2 + node.physics.entropy * 2.5);
+    } else {
+      this.group.position.y = 0;
+    }
+    this.label.visible = STATE.immersiveNodeId == null;
+    this.core.visible = STATE.immersiveNodeId !== node.id;
+    this.ring.visible = STATE.immersiveNodeId == null;
+    if (node.lifecycle_state === 'COLLAPSED') {
+      this.group.visible = false;
+    } else {
+      this.group.visible = true;
+    }
+  }
+
+  dispose() {
+    scene.remove(this.group);
+    this.sphere.geometry.dispose();
+    this.material.dispose();
+    this.core.geometry.dispose();
+    this.coreMat.dispose();
+    this.ring.geometry.dispose();
+    this.ring.material.dispose();
+    this.hitMesh.geometry.dispose();
+    this.hitMesh.material.dispose();
+    this.labelMat.map.dispose();
+    this.labelMat.dispose();
+  }
+}
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x04060b, 0.0035);
+
+const camera = new THREE.PerspectiveCamera(42, DOM.threeWrap.clientWidth / Math.max(1, DOM.threeWrap.clientHeight), 0.1, 1600);
+camera.position.set(0, 82, 118);
+activeCameraTarget = new THREE.Vector3(0, 0, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(DOM.threeWrap.clientWidth, DOM.threeWrap.clientHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.22;
+DOM.threeWrap.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.05;
+controls.maxDistance = 260;
+controls.maxPolarAngle = Math.PI / 2.15;
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(DOM.threeWrap.clientWidth, DOM.threeWrap.clientHeight), 0.8, 0.35, 0.86));
+
+scene.add(new THREE.AmbientLight(0x203040, 1.5));
+const dirLight = new THREE.DirectionalLight(0x00e5ff, 1.85);
+dirLight.position.set(40, 90, -40);
+scene.add(dirLight);
+const fillLight = new THREE.DirectionalLight(0xffb000, 0.6);
+fillLight.position.set(-60, 35, 30);
+scene.add(fillLight);
+
+function drawTerrain() {
+  const canvas = DOM.terrain;
+  canvas.width = DOM.centerWidth || DOM.threeWrap.clientWidth;
+  canvas.height = DOM.centerHeight || DOM.threeWrap.clientHeight;
+  const ctx = DOM.terrainCtx;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#03050b';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = 'rgba(0,229,255,0.06)';
+  ctx.lineWidth = 1;
+  const size = 56;
+  for (let x = 0; x < canvas.width; x += size) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, canvas.height);
+    ctx.stroke();
+  }
+  for (let y = 0; y < canvas.height; y += size) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(canvas.width, y);
+    ctx.stroke();
+  }
+}
+
+function syncScene() {
+  const renderNodes = getRenderNodes();
+  const renderEdges = getRenderEdges();
+  const currentNodeIds = new Set(renderNodes.map(node => node.id));
+
+  for (const [id, mesh] of nodeMeshes.entries()) {
+    if (!currentNodeIds.has(id)) {
+      mesh.dispose();
+      nodeMeshes.delete(id);
+    }
+  }
+
+  const time = performance.now() * 0.001;
+  renderNodes.forEach(node => {
+    let mesh = nodeMeshes.get(node.id);
+    if (!mesh) {
+      mesh = new NodeMesh(node);
+      nodeMeshes.set(node.id, mesh);
+      if (node.currentImage) mesh.applyImage(node.currentImage);
+    }
+    if (node.currentImage) mesh.applyImage(node.currentImage);
+    mesh.update(node, time, node.id === STATE.selectedNodeId);
+  });
+
+  const currentEdgeIds = new Set(renderEdges.map(edge => edge.id));
+  for (const [id, line] of edgeMeshes.entries()) {
+    if (!currentEdgeIds.has(id)) {
+      scene.remove(line);
+      edgeMeshes.delete(id);
+    }
+  }
+
+  renderEdges.forEach(edge => {
+    const sourceMesh = nodeMeshes.get(edge.source);
+    const targetMesh = nodeMeshes.get(edge.target);
+    if (!sourceMesh || !targetMesh) return;
+    let line = edgeMeshes.get(edge.id);
+    if (!line) {
+      const geometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+      const material = new THREE.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.18 });
+      line = new THREE.Line(geometry, material);
+      scene.add(line);
+      edgeMeshes.set(edge.id, line);
+    }
+    const color = edge.tension > edge.resonance ? 0xff7b54 : (edge.type === 'lineage' ? 0xffb000 : 0x00e5ff);
+    line.material.color.setHex(color);
+    line.material.opacity = clamp(0.12 + edge.resonance * 0.16 + Math.abs(edge.bus) * 0.12, 0.08, 0.52);
+    const pos = line.geometry.attributes.position;
+    pos.setXYZ(0, sourceMesh.basePosition.x, sourceMesh.group.position.y, sourceMesh.basePosition.z);
+    pos.setXYZ(1, targetMesh.basePosition.x, targetMesh.group.position.y, targetMesh.basePosition.z);
+    pos.needsUpdate = true;
+    line.visible = STATE.immersiveNodeId == null;
+  });
+}
+
+function updatePackets(dtMs) {
+  for (let i = STATE.packets.length - 1; i >= 0; i -= 1) {
+    const packet = STATE.packets[i];
+    const sourceMesh = nodeMeshes.get(packet.sourceId);
+    const targetMesh = nodeMeshes.get(packet.targetId);
+    if (!sourceMesh || !targetMesh) {
+      STATE.packets.splice(i, 1);
+      continue;
+    }
+    if (!packet.mesh) {
+      const material = new THREE.SpriteMaterial({
+        map: makeLabelTexture(packet.text.slice(0, 8), packet.color),
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      packet.mesh = new THREE.Sprite(material);
+      packet.mesh.scale.set(16, 3.2, 1);
+      scene.add(packet.mesh);
+    }
+    packet.elapsed += dtMs;
+    const prog = clamp(packet.elapsed / packet.dur, 0, 1);
+    const x = lerp(sourceMesh.basePosition.x, targetMesh.basePosition.x, prog);
+    const z = lerp(sourceMesh.basePosition.z, targetMesh.basePosition.z, prog);
+    const y = lerp(sourceMesh.group.position.y, targetMesh.group.position.y, prog) + Math.sin(prog * Math.PI) * 16;
+    packet.mesh.position.set(x, y, z);
+    packet.mesh.material.opacity = Math.sin(prog * Math.PI);
+    packet.mesh.visible = STATE.immersiveNodeId == null;
+    if (!packet.delivered && packet.elapsed >= packet.dur) deliverPacket(packet);
+    if (packet.elapsed >= packet.dur + 420) {
+      scene.remove(packet.mesh);
+      packet.mesh.material.map.dispose();
+      packet.mesh.material.dispose();
+      STATE.packets.splice(i, 1);
+    }
+  }
+}
+
+function updatePulses(dtMs) {
+  for (let i = STATE.pulses.length - 1; i >= 0; i -= 1) {
+    const pulse = STATE.pulses[i];
+    pulse.elapsed += dtMs;
+    const prog = clamp(pulse.elapsed / pulse.dur, 0, 1);
+    const scale = 1 + prog * (4 + pulse.magnitude);
+    pulse.mesh.scale.set(scale, scale, scale);
+    pulse.mesh.material.opacity = 0.7 * (1 - prog);
+    pulse.mesh.visible = STATE.immersiveNodeId == null;
+    if (pulse.elapsed >= pulse.dur) {
+      scene.remove(pulse.mesh);
+      pulse.mesh.geometry.dispose();
+      pulse.mesh.material.dispose();
+      STATE.pulses.splice(i, 1);
+    }
+  }
+}
+
+function updateCamera() {
+  if (STATE.immersiveNodeId) {
+    const mesh = nodeMeshes.get(STATE.immersiveNodeId);
+    if (mesh) {
+      controls.target.lerp(mesh.group.position, 0.12);
+      const desired = mesh.group.position.clone().add(new THREE.Vector3(0, 0, 0.2));
+      camera.position.lerp(desired, 0.12);
+      controls.maxDistance = 1;
+      controls.minDistance = 0.1;
+    }
+  } else {
+    controls.maxDistance = 260;
+    controls.minDistance = 20;
+  }
+}
+
+function resizeScene() {
+  const w = DOM.threeWrap.clientWidth;
+  const h = DOM.threeWrap.clientHeight;
+  camera.aspect = w / Math.max(1, h);
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  composer.setSize(w, h);
+  drawTerrain();
+}
+
+function updateStatusBar() {
+  DOM.tickReadout.textContent = `TICK:${STATE.tick}`;
+  const selected = STATE.selectedNodeId ? (currentSnapshot() ? nodeById(STATE.selectedNodeId, currentSnapshot().nodes) : liveNode(STATE.selectedNodeId)) : null;
+  DOM.selectedReadout.textContent = selected ? selected.name : '—';
+  updateErrorLabel();
+}
+
+function renderLegend() {
+  DOM.legend.innerHTML =
+    `<div class="legend-title">PHOTOSPHERE METRICS</div>
+     <div class="legend-row"><span class="legend-dot" style="background:${REGIME_COLORS.arrival}"></span><span>sphere tint = dominant regime</span></div>
+     <div class="legend-row"><span class="legend-dot" style="background:${REGIME_COLORS.bloom}"></span><span>core scale = coherence</span></div>
+     <div class="legend-row"><span class="legend-dot" style="background:${REGIME_COLORS.fracture}"></span><span>rotation = kinetic energy</span></div>
+     <div class="legend-row"><span class="legend-dot" style="background:${REGIME_COLORS.ritual}"></span><span>packets = resonance transfer</span></div>
+     <div class="legend-row"><span class="legend-dot" style="background:${REGIME_COLORS.scarcity}"></span><span>gtext layers = causal accretion</span></div>`;
+}
+
+function renderInspector() {
+  const snapshot = currentSnapshot();
+  const node = STATE.selectedNodeId ? nodeById(STATE.selectedNodeId, snapshot ? snapshot.nodes : STATE.nodes) : null;
+  if (!node) {
+    DOM.inspector.innerHTML = `<div class="section"><div class="node-meta">Select a photosphere to inspect.</div></div>`;
+    return;
+  }
+  const regime = node.harmonicSignature.regime || scalarToRegime(dominantScalar(node));
+  const gallery = node.gallery || [];
+  const galleryItem = gallery[node.currentGalleryIndex] || gallery[gallery.length - 1] || null;
+  const makeBar = (label, value, color) => `
+    <div class="bar-label"><span>${label}</span><span>${Number(value).toFixed(2)}</span></div>
+    <div class="bar-track"><div class="bar-fill" style="width:${Math.round(clamp(value, 0, 1.5) / 1.5 * 100)}%;background:${color}"></div></div>`;
+  DOM.inspector.innerHTML = `
+    <div class="section">
+      <div class="node-name">${node.name}</div>
+      <div class="node-meta">${node.id} · grid [${node.grid.x},${node.grid.z}] · friction ${node.friction.toFixed(2)}</div>
+      <span class="badge" style="color:${REGIME_COLORS[regime] || REGIME_COLORS.silence}">${regime.toUpperCase()}</span>
+      <span class="badge" style="color:${node.lifecycle_state === 'ACTIVE' ? 'var(--green)' : node.lifecycle_state === 'PENDING_SPAWN' ? 'var(--amber)' : 'var(--red)'}">${node.lifecycle_state}</span>
+      <span class="badge" style="color:var(--cyan)">${node.phase}</span>
+    </div>
+    <div class="section">
+      <div class="section-label">PHOTOSPHERE</div>
+      <div class="img-preview">
+        ${galleryItem && galleryItem.imageUrl ? `<img src="${galleryItem.imageUrl}" alt="">` : `<div class="img-placeholder">AWAITING SYNTHESIS</div>`}
+      </div>
+      <div class="gallery-tabs">
+        ${(gallery.map((item, index) => `<button class="gallery-tab ${index === node.currentGalleryIndex ? 'active' : ''}" data-action="gallery-tab" data-node-id="${node.id}" data-index="${index}">LINE ${String(index + 1).padStart(2, '0')}</button>`).join('')) || '<span style="color:var(--dim);font-size:9px">No gallery lines.</span>'}
+      </div>
+      <div class="gallery-text">${galleryItem ? galleryItem.text : '(no gallery text yet)'}</div>
+      <div style="display:flex;gap:6px">
+        <button style="flex:1" data-action="reroll-image" data-node-id="${node.id}">REROLL</button>
+        <button style="flex:1;border-color:${STATE.immersiveNodeId === node.id ? 'var(--amber)' : 'var(--cyan)'};color:${STATE.immersiveNodeId === node.id ? 'var(--amber)' : 'var(--cyan)'}" data-action="immersive" data-node-id="${node.id}">
+          ${STATE.immersiveNodeId === node.id ? 'EXIT 360' : 'ENTER 360'}
+        </button>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-label">MECHANICS</div>
+      ${makeBar('entropy', node.physics.entropy, 'var(--red)')}
+      ${makeBar('kinetic', node.physics.kinetic_energy, 'var(--amber)')}
+      ${makeBar('integrity', node.physics.structural_integrity, 'var(--green)')}
+      ${makeBar('coherence', node.physics.coherence, 'var(--cyan)')}
+    </div>
+    <div class="section">
+      <div class="section-label">SCALARS</div>
+      ${(topEntries(node.dynamic_scalars, 5).map(entry => `<div class="stack-row"><span class="stack-key">${entry.key}</span><span class="stack-val">${entry.value.toFixed(3)}</span></div>`).join('')) || '<div class="node-meta">No active scalars.</div>'}
+    </div>
+    <div class="section">
+      <div class="section-label">SEDIMENT</div>
+      ${(topEntries(node.sediment, 5).map(entry => `<div class="stack-row"><span class="stack-key">${entry.key}</span><span class="stack-val">${entry.value.toFixed(3)}</span></div>`).join('')) || '<div class="node-meta">No sediment yet.</div>'}
+    </div>
+    <div class="section">
+      <div class="section-label">GTEXT MOTOR</div>
+      <div class="memory-entry">
+        <div class="memory-meta">${(node.gtext.action || 'hold').toUpperCase()} · charge ${Number(node.gtext.charge || 0).toFixed(3)}</div>
+        <div>${node.gtext.phrase || '(no compiled gtext yet)'}</div>
+      </div>
+      <div class="memory-log" style="margin-top:6px">
+        ${(topEntries(node.gtext.impulse || {}, 4).map(entry => `<div class="stack-row"><span class="stack-key">${entry.key}</span><span class="stack-val">${entry.value.toFixed(3)}</span></div>`).join('')) || '<div class="node-meta">No active gtext impulses.</div>'}
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-label">VISIBLE LAYERS</div>
+      <div class="memory-log">
+        ${(node.layers.slice().reverse().map(layer => `<div class="memory-entry"><div class="memory-meta">${layer.kind} · T${layer.tick}</div><div style="color:${layer.color}">${layer.text}</div></div>`).join('')) || '<div class="node-meta">No local accretion yet.</div>'}
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-label">LOCAL HISTORY</div>
+      <div class="memory-log">
+        ${(node.local_history.slice().reverse().map(line => `<div class="memory-entry">${line}</div>`).join('')) || '<div class="node-meta">No records yet.</div>'}
+      </div>
+    </div>`;
+}
+
+DOM.inspector.addEventListener('click', event => {
+  const target = event.target.closest('[data-action]');
+  if (!target) return;
+  const action = target.dataset.action;
+  const node = liveNode(target.dataset.nodeId);
+  if (!node) return;
+  if (action === 'gallery-tab') {
+    node.currentGalleryIndex = Number(target.dataset.index);
+    renderInspector();
+  } else if (action === 'reroll-image') {
+    const item = node.gallery[node.currentGalleryIndex];
+    if (!item) return;
+    item.imageUrl = null;
+    enqueueNodeImage(node, item);
+    renderInspector();
+  } else if (action === 'immersive') {
+    if (STATE.immersiveNodeId === node.id) {
+      STATE.immersiveNodeId = null;
+      camera.position.add(new THREE.Vector3(0, 0, 30));
+    } else {
+      STATE.immersiveNodeId = node.id;
+    }
+    renderInspector();
+  }
+});
+
+function updateHoverTip(node, x, y) {
+  DOM.hoverTip.innerHTML = `
+    <div style="color:#f3f6ff;font-size:11px;margin-bottom:2px">${node.name}</div>
+    <div><span style="color:var(--dim)">phase</span> <span style="float:right;color:var(--cyan)">${node.phase}</span></div>
+    <div><span style="color:var(--dim)">regime</span> <span style="float:right;color:${REGIME_COLORS[node.harmonicSignature.regime] || REGIME_COLORS.silence}">${node.harmonicSignature.regime}</span></div>
+    <div><span style="color:var(--dim)">entropy</span> <span style="float:right;color:var(--amber)">${node.physics.entropy.toFixed(2)}</span></div>
+    <div><span style="color:var(--dim)">integrity</span> <span style="float:right;color:var(--green)">${node.physics.structural_integrity.toFixed(2)}</span></div>`;
+  DOM.hoverTip.style.left = `${Math.min(DOM.threeWrap.clientWidth - 190, x + 14)}px`;
+  DOM.hoverTip.style.top = `${Math.min(DOM.threeWrap.clientHeight - 110, y + 12)}px`;
+  DOM.hoverTip.style.display = 'block';
+}
+
+function hideHoverTip() {
+  DOM.hoverTip.style.display = 'none';
+}
+
+function nodeAtPointer(clientX, clientY) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects([...nodeMeshes.values()].map(mesh => mesh.hitMesh));
+  if (!hits.length) return null;
+  return liveNode(hits[0].object.userData.nodeId);
+}
+
+renderer.domElement.addEventListener('mousemove', event => {
+  if (STATE.immersiveNodeId) return;
+  const node = nodeAtPointer(event.clientX, event.clientY);
+  if (node) {
+    STATE.hoveredNodeId = node.id;
+    renderer.domElement.style.cursor = 'pointer';
+    const rect = renderer.domElement.getBoundingClientRect();
+    updateHoverTip(node, event.clientX - rect.left, event.clientY - rect.top);
+  } else {
+    STATE.hoveredNodeId = null;
+    renderer.domElement.style.cursor = 'crosshair';
+    hideHoverTip();
+  }
+});
+
+renderer.domElement.addEventListener('mouseleave', () => {
+  STATE.hoveredNodeId = null;
+  hideHoverTip();
+});
+
+renderer.domElement.addEventListener('mousedown', event => {
+  if (STATE.immersiveNodeId) return;
+  const node = nodeAtPointer(event.clientX, event.clientY);
+  STATE.selectedNodeId = node ? node.id : null;
+  renderInspector();
+  updateStatusBar();
+});
+
+function renderFrame() {
+  syncScene();
+  updatePackets(STATE.lastFrameMs ? 16 : 0);
+  updatePulses(STATE.lastFrameMs ? 16 : 0);
+  updateCamera();
+  controls.update();
+  composer.render();
+}
+
+function loop(ts) {
+  const frameDt = STATE.lastFrameMs ? (ts - STATE.lastFrameMs) : 16;
+  STATE.lastFrameMs = ts;
+  if (!STATE.lastPhysicsMs) {
+    STATE.lastPhysicsMs = ts;
+    STATE.lastMindsMs = ts;
+    STATE.lastEcoMs = ts;
+    STATE.nextMindAt = ts + CONFIG.mindSettleMs;
+    STATE.nextEcoAt = ts + CONFIG.ecoSettleMs;
+  }
+  if (!STATE.paused && !STATE.scrubbing) {
+    if (ts - STATE.lastPhysicsMs >= CONFIG.physicsMs) {
+      STATE.lastPhysicsMs = ts;
+      physicsTick();
+    }
+    if (ts >= STATE.nextMindAt && ts - STATE.lastMindsMs >= CONFIG.mindsMs && STATE.packets.length <= 1) {
+      STATE.lastMindsMs = ts;
+       STATE.nextMindAt = ts + CONFIG.mindSettleMs;
+      void runNodeSweep();
+    }
+    if (ts >= STATE.nextEcoAt && ts - STATE.lastEcoMs >= CONFIG.ecoMs && !STATE.nodeSweepActive && STATE.packets.length === 0) {
+      STATE.lastEcoMs = ts;
+      STATE.nextEcoAt = ts + CONFIG.ecoSettleMs;
+      void runEcologist();
+    }
+  }
+  updatePackets(frameDt);
+  updatePulses(frameDt);
+  syncScene();
+  updateCamera();
+  controls.update();
+  composer.render();
+  requestAnimationFrame(loop);
+}
+
+window.exportCollage = async function exportCollage() {
+  const validNodes = STATE.nodes.filter(node => node.currentImage);
+  if (!validNodes.length) {
+    addLog('SYS', null, 'No textures ready for export.');
+    return;
+  }
+  const cols = Math.ceil(Math.sqrt(validNodes.length));
+  const rows = Math.ceil(validNodes.length / cols);
+  const cellW = 760;
+  const cellH = 420;
+  const pad = 30;
+  const canvas = document.createElement('canvas');
+  canvas.width = cols * cellW + (cols + 1) * pad;
+  canvas.height = rows * cellH + (rows + 1) * pad;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#04060b';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const loaded = await Promise.all(validNodes.map(node => new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => resolve({ node, img });
+    img.src = node.currentImage;
+  })));
+
+  loaded.forEach((entry, index) => {
+    const col = index % cols;
+    const row = Math.floor(index / cols);
+    const x = pad + col * (cellW + pad);
+    const y = pad + row * (cellH + pad);
+    ctx.drawImage(entry.img, x, y, cellW, 240);
+    ctx.strokeStyle = '#00e5ff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, cellW, 240);
+    ctx.fillStyle = 'rgba(5,8,14,0.95)';
+    ctx.fillRect(x, y + 240, cellW, 180);
+    ctx.fillStyle = '#ffb000';
+    ctx.font = 'bold 26px "Courier New"';
+    ctx.fillText(entry.node.name.toUpperCase(), x + 16, y + 278);
+    ctx.fillStyle = '#c4d1e2';
+    ctx.font = '18px "Courier New"';
+    ctx.fillText(`STATE: ${entry.node.lifecycle_state} · REGIME: ${entry.node.harmonicSignature.regime}`, x + 16, y + 312);
+    ctx.fillStyle = '#00ff88';
+    ctx.fillText(`E ${entry.node.physics.entropy.toFixed(2)} · K ${entry.node.physics.kinetic_energy.toFixed(2)} · I ${entry.node.physics.structural_integrity.toFixed(2)} · C ${entry.node.physics.coherence.toFixed(2)}`, x + 16, y + 342);
+    ctx.fillStyle = '#7ec8ff';
+    ctx.font = '16px "Courier New"';
+    ctx.fillText((entry.node.lastWorldtext || 'No worldtext yet.').slice(0, 72), x + 16, y + 374);
+  });
+
+  const link = document.createElement('a');
+  link.download = `achilles_photosphere_orchestra_T${STATE.tick}.png`;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+  addLog('SYS', null, 'Field collage exported.');
+};
+
+function toggleZen() {
+  STATE.zen = !STATE.zen;
+  DOM.body.classList.toggle('zen', STATE.zen);
+}
+
+function toggleMobilePanel(name) {
+  if (window.innerWidth > 980) return;
+  STATE.mobilePanel = STATE.mobilePanel === name ? null : name;
+  DOM.body.classList.toggle('show-inspector', STATE.mobilePanel === 'inspector');
+  DOM.body.classList.toggle('show-log', STATE.mobilePanel === 'log');
+}
+
+document.getElementById('btn-generate').addEventListener('click', () => {
+  const concept = cleanLine(DOM.conceptInput.value) || 'threshold village commons';
+  generateWorld(concept);
+});
+document.getElementById('btn-demo').addEventListener('click', () => {
+  DOM.conceptInput.value = 'drowned switchyard monastery';
+  generateWorld(DOM.conceptInput.value);
+});
+document.getElementById('btn-pause').addEventListener('click', event => {
+  STATE.paused = !STATE.paused;
+  event.currentTarget.textContent = STATE.paused ? 'RESUME' : 'PAUSE';
+});
+document.getElementById('btn-zen').addEventListener('click', toggleZen);
+document.getElementById('btn-export').addEventListener('click', () => window.exportCollage());
+document.getElementById('btn-api-save').addEventListener('click', saveApiKey);
+document.getElementById('btn-api-clear').addEventListener('click', clearApiKey);
+DOM.apiKeyInput.addEventListener('keydown', event => { if (event.key === 'Enter') saveApiKey(); });
+
+DOM.modeCycle.addEventListener('click', () => {
+  const idx = MODES.indexOf(STATE.currentMode);
+  STATE.currentMode = MODES[(idx + 1) % MODES.length];
+  DOM.modeCycle.textContent = MODE_LABEL[STATE.currentMode];
+  DOM.modeCycle.style.color = MODE_COLORS[STATE.currentMode];
+});
+
+document.getElementById('stone-submit').addEventListener('click', () => {
+  const text = cleanLine(DOM.stoneInput.value);
+  if (!text) return;
+  DOM.stoneInput.value = '';
+  void processStone(text, { node: liveNode(STATE.selectedNodeId) });
+});
+DOM.stoneInput.addEventListener('keydown', event => {
+  if (event.key === 'Enter') document.getElementById('stone-submit').click();
+});
+
+document.getElementById('btn-conjure').addEventListener('click', () => {
+  const text = cleanLine(DOM.conjureInput.value);
+  if (!text) return;
+  void conjureEntity(text);
+});
+DOM.conjureInput.addEventListener('keydown', event => {
+  if (event.key === 'Enter') document.getElementById('btn-conjure').click();
+});
+
+DOM.scrubber.addEventListener('input', event => {
+  const index = Number(event.target.value);
+  const atLive = index >= STATE.historyCount - 1;
+  STATE.scrubbing = !atLive;
+  STATE.scrubIndex = index;
+  renderInspector();
+  updateStatusBar();
+});
+
+DOM.scrubber.addEventListener('change', event => {
+  const index = Number(event.target.value);
+  if (index < STATE.historyCount - 1) {
+    const snap = historyAtVisibleIndex(index);
+    if (snap) {
+      STATE.nodes = snap.nodes.map(node => ({
+        ...node,
+        local_history: [...node.local_history],
+        layers: node.layers.map(layer => ({ ...layer })),
+        gallery: node.gallery.map(item => ({ ...item })),
+        dynamic_scalars: { ...node.dynamic_scalars },
+        sediment: { ...node.sediment },
+        gtext: { ...node.gtext, motifs: [...node.gtext.motifs], impulse: { ...node.gtext.impulse } },
+        harmonicSignature: { ...node.harmonicSignature, motifs: [...node.harmonicSignature.motifs] }
+      }));
+      STATE.edges = snap.edges.map(edge => ({ ...edge }));
+      STATE.tick = snap.tick;
+      STATE.history = STATE.history.slice(0, index + 1);
+      STATE.historyCount = index + 1;
+      STATE.historyHead = STATE.historyCount % CONFIG.historyMax;
+      STATE.scrubbing = false;
+      DOM.scrubber.value = String(Math.max(0, STATE.historyCount - 1));
+      addLog('SYS', null, `Timeline rewound to tick ${STATE.tick}.`);
+      renderInspector();
+      updateStatusBar();
+    }
+  }
+});
+
+document.getElementById('btn-mobile-inspector').addEventListener('click', () => toggleMobilePanel('inspector'));
+document.getElementById('btn-mobile-log').addEventListener('click', () => toggleMobilePanel('log'));
+
+window.addEventListener('resize', () => {
+  resizeScene();
+  if (window.innerWidth > 980) {
+    STATE.mobilePanel = null;
+    DOM.body.classList.remove('show-inspector', 'show-log');
+  }
+});
+
+window.addEventListener('keydown', event => {
+  if (event.key === 'Tab') {
+    event.preventDefault();
+    toggleZen();
+  } else if (event.key === 'Escape' && STATE.immersiveNodeId) {
+    STATE.immersiveNodeId = null;
+    renderInspector();
+  }
+});
+
+window.addEventListener('error', event => addLog('SYS', null, `Runtime error: ${cleanLine(event.message).slice(0, 140)}`));
+window.addEventListener('unhandledrejection', event => addLog('SYS', null, `Promise error: ${cleanLine(String(event.reason)).slice(0, 140)}`));
+
+loadApiKey();
+renderLegend();
+drawTerrain();
+generateWorld('haunted village commons');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

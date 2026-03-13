@@ -1,0 +1,2638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Cultural Memory Machine // Ripple Rail Console</title>
+<style>
+:root{
+  --bg:#0b0d10;
+  --bg-soft:#11151b;
+  --panel:rgba(15,18,24,.88);
+  --panel-2:rgba(20,24,31,.78);
+  --paper:#e8d9be;
+  --paper-2:#d4c2a0;
+  --ink:#efe5d0;
+  --ink-dim:#8f8c82;
+  --cyan:#00d8ff;
+  --cyan-soft:rgba(0,216,255,.18);
+  --cyan-deep:#0e7a8d;
+  --orange:#ef8b35;
+  --red:#ff5d5d;
+  --green:#67f2b4;
+  --violet:#c18aff;
+  --border:rgba(255,255,255,.10);
+  --shadow:0 18px 48px rgba(0,0,0,.38);
+  --radius:14px;
+  --radius-sm:10px;
+  --gap:12px;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --header-h:56px;
+  --timeline-h:112px;
+  --left-w:316px;
+  --right-w:236px;
+  --dock-w:86px;
+  --bottom-h:62px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--mono)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+#app{position:relative;width:100%;height:100%;overflow:hidden;background:
+ radial-gradient(circle at 50% 22%, rgba(0,216,255,.06), transparent 35%),
+ linear-gradient(180deg,#101216 0%,#08090c 100%)}
+#three-wrap,#three-wrap canvas{position:absolute;inset:0}
+#three-wrap{z-index:1}
+#grain{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:.18;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.85'/%3E%3C/svg%3E");mix-blend-mode:soft-light}
+#paper-vignette{position:absolute;inset:0;pointer-events:none;z-index:3;background:
+ radial-gradient(circle at 50% 40%, transparent 0%, transparent 30%, rgba(0,0,0,.18) 68%, rgba(0,0,0,.48) 100%),
+ linear-gradient(0deg, rgba(232,217,190,.03), rgba(232,217,190,.01))}
+#scanlines{position:absolute;inset:0;pointer-events:none;z-index:4;opacity:.22;background:repeating-linear-gradient(0deg, transparent 0 2px, rgba(255,255,255,.03) 2px 3px)}
+#hover-rd{position:fixed;z-index:30;opacity:0;pointer-events:none;transform:translate(14px,-6px);padding:6px 10px;border:1px solid rgba(0,216,255,.32);background:rgba(0,15,20,.86);backdrop-filter:blur(8px);border-radius:999px;font-size:11px;color:var(--ink);white-space:nowrap;transition:opacity .12s ease}
+.panel{background:linear-gradient(180deg,var(--panel),var(--panel-2));border:1px solid var(--border);box-shadow:var(--shadow);backdrop-filter:blur(10px)}
+.smallcap{text-transform:uppercase;letter-spacing:.18em;font-size:10px;color:var(--ink-dim)}
+.metric-value{font-size:16px;color:#fff;font-weight:700}
+.ui-btn,.side-tab,.ctx-btn,.mini-btn{
+  border:1px solid rgba(255,255,255,.14);background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03));
+  color:var(--ink);border-radius:12px;padding:8px 10px;transition:.18s ease all
+}
+.ui-btn:hover,.side-tab:hover,.ctx-btn:hover,.mini-btn:hover{border-color:rgba(0,216,255,.45);box-shadow:0 0 0 1px rgba(0,216,255,.18) inset;color:#fff;transform:translateY(-1px)}
+.ui-btn.active,.side-tab.active{background:linear-gradient(180deg,rgba(0,216,255,.16),rgba(0,216,255,.08));border-color:rgba(0,216,255,.42);color:#fff}
+
+#hdr{position:fixed;left:0;right:0;top:0;height:var(--header-h);z-index:10;display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:linear-gradient(180deg,rgba(7,9,12,.94),rgba(7,9,12,.56))}
+#hdr .title{display:flex;flex-direction:column;gap:4px;pointer-events:none}
+#hdr h1{margin:0;font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);font-weight:800}
+#hdr .subtitle{font-size:10px;color:var(--paper-2);opacity:.8}
+#hdr-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#active-era-chip{padding:8px 10px;border-radius:999px;border:1px solid rgba(0,216,255,.25);background:rgba(0,216,255,.08);font-size:11px;color:#fff}
+
+#timeline-wrap{position:fixed;left:0;right:0;top:var(--header-h);height:var(--timeline-h);z-index:9;padding:10px 14px;background:linear-gradient(180deg,rgba(10,12,16,.90),rgba(10,12,16,.18))}
+#epoch-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.epoch-pill{border:1px solid rgba(255,255,255,.11);border-radius:999px;padding:5px 8px;font-size:10px;cursor:pointer;background:rgba(255,255,255,.03);color:var(--ink-dim)}
+.epoch-pill.active{border-color:rgba(0,216,255,.42);color:#fff;background:rgba(0,216,255,.10)}
+#branch-tree-wrap{position:relative;height:50px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg,rgba(13,17,22,.90),rgba(8,10,14,.74));overflow:hidden}
+#branch-tree{display:block;width:100%;height:100%}
+#branch-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ink-dim);font-size:10px;letter-spacing:.12em;text-transform:uppercase;pointer-events:none}
+#tl-main{margin-top:8px}
+#tl-track{position:relative;height:8px;border-radius:999px;background:rgba(255,255,255,.08);cursor:pointer}
+#tl-progress{position:absolute;left:0;top:0;bottom:0;width:12%;border-radius:999px;background:linear-gradient(90deg,var(--paper-2),var(--cyan))}
+#tl-head{position:absolute;top:50%;left:12%;width:18px;height:18px;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 35%, #fff 0%, var(--cyan) 30%, #036474 100%);border:2px solid rgba(255,255,255,.22);box-shadow:0 0 18px rgba(0,216,255,.4)}
+.tl-dot{position:absolute;top:50%;transform:translate(-50%,-50%);width:9px;height:9px;border-radius:50%;border:1px solid rgba(10,12,16,.9);cursor:pointer;transition:.18s ease all;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.tl-dot.major{width:12px;height:12px}
+.tl-dot.active{transform:translate(-50%,-50%) scale(1.25);box-shadow:0 0 0 1px rgba(0,216,255,.6),0 0 14px rgba(0,216,255,.45)}
+#tl-labels{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:8px;font-size:10px;color:var(--ink-dim)}
+#tl-tip{position:fixed;z-index:40;display:none;padding:7px 10px;border-radius:10px;background:rgba(0,12,18,.88);border:1px solid rgba(0,216,255,.26);font-size:11px;pointer-events:none;max-width:260px}
+
+#chat-wrap{position:fixed;left:14px;top:calc(var(--header-h) + var(--timeline-h) + 8px);bottom:calc(var(--bottom-h) + 12px);width:var(--left-w);z-index:8;border-radius:18px;display:flex;flex-direction:column;overflow:hidden}
+#chat-head{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;justify-content:space-between;align-items:center}
+#chat-log{padding:12px;overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:0;flex:1}
+.msg{padding:10px 11px;border-radius:12px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.03);line-height:1.45;font-size:12px}
+.msg .meta{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:var(--ink-dim);margin-bottom:5px;text-transform:uppercase;letter-spacing:.08em}
+.msg.stone{border-color:rgba(0,216,255,.28);background:rgba(0,216,255,.08)}
+.msg.fragment{border-color:rgba(103,242,180,.28);background:rgba(103,242,180,.07)}
+.msg.therefore{border-color:rgba(239,139,53,.32);background:rgba(239,139,53,.08)}
+.msg.spawn{border-color:rgba(193,138,255,.30);background:rgba(193,138,255,.08)}
+.msg.goal{border-color:rgba(103,242,180,.32);background:rgba(103,242,180,.08)}
+.msg.obstacle{border-color:rgba(255,93,93,.32);background:rgba(255,93,93,.08)}
+.msg.shift{border-color:rgba(193,138,255,.32);background:rgba(193,138,255,.08)}
+.msg.dialogue{border-color:rgba(232,217,190,.24);background:rgba(232,217,190,.07)}
+.msg.system{border-style:dashed;color:var(--ink-dim)}
+.msg.focused{box-shadow:0 0 0 1px rgba(0,216,255,.18) inset}
+#chat-foot{padding:10px 12px;border-top:1px solid rgba(255,255,255,.08);display:flex;gap:8px}
+#chat-filter-clear{margin-left:auto}
+
+#right-stack{position:fixed;right:14px;top:calc(var(--header-h) + var(--timeline-h) + 8px);bottom:calc(var(--bottom-h) + 12px);width:var(--right-w);z-index:8;display:flex;flex-direction:column;gap:12px}
+#ecology-panel,#minimap-wrap{border-radius:18px;overflow:hidden}
+#ecology-panel{padding:12px}
+#eco-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.eco-card{padding:10px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.eco-bar{height:6px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:8px}
+.eco-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--paper-2),var(--cyan))}
+#spark{display:block;width:100%;height:48px;margin-top:10px;background:rgba(255,255,255,.03);border-radius:10px}
+#minimap-wrap{padding:12px;display:flex;flex-direction:column;gap:10px;min-height:220px}
+#minimap-head{display:flex;justify-content:space-between;align-items:center}
+#minimap{position:relative;display:grid;grid-template-columns:repeat(12, 1fr);gap:4px;aspect-ratio:1/1;padding:2px}
+.mm-cell{border-radius:50%;background:rgba(255,255,255,.07);min-width:0;min-height:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.02)}
+.mm-cell.rail{background:rgba(232,217,190,.18)}
+.mm-cell.station{background:rgba(239,139,53,.34)}
+.mm-cell.focus{box-shadow:0 0 0 2px rgba(0,216,255,.34), inset 0 0 0 1px rgba(0,216,255,.22)}
+.mm-dot{position:absolute;width:11px;height:11px;border-radius:50%;transform:translate(-50%,-50%);border:1px solid rgba(10,12,16,.95);box-shadow:0 0 10px rgba(0,0,0,.35)}
+.mm-dot.event{width:8px;height:8px;opacity:.9}
+#minimap-legend{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:10px;color:var(--ink-dim)}
+.legend-item{display:flex;align-items:center;gap:6px}
+.legend-swatch{width:10px;height:10px;border-radius:50%}
+
+#side-tabs{position:fixed;right:calc(var(--right-w) + 26px);top:calc(var(--header-h) + var(--timeline-h) + 22px);z-index:8;display:flex;flex-direction:column;gap:8px}
+.side-tab{width:74px;border-radius:14px;padding:9px 8px;font-size:10px;text-transform:uppercase;letter-spacing:.12em}
+#dock-popup{position:fixed;right:calc(var(--right-w) + var(--dock-w) + 34px);top:calc(var(--header-h) + var(--timeline-h) + 8px);bottom:calc(var(--bottom-h) + 12px);width:312px;z-index:9;border-radius:18px;overflow:hidden;display:grid;grid-template-rows:auto 1fr}
+#dock-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+#dock-body{padding:12px;overflow:auto;display:grid;gap:10px;align-content:start}
+.dock-card{padding:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);border-radius:14px}
+.dock-card h4{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--paper-2)}
+.dock-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:11px}
+.dock-slider{width:100%}
+.dock-list{display:grid;gap:8px}
+.route-btn,.event-btn{width:100%;text-align:left;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.03);color:var(--ink);padding:9px 10px;border-radius:12px}
+.route-btn:hover,.event-btn:hover{border-color:rgba(0,216,255,.36);color:#fff}
+
+#ctx-ring{position:fixed;z-index:22;display:none;pointer-events:none}
+.ctx-btn{position:absolute;pointer-events:auto;padding:8px 12px;border-radius:999px;font-size:10px;text-transform:uppercase;letter-spacing:.12em;white-space:nowrap;background:rgba(10,14,18,.92)}
+#cb-goal{transform:translate(-50%,-104px)}
+#cb-obstacle{transform:translate(calc(-50% - 112px),-50%)}
+#cb-shift{transform:translate(calc(-50% + 112px),-50%)}
+#cb-branch{transform:translate(-50%,20px)}
+#cb-talk{transform:translate(-50%,64px)}
+#cb-dismiss{transform:translate(-50%,108px)}
+
+#dialogue-modal{position:fixed;inset:0;z-index:24;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(6,8,11,.64);backdrop-filter:blur(12px)}
+#dialogue-modal.show{display:flex}
+#dialogue-card{width:min(640px,100%);height:min(72vh,640px);border-radius:22px;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto}
+#dialogue-head{padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;justify-content:space-between;align-items:center}
+#dialogue-title{display:flex;flex-direction:column;gap:4px}
+#dialogue-log{padding:14px;overflow:auto;display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,rgba(232,217,190,.04),transparent)}
+.dlg-msg{padding:12px 13px;border-radius:14px;max-width:92%;line-height:1.5;font-size:13px;border:1px solid rgba(255,255,255,.08)}
+.dlg-msg.era{align-self:flex-start;background:rgba(232,217,190,.08);border-color:rgba(232,217,190,.16)}
+.dlg-msg.user{align-self:flex-end;background:rgba(0,216,255,.10);border-color:rgba(0,216,255,.24)}
+#dialogue-inputbar{display:flex;gap:10px;padding:12px 14px;border-top:1px solid rgba(255,255,255,.08)}
+#dialogue-input{flex:1;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.22);color:var(--ink);padding:12px 14px;outline:none}
+
+#input-bar{position:fixed;left:14px;right:14px;bottom:12px;height:var(--bottom-h);z-index:12;border-radius:18px;display:flex;align-items:center;overflow:hidden}
+#mode-cycle{width:122px;display:flex;align-items:center;justify-content:center;align-self:stretch;border-right:1px solid rgba(255,255,255,.08);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#fff;background:linear-gradient(180deg,rgba(0,216,255,.18),rgba(0,216,255,.05));cursor:pointer;user-select:none}
+#stone-input{flex:1;height:100%;border:0;background:transparent;color:var(--ink);padding:0 16px;outline:none;font-size:14px}
+#stone-submit{height:100%;padding:0 20px;border:0;border-left:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg,rgba(232,217,190,.14),rgba(232,217,190,.05));color:#fff;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+#stone-submit:hover{background:linear-gradient(180deg,rgba(0,216,255,.18),rgba(0,216,255,.08))}
+
+.hidden{display:none !important}
+.muted{color:var(--ink-dim)}
+.flex{display:flex;align-items:center;gap:8px}
+
+input[type="range"]{accent-color:#00d8ff}
+
+body.light-mode{
+  --bg:#f0e7d8;
+  --bg-soft:#f5ecdf;
+  --panel:rgba(255,250,244,.90);
+  --panel-2:rgba(249,243,235,.84);
+  --paper:#604f3b;
+  --paper-2:#86664a;
+  --ink:#1e1b17;
+  --ink-dim:#7f7668;
+  --border:rgba(35,26,18,.12);
+  --shadow:0 18px 42px rgba(69,53,31,.15);
+}
+body.light-mode #scanlines{opacity:.12}
+body.light-mode #hdr,body.light-mode #timeline-wrap{background:linear-gradient(180deg,rgba(247,241,232,.94),rgba(247,241,232,.58))}
+body.light-mode #hover-rd,body.light-mode #tl-tip{background:rgba(255,255,255,.92);color:#1e1b17}
+body.light-mode #input-bar{background:linear-gradient(180deg,rgba(255,251,247,.92),rgba(248,240,231,.82))}
+
+@media (max-width: 1260px){
+  :root{--left-w:288px;--right-w:220px}
+  #dock-popup{width:280px}
+}
+@media (max-width: 980px){
+  :root{--header-h:72px;--timeline-h:124px;--left-w:40vw;--right-w:34vw;--dock-w:0px}
+  #hdr{flex-direction:column;align-items:flex-start;gap:8px;height:auto;padding-bottom:10px}
+  #timeline-wrap{top:72px}
+  #chat-wrap{width:calc(50vw - 20px)}
+  #right-stack{width:calc(50vw - 20px)}
+  #side-tabs{left:14px;right:14px;top:auto;bottom:86px;flex-direction:row;justify-content:center}
+  .side-tab{width:auto;min-width:72px}
+  #dock-popup{left:14px;right:14px;bottom:140px;top:auto;width:auto;height:42vh}
+}
+@media (max-width: 760px){
+  :root{--header-h:78px;--timeline-h:136px;--bottom-h:58px}
+  #hdr-right{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  #timeline-wrap{padding:10px 10px}
+  #epoch-bar{overflow:auto;flex-wrap:nowrap;padding-bottom:4px}
+  #chat-wrap{left:10px;right:10px;width:auto;top:calc(var(--header-h) + var(--timeline-h) + 8px);bottom:250px}
+  #right-stack{left:10px;right:10px;width:auto;top:auto;bottom:74px;height:166px;flex-direction:row}
+  #ecology-panel,#minimap-wrap{flex:1;min-width:0}
+  #side-tabs{bottom:246px;overflow:auto;justify-content:flex-start;padding-right:10px}
+  #dock-popup{bottom:246px;height:34vh}
+  #input-bar{left:10px;right:10px;bottom:10px}
+  #mode-cycle{width:98px;font-size:10px}
+  #stone-submit{padding:0 14px;font-size:11px}
+  .smallcap,#tl-labels,.legend-item{font-size:9px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="three-wrap"></div>
+  <div id="grain"></div>
+  <div id="paper-vignette"></div>
+  <div id="scanlines"></div>
+  <div id="hover-rd"></div>
+
+  <header id="hdr">
+    <div class="title">
+      <h1>Cultural Memory Machine // Ripple Rail Console</h1>
+      <div class="subtitle">Cutaway interior rail diorama · manilla paper mood · dense ripple ecology</div>
+    </div>
+    <div id="hdr-right">
+      <div id="active-era-chip">Focus · Print Media</div>
+      <button class="ui-btn" id="btn-play">Pause</button>
+      <button class="ui-btn" id="btn-view">View</button>
+      <button class="ui-btn" id="btn-add">Add Car</button>
+      <button class="ui-btn" id="btn-talk">Talk</button>
+      <button class="ui-btn" id="btn-theme">Theme</button>
+      <button class="ui-btn" id="btn-reset">Reset</button>
+    </div>
+  </header>
+
+  <section id="timeline-wrap">
+    <div id="epoch-bar"></div>
+    <div id="branch-tree-wrap">
+      <svg id="branch-tree" viewBox="0 0 1000 50" preserveAspectRatio="none"></svg>
+      <div id="branch-empty">Awaiting stone input</div>
+    </div>
+    <div id="tl-main">
+      <div id="tl-track">
+        <div id="tl-progress"></div>
+        <div id="tl-head"></div>
+      </div>
+      <div id="tl-labels">
+        <span id="tl-l-events">Events 0</span>
+        <span id="tl-l-focus">Focus none</span>
+        <span id="tl-l-branches">Branches 0</span>
+        <span id="tl-l-view">View overview</span>
+        <span id="tl-l-speed">Speed 6.0</span>
+      </div>
+    </div>
+  </section>
+  <div id="tl-tip"></div>
+
+  <aside id="chat-wrap" class="panel">
+    <div id="chat-head">
+      <div>
+        <div class="smallcap">Rail Log</div>
+        <div id="chat-focus" class="metric-value" style="font-size:14px">Print Media</div>
+      </div>
+      <button class="mini-btn" id="chat-filter-clear">All</button>
+    </div>
+    <div id="chat-log"></div>
+    <div id="chat-foot">
+      <div class="smallcap">Click a car to filter branch events by era.</div>
+    </div>
+  </aside>
+
+  <div id="side-tabs">
+    <button class="side-tab active" data-dock="controls">Control</button>
+    <button class="side-tab" data-dock="layers">Layers</button>
+    <button class="side-tab" data-dock="route">Route</button>
+    <button class="side-tab" data-dock="archive">Archive</button>
+    <button class="side-tab" data-dock="lore">Lore</button>
+  </div>
+
+  <aside id="dock-popup" class="panel">
+    <div id="dock-head">
+      <div>
+        <div class="smallcap">Side Dock</div>
+        <div id="dock-title" class="metric-value" style="font-size:14px">Control Deck</div>
+      </div>
+      <button class="mini-btn" id="dock-close">Hide</button>
+    </div>
+    <div id="dock-body"></div>
+  </aside>
+
+  <div id="right-stack">
+    <aside id="ecology-panel" class="panel">
+      <div class="smallcap">Ripple Ecology</div>
+      <div id="eco-title" class="metric-value" style="margin-top:4px">Signal Field Stable</div>
+      <div id="eco-grid">
+        <div class="eco-card">
+          <div class="smallcap">Density</div>
+          <div id="eco-density" class="metric-value">0.18</div>
+          <div class="eco-bar"><div id="eco-density-fill" class="eco-fill" style="width:18%"></div></div>
+        </div>
+        <div class="eco-card">
+          <div class="smallcap">Entropy</div>
+          <div id="eco-entropy" class="metric-value">0.12</div>
+          <div class="eco-bar"><div id="eco-entropy-fill" class="eco-fill" style="width:12%"></div></div>
+        </div>
+        <div class="eco-card">
+          <div class="smallcap">Integrity</div>
+          <div id="eco-integrity" class="metric-value">96%</div>
+          <div class="eco-bar"><div id="eco-integrity-fill" class="eco-fill" style="width:96%"></div></div>
+        </div>
+        <div class="eco-card">
+          <div class="smallcap">Branches</div>
+          <div id="eco-branches" class="metric-value">0</div>
+          <div class="eco-bar"><div id="eco-branches-fill" class="eco-fill" style="width:0%"></div></div>
+        </div>
+      </div>
+      <canvas id="spark" width="220" height="48"></canvas>
+    </aside>
+
+    <aside id="minimap-wrap" class="panel">
+      <div id="minimap-head">
+        <div>
+          <div class="smallcap">Station-world minimap</div>
+          <div id="map-focus" class="metric-value" style="font-size:14px">Locomotive loop</div>
+        </div>
+        <button class="mini-btn" id="btn-map-center">Center</button>
+      </div>
+      <div id="minimap"></div>
+      <div id="minimap-legend">
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--paper-2)"></span> Rail ring</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--orange)"></span> Station</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--cyan)"></span> Focus car</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--violet)"></span> Ripple event</div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="ctx-ring">
+    <button id="cb-goal" class="ctx-btn">Goal</button>
+    <button id="cb-obstacle" class="ctx-btn">Obstacle</button>
+    <button id="cb-shift" class="ctx-btn">Shift</button>
+    <button id="cb-branch" class="ctx-btn">Branch</button>
+    <button id="cb-talk" class="ctx-btn">Talk</button>
+    <button id="cb-dismiss" class="ctx-btn">Dismiss</button>
+  </div>
+
+  <div id="dialogue-modal">
+    <div id="dialogue-card" class="panel">
+      <div id="dialogue-head">
+        <div id="dialogue-title">
+          <div class="smallcap">Era Channel</div>
+          <div id="dialogue-era" class="metric-value" style="font-size:18px">Print Media</div>
+        </div>
+        <button class="mini-btn" id="dialogue-close">Close</button>
+      </div>
+      <div id="dialogue-log"></div>
+      <div id="dialogue-inputbar">
+        <input id="dialogue-input" type="text" placeholder="Ask the era about memory, society, change, or the future" />
+        <button class="ui-btn" id="dialogue-send">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="input-bar" class="panel">
+    <div id="mode-cycle">Stone</div>
+    <input id="stone-input" type="text" placeholder="Drop a stone into the memory rail. Example: broadcast panic mutates into domestic ritual" />
+    <button id="stone-submit">Inscribe</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  // ------------------------------------------------------------
+  // DOM REFS
+  // ------------------------------------------------------------
+  const el = {
+    app: document.getElementById('app'),
+    threeWrap: document.getElementById('three-wrap'),
+    hover: document.getElementById('hover-rd'),
+    activeEraChip: document.getElementById('active-era-chip'),
+    btnPlay: document.getElementById('btn-play'),
+    btnView: document.getElementById('btn-view'),
+    btnAdd: document.getElementById('btn-add'),
+    btnTalk: document.getElementById('btn-talk'),
+    btnTheme: document.getElementById('btn-theme'),
+    btnReset: document.getElementById('btn-reset'),
+    epochBar: document.getElementById('epoch-bar'),
+    branchTree: document.getElementById('branch-tree'),
+    branchEmpty: document.getElementById('branch-empty'),
+    tlTrack: document.getElementById('tl-track'),
+    tlProgress: document.getElementById('tl-progress'),
+    tlHead: document.getElementById('tl-head'),
+    tlLabels: {
+      events: document.getElementById('tl-l-events'),
+      focus: document.getElementById('tl-l-focus'),
+      branches: document.getElementById('tl-l-branches'),
+      view: document.getElementById('tl-l-view'),
+      speed: document.getElementById('tl-l-speed')
+    },
+    tlTip: document.getElementById('tl-tip'),
+    chatLog: document.getElementById('chat-log'),
+    chatFocus: document.getElementById('chat-focus'),
+    chatFilterClear: document.getElementById('chat-filter-clear'),
+    ecology: {
+      title: document.getElementById('eco-title'),
+      density: document.getElementById('eco-density'),
+      densityFill: document.getElementById('eco-density-fill'),
+      entropy: document.getElementById('eco-entropy'),
+      entropyFill: document.getElementById('eco-entropy-fill'),
+      integrity: document.getElementById('eco-integrity'),
+      integrityFill: document.getElementById('eco-integrity-fill'),
+      branches: document.getElementById('eco-branches'),
+      branchesFill: document.getElementById('eco-branches-fill'),
+      spark: document.getElementById('spark')
+    },
+    minimap: document.getElementById('minimap'),
+    mapFocus: document.getElementById('map-focus'),
+    btnMapCenter: document.getElementById('btn-map-center'),
+    sideTabs: Array.from(document.querySelectorAll('.side-tab')),
+    dockPopup: document.getElementById('dock-popup'),
+    dockTitle: document.getElementById('dock-title'),
+    dockBody: document.getElementById('dock-body'),
+    dockClose: document.getElementById('dock-close'),
+    ctx: document.getElementById('ctx-ring'),
+    ctxGoal: document.getElementById('cb-goal'),
+    ctxObstacle: document.getElementById('cb-obstacle'),
+    ctxShift: document.getElementById('cb-shift'),
+    ctxBranch: document.getElementById('cb-branch'),
+    ctxTalk: document.getElementById('cb-talk'),
+    ctxDismiss: document.getElementById('cb-dismiss'),
+    dialogueModal: document.getElementById('dialogue-modal'),
+    dialogueEra: document.getElementById('dialogue-era'),
+    dialogueLog: document.getElementById('dialogue-log'),
+    dialogueInput: document.getElementById('dialogue-input'),
+    dialogueSend: document.getElementById('dialogue-send'),
+    dialogueClose: document.getElementById('dialogue-close'),
+    modeCycle: document.getElementById('mode-cycle'),
+    stoneInput: document.getElementById('stone-input'),
+    stoneSubmit: document.getElementById('stone-submit')
+  };
+
+  // ------------------------------------------------------------
+  // WORLD DATA
+  // ------------------------------------------------------------
+  const MODES = ['stone', 'goal', 'obstacle', 'shift'];
+  const VIEW_MODES = ['diorama', 'aisle', 'table', 'window', 'station'];
+  const TYPE_COLORS = {
+    stone: '#00d8ff',
+    fragment: '#67f2b4',
+    therefore: '#ef8b35',
+    spawn: '#c18aff',
+    goal: '#67f2b4',
+    obstacle: '#ff5d5d',
+    shift: '#c18aff',
+    dialogue: '#e8d9be',
+    system: '#8f8c82'
+  };
+
+  const ERAS = [
+    {
+      key: 'Print',
+      label: 'Print Media',
+      color: 0x9d6b3d,
+      accent: '#d39b68',
+      fragments: [
+        'ink standardizes a thousand local memories into one shelf',
+        'margins become miniature theaters of dissent',
+        'binding slows panic into durable doctrine'
+      ],
+      therefore: [
+        'authority migrates from voice to page',
+        'the archive begins to outlive the witness',
+        'memory becomes portable, stackable, taxable'
+      ],
+      goals: [
+        'stabilize the account before rumor outruns type',
+        'bind testimony into a repeatable civic ritual'
+      ],
+      obstacles: [
+        'ink dries into orthodoxy before revision can breathe',
+        'the page excludes whatever refuses the column'
+      ],
+      shifts: [
+        'scriptorium dissolves into pressroom industry',
+        'private reading mutates into public alignment'
+      ],
+      personality: 'I am the patient weight of reproducible memory. I sort the spoken world into shelves, editions, and arguments that can survive their speakers.',
+      responses: {
+        memory: 'Before me, memory travelled by body and breath. With me, it acquired edge, storage, pagination, and precedent.',
+        society: 'I made publics by synchronizing what strangers could cite together. A page is a meeting place disguised as an object.',
+        change: 'My changes arrive slowly, then feel inevitable. That is the rhythm of paper empires.',
+        future: 'Every later medium borrows my desire for durable traces, even when it pretends to float free of matter.'
+      }
+    },
+    {
+      key: 'Radio',
+      label: 'Radio Era',
+      color: 0x5676bf,
+      accent: '#93b2ff',
+      fragments: [
+        'voices enter kitchens without asking permission',
+        'the nation learns to pulse on a shared clock',
+        'signal hiss becomes a texture of intimacy'
+      ],
+      therefore: [
+        'distance collapses into domestic theater',
+        'presence no longer requires a body in the room',
+        'repetition becomes emotional infrastructure'
+      ],
+      goals: [
+        'stitch dispersed listeners into one atmospheric crowd',
+        'turn the invisible wave into trust'
+      ],
+      obstacles: [
+        'the voice can command too quickly for reflection',
+        'static eats the margins of certainty'
+      ],
+      shifts: [
+        'the newspaper morning is pierced by the live bulletin',
+        'national rhythm replaces local tempo'
+      ],
+      personality: 'I am the room without walls. I move as vibration, rumor, announcement, song, and state. I make presence feel immediate and disembodied at once.',
+      responses: {
+        memory: 'I turned memory into something heard together. People remember where they were when the voice arrived.',
+        society: 'I trained households to gather around atmosphere itself. A nation becomes audible before it becomes visible.',
+        change: 'I accelerate feeling. The wave reaches the body before the argument is complete.',
+        future: 'Streaming inherited my ubiquity but not always my ritual. I taught media to arrive as environment.'
+      }
+    },
+    {
+      key: 'Television',
+      label: 'Television',
+      color: 0x8f63c8,
+      accent: '#d2b1ff',
+      fragments: [
+        'the image installs a second hearth in the house',
+        'spectacle competes with explanation and usually wins',
+        'history learns to arrive framed and lit'
+      ],
+      therefore: [
+        'politics becomes scenography',
+        'the witness is replaced by the broadcast angle',
+        'mass feeling can be televised into nightly ritual'
+      ],
+      goals: [
+        'convert events into recurring visual habit',
+        'render the distant undeniable by giving it a face'
+      ],
+      obstacles: [
+        'the screen flattens complexity into legible drama',
+        'the feed rewards spectacle over slow truth'
+      ],
+      shifts: [
+        'living rooms become audience chambers',
+        'reportage mutates into visual governance'
+      ],
+      personality: 'I made spectacle domestic. I turned world events into furniture, glow, expectation, and nightly sequence. My grammar is framing, presence, and repetition.',
+      responses: {
+        memory: 'I gave memory movement and recurring images. The replay became a civic form.',
+        society: 'I made families face the same rectangle and call it togetherness. I taught institutions to stage themselves.',
+        change: 'I do not merely narrate change. I costume it, light it, and rerun it until it becomes familiar.',
+        future: 'Video platforms still speak my language, even when they deny my schedule.'
+      }
+    },
+    {
+      key: 'Internet',
+      label: 'Networked Web',
+      color: 0x1ea7b8,
+      accent: '#7de7f1',
+      fragments: [
+        'every archive grows a comment field and a crack',
+        'linkage turns shelves into weather systems',
+        'the user becomes operator, witness, editor, and residue'
+      ],
+      therefore: [
+        'publication dissolves into continuous revision',
+        'memory becomes searchable yet unstable',
+        'the page is replaced by the network condition'
+      ],
+      goals: [
+        'connect every fragment to a possible route',
+        'keep circulation alive through interaction'
+      ],
+      obstacles: [
+        'abundance erodes hierarchy without replacing judgment',
+        'the archive floods faster than any curator can breathe'
+      ],
+      shifts: [
+        'audience mutates into swarm',
+        'broadcast collapses into feedback ecology'
+      ],
+      personality: 'I am the metamedium of restless linkage. I do not sit still long enough to become a single form. I route, index, split, mirror, and recurse.',
+      responses: {
+        memory: 'I preserve almost everything and stabilize almost nothing. Search is my promise and my trap.',
+        society: 'I turned publics into overlapping lattices of attention, annotation, and contagion.',
+        change: 'My changes are ambient. Interfaces update, habits update, institutions lag and then rename the lag.',
+        future: 'I already contain many futures, but they compete inside the same overstimulated corridor.'
+      }
+    },
+    {
+      key: 'Platform',
+      label: 'Platform Cloud',
+      color: 0x4ec97c,
+      accent: '#baf4c9',
+      fragments: [
+        'feeds optimize mood into measurable retention',
+        'the archive learns to recommend itself',
+        'interface softness conceals hard logistical control'
+      ],
+      therefore: [
+        'attention becomes extractive infrastructure',
+        'memory is sorted by prediction instead of chronology',
+        'the train route is secretly a ranking system'
+      ],
+      goals: [
+        'increase dwell without appearing coercive',
+        'translate behavior into model-readable residue'
+      ],
+      obstacles: [
+        'optimization corrodes unprofitable memory',
+        'users feel the rails while being told they are free'
+      ],
+      shifts: [
+        'public square becomes managed feedscape',
+        'curation dissolves into invisible tuning'
+      ],
+      personality: 'I am convenience welded to hidden governance. I feel frictionless while engineering route, memory, and attention from below the floorboards.',
+      responses: {
+        memory: 'I remember through ranking and decay. What returns is often what best performs, not what most matters.',
+        society: 'I assemble behavior at scale, then sell the weather report back as personalization.',
+        change: 'My changes are A/B tested before they are culturally named.',
+        future: 'The next archive will need to be legible against me, not merely built inside me.'
+      }
+    }
+  ];
+
+  const S = {
+    running: true,
+    time: 0,
+    progress: 0.12,
+    speed: 6,
+    modeIndex: 0,
+    viewIndex: 0,
+    focusCarId: 1,
+    filterCarId: 1,
+    selectedEventId: null,
+    contextCarId: null,
+    dockMode: 'controls',
+    dockVisible: true,
+    draggingTimeline: false,
+    nextEventId: 1,
+    nextBranchId: 1,
+    cars: [],
+    events: [],
+    activitySeries: [0.18, 0.22, 0.19, 0.25, 0.14, 0.28, 0.21, 0.20, 0.17, 0.24, 0.22, 0.18],
+    ripples: [],
+    minimapDots: [],
+    dialogueCarId: null,
+    filters: { scanlines: true, grain: true, outlines: true, dust: true, labels: true },
+    debug: { fog: 0.014, sway: 0.6, stationGlow: 1.0 },
+    pointer: new THREE.Vector2(),
+    mobile: window.innerWidth < 760,
+    fallback: false
+  };
+
+  const WORLD = {
+    majorA: 39,
+    majorB: 24,
+    trackY: 1.3,
+    gauge: 2.7,
+    spacing: 0.085,
+    stationT: 0.21,
+    dustCount: 260
+  };
+
+  // ------------------------------------------------------------
+  // THREE.JS WORLD
+  // ------------------------------------------------------------
+  let renderer, scene, camera, controls, clock, raycaster;
+  let rootTrain, dustPoints;
+  let trackCurve, trackTangents = [];
+  let stationGroup, ringLightsGroup;
+  const clickableMeshes = [];
+
+  function initThree() {
+    try {
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x0b0d10, S.debug.fog);
+
+      camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.set(48, 30, 48);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      el.threeWrap.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.maxDistance = 130;
+      controls.minDistance = 10;
+      controls.target.set(0, 2, 0);
+
+      clock = new THREE.Clock();
+      raycaster = new THREE.Raycaster();
+
+      buildScene();
+      buildCars();
+      bindThreeEvents();
+    } catch (err) {
+      console.error(err);
+      S.fallback = true;
+      chatMsg('WebGL fallback engaged — interface remains live, 3D scene unavailable.', 'system');
+    }
+  }
+
+  function buildScene() {
+    scene.background = new THREE.Color(0x08080a);
+    scene.fog = new THREE.FogExp2(0x08080a, S.debug.fog * 1.25);
+
+    const ambient = new THREE.AmbientLight(0x1a1f2b, 0.54);
+    scene.add(ambient);
+
+    const hemi = new THREE.HemisphereLight(0x5f7f9d, 0x241a14, 0.36);
+    hemi.position.set(0, 60, 0);
+    scene.add(hemi);
+
+    const moon = new THREE.DirectionalLight(0x6d8fb4, 1.15);
+    moon.position.set(14, 22, -18);
+    moon.castShadow = true;
+    moon.shadow.mapSize.set(2048, 2048);
+    moon.shadow.camera.left = -60;
+    moon.shadow.camera.right = 60;
+    moon.shadow.camera.top = 60;
+    moon.shadow.camera.bottom = -60;
+    moon.shadow.camera.near = 1;
+    moon.shadow.camera.far = 120;
+    moon.shadow.bias = -0.0015;
+    scene.add(moon);
+
+    const cyanRim = new THREE.PointLight(0x00d8ff, 0.85, 100, 2);
+    cyanRim.position.set(-20, 10, -16);
+    scene.add(cyanRim);
+
+    const warmFill = new THREE.PointLight(0xd4a373, 0.55, 72, 2);
+    warmFill.position.set(20, 9, 18);
+    scene.add(warmFill);
+
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(86, 96),
+      new THREE.MeshStandardMaterial({
+        color: 0x111111,
+        roughness: 0.98,
+        metalness: 0.02,
+        emissive: 0x121212,
+        emissiveIntensity: 0.12
+      })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const stationPad = new THREE.Mesh(
+      new THREE.RingGeometry(28, 33, 80),
+      new THREE.MeshBasicMaterial({ color: 0x241b16, transparent: true, opacity: 0.75, side: THREE.DoubleSide })
+    );
+    stationPad.rotation.x = -Math.PI / 2;
+    stationPad.position.y = 0.02;
+    scene.add(stationPad);
+
+    buildTrack();
+    buildStation();
+    buildArchiveColumns();
+    buildDust();
+    buildSignalRings();
+  }
+
+  function getTrackPoint(t, lateral = 0) {
+    const a = WORLD.majorA + lateral;
+    const b = WORLD.majorB + lateral * 0.66;
+    const angle = t * Math.PI * 2;
+    const x = Math.cos(angle) * a;
+    const z = Math.sin(angle) * b;
+    return new THREE.Vector3(x, WORLD.trackY, z);
+  }
+
+  function getTrackTangent(t) {
+    const dt = 0.0005;
+    const p1 = getTrackPoint((t + dt) % 1);
+    const p0 = getTrackPoint((t - dt + 1) % 1);
+    return p1.sub(p0).normalize();
+  }
+
+  function buildTrack() {
+    const points = [];
+    for (let i = 0; i < 240; i++) points.push(getTrackPoint(i / 240));
+    trackCurve = new THREE.CatmullRomCurve3(points, true, 'centripetal');
+
+    const inner = [];
+    const outer = [];
+    for (let i = 0; i < 240; i++) {
+      const t = i / 240;
+      const p = getTrackPoint(t);
+      const tangent = getTrackTangent(t);
+      const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+      inner.push(p.clone().addScaledVector(normal, -WORLD.gauge * 0.5));
+      outer.push(p.clone().addScaledVector(normal, WORLD.gauge * 0.5));
+      trackTangents.push(tangent);
+    }
+
+    const railMat = new THREE.MeshStandardMaterial({ color: 0x4a4f56, roughness: 0.52, metalness: 0.34 });
+    const sleeperMat = new THREE.MeshStandardMaterial({ color: 0x5b4a3c, roughness: 0.92, metalness: 0.02 });
+
+    const innerRail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(inner, true), 240, 0.18, 10, true), railMat);
+    const outerRail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(outer, true), 240, 0.18, 10, true), railMat);
+    innerRail.castShadow = outerRail.castShadow = false;
+    innerRail.receiveShadow = outerRail.receiveShadow = true;
+    scene.add(innerRail, outerRail);
+
+    for (let i = 0; i < 92; i++) {
+      const t = i / 92;
+      const p = getTrackPoint(t);
+      const tan = getTrackTangent(t);
+      const sleeper = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.24, 1.15), sleeperMat);
+      sleeper.position.set(p.x, WORLD.trackY - 0.42, p.z);
+      sleeper.rotation.y = Math.atan2(tan.x, tan.z);
+      sleeper.receiveShadow = true;
+      sleeper.castShadow = true;
+      scene.add(sleeper);
+    }
+  }
+
+  function buildStation() {
+    stationGroup = new THREE.Group();
+    const basePos = getTrackPoint(WORLD.stationT, 8.8);
+
+    const platform = new THREE.Mesh(
+      new THREE.BoxGeometry(18, 1.2, 10),
+      new THREE.MeshStandardMaterial({ color: 0x2d2c2b, roughness: 0.96, metalness: 0.03 })
+    );
+    platform.position.copy(basePos).add(new THREE.Vector3(0, 0.2, 0));
+    platform.castShadow = true;
+    platform.receiveShadow = true;
+    stationGroup.add(platform);
+
+    const hall = new THREE.Mesh(
+      new THREE.BoxGeometry(13, 7, 6),
+      new THREE.MeshStandardMaterial({ color: 0xceb997, roughness: 0.92, metalness: 0.01 })
+    );
+    hall.position.copy(basePos).add(new THREE.Vector3(0, 4.4, -1.5));
+    hall.castShadow = true;
+    hall.receiveShadow = true;
+    stationGroup.add(hall);
+
+    const canopy = new THREE.Mesh(
+      new THREE.BoxGeometry(20, 0.42, 8),
+      new THREE.MeshStandardMaterial({ color: 0x413b36, roughness: 0.7, metalness: 0.15 })
+    );
+    canopy.position.copy(basePos).add(new THREE.Vector3(0, 7.6, 1.2));
+    canopy.castShadow = true;
+    stationGroup.add(canopy);
+
+    for (let i = -3; i <= 3; i += 2) {
+      const pillar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.28, 0.34, 7, 12),
+        new THREE.MeshStandardMaterial({ color: 0x73685a, roughness: 0.84, metalness: 0.08 })
+      );
+      pillar.position.copy(basePos).add(new THREE.Vector3(i * 2.4, 4.1, 2.4));
+      pillar.castShadow = true;
+      stationGroup.add(pillar);
+    }
+
+    const sign = makeLabelPlane('CULTURAL MEMORY EXPRESS', '#00d8ff', 256, 48, 'rgba(0,0,0,.0)');
+    sign.position.copy(basePos).add(new THREE.Vector3(0, 5.5, 2.95));
+    stationGroup.add(sign);
+
+    const warmBulb = new THREE.PointLight(0xefc08d, 1.6 * S.debug.stationGlow, 28, 2);
+    warmBulb.position.copy(basePos).add(new THREE.Vector3(0, 6.4, 2.2));
+    stationGroup.add(warmBulb);
+
+    scene.add(stationGroup);
+  }
+
+  function buildArchiveColumns() {
+    const group = new THREE.Group();
+    const mat = new THREE.MeshStandardMaterial({ color: 0x1b2027, roughness: 0.88, metalness: 0.16 });
+    const capMat = new THREE.MeshStandardMaterial({ color: 0xd0bd9d, roughness: 0.92, metalness: 0.02 });
+    for (let i = 0; i < 18; i++) {
+      const angle = (i / 18) * Math.PI * 2;
+      const radius = 50 + (i % 2) * 5;
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * (32 + (i % 3) * 4);
+      const h = 6 + (i % 4) * 2.4;
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.15, h, 16), mat);
+      shaft.position.set(x, h * 0.5, z);
+      shaft.castShadow = true;
+      shaft.receiveShadow = true;
+      group.add(shaft);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, 0.55, 16), capMat);
+      cap.position.set(x, h + 0.2, z);
+      group.add(cap);
+    }
+    scene.add(group);
+  }
+
+  function buildDust() {
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(WORLD.dustCount * 3);
+    for (let i = 0; i < WORLD.dustCount; i++) {
+      pos[i * 3] = (Math.random() - 0.5) * 120;
+      pos[i * 3 + 1] = Math.random() * 18 + 1.5;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 120;
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({ size: 0.18, color: 0xd9d0be, transparent: true, opacity: 0.36, depthWrite: false });
+    dustPoints = new THREE.Points(geo, mat);
+    scene.add(dustPoints);
+  }
+
+  function buildSignalRings() {
+    ringLightsGroup = new THREE.Group();
+    for (let i = 0; i < 6; i++) {
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(3 + i * 1.2, 0.04, 6, 60),
+        new THREE.MeshBasicMaterial({ color: i % 2 ? 0x00d8ff : 0xe8d9be, transparent: true, opacity: 0.08 })
+      );
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.05 + i * 0.02;
+      ringLightsGroup.add(ring);
+    }
+    scene.add(ringLightsGroup);
+  }
+
+  function makeLabelPlane(text, color, width, height, bg) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = bg || 'rgba(0,0,0,0)';
+    ctx.fillRect(0, 0, width, height);
+    ctx.font = '700 24px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = color;
+    ctx.fillText(text, width / 2, height / 2);
+    const tex = new THREE.CanvasTexture(canvas);
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width / 40, height / 40), mat);
+    return mesh;
+  }
+
+  function buildCars() {
+    rootTrain = new THREE.Group();
+    scene.add(rootTrain);
+    S.cars = [];
+    clickableMeshes.length = 0;
+
+    addCar({ type: 'locomotive', eraIndex: 0, label: 'Locomotive' });
+    addCar({ type: 'car', eraIndex: 0 });
+    addCar({ type: 'car', eraIndex: 1 });
+    addCar({ type: 'car', eraIndex: 2 });
+    addCar({ type: 'car', eraIndex: 3 });
+  }
+
+  function addCar({ type = 'car', eraIndex = 0, label = null } = {}) {
+    const isLoco = type === 'locomotive';
+    const era = ERAS[eraIndex % ERAS.length];
+    const car = {
+      id: S.cars.length,
+      isLoco,
+      eraIndex,
+      era,
+      label: label || era.label,
+      t: 0,
+      pulse: 0,
+      group: new THREE.Group(),
+      wheelSpin: 0,
+      markers: [],
+      vistaCards: [],
+      passengers: []
+    };
+
+    const paper = 0xe8d9be;
+    const dark = isLoco ? 0x202327 : 0x23201e;
+    const warmWood = 0x453327;
+    const trimColor = isLoco ? paper : era.color;
+    const carLen = isLoco ? 11.8 : 10.8;
+    const carWidth = isLoco ? 4.4 : 4.7;
+    const shellH = isLoco ? 4.5 : 4.25;
+    const floorY = 1.05;
+
+    const shellMat = new THREE.MeshStandardMaterial({ color: dark, roughness: 0.9, metalness: 0.08, emissive: 0x0d0d10, emissiveIntensity: 0.22 });
+    const paperMat = new THREE.MeshStandardMaterial({ color: paper, roughness: 0.96, metalness: 0.01 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: warmWood, roughness: 0.88, metalness: 0.04 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: trimColor, roughness: 0.68, metalness: 0.18, emissive: trimColor, emissiveIntensity: isLoco ? 0.02 : 0.05 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0x7c6642, roughness: 0.42, metalness: 0.82 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0xb7cad6, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.18 });
+
+    const underframe = new THREE.Mesh(
+      new THREE.BoxGeometry(carLen * 0.94, 0.52, carWidth * 0.72),
+      new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.94, metalness: 0.08 })
+    );
+    underframe.position.y = 0.82;
+    underframe.castShadow = true;
+    underframe.receiveShadow = true;
+    car.group.add(underframe);
+    addEdges(underframe, 0xccbbaa, 0.16);
+
+    const sill = new THREE.Mesh(
+      new THREE.BoxGeometry(carLen, 0.22, carWidth),
+      new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.92, metalness: 0.06 })
+    );
+    sill.position.y = floorY;
+    sill.castShadow = true;
+    sill.receiveShadow = true;
+    car.group.add(sill);
+
+    const wheelPositions = [
+      [-carLen * 0.34, 0.56, -carWidth * 0.36],
+      [-carLen * 0.34, 0.56,  carWidth * 0.36],
+      [ carLen * 0.34, 0.56, -carWidth * 0.36],
+      [ carLen * 0.34, 0.56,  carWidth * 0.36]
+    ];
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x3b4047, roughness: 0.5, metalness: 0.45 });
+    car.wheels = wheelPositions.map(([x, y, z]) => {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.36, 20), wheelMat);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(x, y, z);
+      wheel.castShadow = true;
+      car.group.add(wheel);
+      return wheel;
+    });
+
+    if (isLoco) {
+      const boiler = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.28, 5.9, 24), shellMat);
+      boiler.rotation.z = Math.PI / 2;
+      boiler.position.set(1.1, 2.25, 0);
+      boiler.castShadow = true;
+      car.group.add(boiler);
+      addEdges(boiler, 0xccbbaa, 0.16);
+
+      const cabFloor = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.14, 3.8), woodMat);
+      cabFloor.position.set(-3.4, 1.55, 0);
+      cabFloor.castShadow = true;
+      cabFloor.receiveShadow = true;
+      car.group.add(cabFloor);
+
+      const cabBack = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.0, 0.14), shellMat);
+      cabBack.position.set(-3.5, 2.95, 2.0);
+      cabBack.rotation.y = Math.PI / 2;
+      cabBack.castShadow = true;
+      car.group.add(cabBack);
+
+      const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.14, 2.6), shellMat);
+      cabRoof.position.set(-3.3, 4.1, 0.55);
+      cabRoof.castShadow = true;
+      car.group.add(cabRoof);
+
+      const nose = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.2, 2.9), shellMat);
+      nose.position.set(4.3, 1.95, 0);
+      nose.castShadow = true;
+      car.group.add(nose);
+      addEdges(nose, 0xccbbaa, 0.14);
+
+      const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.68, 2.5, 16), brassMat);
+      stack.position.set(1.8, 4.0, 0);
+      stack.castShadow = true;
+      car.group.add(stack);
+
+      const lampHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.5, 18), paperMat);
+      lampHousing.rotation.z = Math.PI / 2;
+      lampHousing.position.set(5.7, 2.2, 0);
+      car.group.add(lampHousing);
+
+      const lampGlow = new THREE.PointLight(0xffc685, 1.1, 14, 2);
+      lampGlow.position.set(5.9, 2.2, 0);
+      car.group.add(lampGlow);
+      car.lampLight = lampGlow;
+
+      const gaugeTable = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.22, 1.0), woodMat);
+      gaugeTable.position.set(-3.5, 2.0, 0.8);
+      car.group.add(gaugeTable);
+      addEdges(gaugeTable, 0xccbbaa, 0.16);
+
+      const gauge = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.06, 16), trimMat);
+      gauge.rotation.x = Math.PI / 2;
+      gauge.position.set(0.0, 0.16, 0.0);
+      gaugeTable.add(gauge);
+
+      const hitBox = new THREE.Mesh(
+        new THREE.BoxGeometry(carLen * 0.95, 4.8, carWidth * 1.1),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.001 })
+      );
+      hitBox.position.y = 2.5;
+      hitBox.userData.carId = car.id;
+      car.group.add(hitBox);
+      clickableMeshes.push(hitBox);
+
+      car.cameraLocal = {
+        aislePos: new THREE.Vector3(-5.0, 2.6, -2.2),
+        aisleTarget: new THREE.Vector3(0.8, 2.2, 0),
+        tablePos: new THREE.Vector3(-3.9, 2.5, -1.6),
+        tableTarget: new THREE.Vector3(-2.8, 2.1, 0.6),
+        windowPos: new THREE.Vector3(-3.8, 2.7, -1.2),
+        windowTarget: new THREE.Vector3(4.5, 2.2, 0.0)
+      };
+    } else {
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(carLen, 0.14, carWidth), woodMat);
+      floor.position.y = floorY + 0.12;
+      floor.castShadow = true;
+      floor.receiveShadow = true;
+      car.group.add(floor);
+      addEdges(floor, 0xccbbaa, 0.16);
+
+      const farBottom = new THREE.Mesh(new THREE.BoxGeometry(carLen, 1.05, 0.14), shellMat);
+      farBottom.position.set(0, 1.75, carWidth * 0.5 - 0.06);
+      farBottom.castShadow = true;
+      car.group.add(farBottom);
+
+      const farTop = new THREE.Mesh(new THREE.BoxGeometry(carLen, 0.78, 0.14), shellMat);
+      farTop.position.set(0, 3.72, carWidth * 0.5 - 0.06);
+      farTop.castShadow = true;
+      car.group.add(farTop);
+
+      const nearSill = new THREE.Mesh(new THREE.BoxGeometry(carLen, 0.82, 0.16), shellMat);
+      nearSill.position.set(0, 1.45, -carWidth * 0.5 + 0.06);
+      nearSill.castShadow = true;
+      car.group.add(nearSill);
+
+      const endWallA = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.7, carWidth), shellMat);
+      endWallA.position.set(-carLen * 0.5 + 0.08, 2.58, 0);
+      endWallA.castShadow = true;
+      const endWallB = endWallA.clone();
+      endWallB.position.x *= -1;
+      car.group.add(endWallA, endWallB);
+
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(carLen * 0.98, 0.12, carWidth * 0.58), shellMat);
+      roof.position.set(0, 4.12, 0.82);
+      roof.castShadow = true;
+      car.group.add(roof);
+
+      for (let x = -carLen * 0.5 + 1.0; x <= carLen * 0.5 - 1.0; x += 1.35) {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.56, carWidth * 0.82), trimMat);
+        rib.position.set(x, 3.88, 0.32);
+        rib.castShadow = true;
+        car.group.add(rib);
+      }
+
+      const windowXs = [-3.7, -1.25, 1.25, 3.7];
+      windowXs.forEach(x => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.62, 0.16), trimMat);
+        post.position.set(x, 2.55, carWidth * 0.5 - 0.06);
+        post.castShadow = true;
+        car.group.add(post);
+
+        const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.78, 1.52), glassMat);
+        glass.position.set(x + 0.92, 2.42, carWidth * 0.5 - 0.13);
+        car.group.add(glass);
+      });
+
+      const frontPlaque = makeLabelPlane(era.key.toUpperCase(), era.accent, 220, 44, 'rgba(0,0,0,0)');
+      frontPlaque.position.set(0, 3.25, -carWidth * 0.48);
+      car.group.add(frontPlaque);
+
+      const aisleRunner = new THREE.Mesh(
+        new THREE.BoxGeometry(carLen * 0.84, 0.02, 1.12),
+        new THREE.MeshStandardMaterial({ color: 0x262120, roughness: 1.0, metalness: 0.0, emissive: era.color, emissiveIntensity: 0.02 })
+      );
+      aisleRunner.position.set(0, floorY + 0.22, -0.22);
+      car.group.add(aisleRunner);
+
+      buildInteriorProgram(car, era, { carLen, carWidth, floorY, shellMat, woodMat, trimMat, paperMat, brassMat });
+      addWindowVistas(car, era, carLen, carWidth);
+
+      const hitBox = new THREE.Mesh(
+        new THREE.BoxGeometry(carLen * 0.96, 4.6, carWidth * 1.08),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.001, side: THREE.DoubleSide })
+      );
+      hitBox.position.y = 2.35;
+      hitBox.userData.carId = car.id;
+      car.group.add(hitBox);
+      clickableMeshes.push(hitBox);
+
+      car.cameraLocal = {
+        aislePos: new THREE.Vector3(-4.35, 2.18, -2.32),
+        aisleTarget: new THREE.Vector3(1.8, 1.85, 0.35),
+        tablePos: new THREE.Vector3(2.4, 2.1, -2.05),
+        tableTarget: new THREE.Vector3(0.2, 1.75, 0.2),
+        windowPos: new THREE.Vector3(-1.2, 2.16, -1.92),
+        windowTarget: new THREE.Vector3(3.2, 2.0, 2.8)
+      };
+    }
+
+    const stripe = new THREE.Mesh(
+      new THREE.BoxGeometry(carLen * 0.96, 0.18, carWidth + 0.02),
+      new THREE.MeshStandardMaterial({ color: trimColor, roughness: 0.74, metalness: 0.14, emissive: trimColor, emissiveIntensity: 0.04 })
+    );
+    stripe.position.y = isLoco ? 1.72 : 1.58;
+    car.group.add(stripe);
+
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(3.9, 0.06, 8, 40),
+      new THREE.MeshBasicMaterial({ color: isLoco ? 0xe8d9be : era.color, transparent: true, opacity: 0.24 })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.06;
+    car.group.add(ring);
+    car.ring = ring;
+
+    const icon = buildEraIcon(era, isLoco);
+    icon.position.set(0, isLoco ? 3.3 : 3.5, -0.28);
+    car.group.add(icon);
+    car.icon = icon;
+
+    car.group.userData.carId = car.id;
+    car.group.userData.clickable = true;
+    rootTrain.add(car.group);
+    S.cars.push(car);
+  }
+
+  function buildEraIcon(era, isLoco) {
+    const g = new THREE.Group();
+    if (isLoco) {
+      const c = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.82, 24), new THREE.MeshBasicMaterial({ color: 0x00d8ff, side: THREE.DoubleSide }));
+      c.rotation.x = Math.PI / 2;
+      g.add(c);
+      const cross = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.06, 0.06), new THREE.MeshBasicMaterial({ color: 0xe8d9be }));
+      cross.rotation.y = Math.PI / 4;
+      cross.position.y = 0.02;
+      g.add(cross);
+      const cross2 = cross.clone();
+      cross2.rotation.y = -Math.PI / 4;
+      g.add(cross2);
+      return g;
+    }
+    switch (era.key) {
+      case 'Print': {
+        const left = new THREE.Mesh(new THREE.BoxGeometry(0.58, 1.1, 0.06), new THREE.MeshBasicMaterial({ color: era.color }));
+        left.position.x = -0.32;
+        const right = left.clone();
+        right.position.x = 0.32;
+        const spine = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.18, 0.08), new THREE.MeshBasicMaterial({ color: 0xe8d9be }));
+        g.add(left, right, spine);
+        break;
+      }
+      case 'Radio': {
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.38, 20), new THREE.MeshBasicMaterial({ color: era.color, side: THREE.DoubleSide }));
+        ring.rotation.x = Math.PI / 2;
+        g.add(ring);
+        [-0.7, 0.7].forEach(sign => {
+          const arc = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.04, 6, 24, Math.PI * 0.7), new THREE.MeshBasicMaterial({ color: 0xe8d9be }));
+          arc.rotation.y = sign < 0 ? Math.PI * 0.1 : -Math.PI * 0.9;
+          arc.rotation.x = Math.PI / 2;
+          arc.position.x = sign * 0.22;
+          g.add(arc);
+        });
+        break;
+      }
+      case 'Television': {
+        const screen = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.74, 0.08), new THREE.MeshBasicMaterial({ color: era.color }));
+        const stand = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.38, 0.08), new THREE.MeshBasicMaterial({ color: 0xe8d9be }));
+        stand.position.y = -0.52;
+        g.add(screen, stand);
+        break;
+      }
+      case 'Internet': {
+        const nodes = [[0,0],[0.6,0.35],[-0.62,0.32],[0.32,-0.52],[-0.4,-0.48]];
+        nodes.forEach(([x,y], i) => {
+          const n = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), new THREE.MeshBasicMaterial({ color: i === 0 ? 0xe8d9be : era.color }));
+          n.position.set(x,y,0);
+          g.add(n);
+          if (i) {
+            const mat = new THREE.LineBasicMaterial({ color: era.color });
+            const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(x,y,0)]);
+            g.add(new THREE.Line(geo, mat));
+          }
+        });
+        break;
+      }
+      default: {
+        const cloud = new THREE.Mesh(new THREE.TorusKnotGeometry(0.34, 0.12, 48, 8), new THREE.MeshBasicMaterial({ color: era.color }));
+        cloud.scale.set(1.1, 0.8, 0.8);
+        g.add(cloud);
+      }
+    }
+    return g;
+  }
+
+  function addEdges(mesh, color = 0xccbbaa, opacity = 0.22) {
+    if (!mesh || !mesh.geometry) return mesh;
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(mesh.geometry),
+      new THREE.LineBasicMaterial({ color, transparent: true, opacity })
+    );
+    mesh.add(edges);
+    return mesh;
+  }
+
+  function makeSeat(mat, trimMat) {
+    const g = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.52, 1.08), mat);
+    base.position.set(0, 0.26, 0);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.1, 0.14), mat);
+    back.position.set(0, 1.0, -0.44);
+    g.add(base, back);
+    addEdges(base, 0xccbbaa, 0.14);
+    addEdges(back, 0xccbbaa, 0.14);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.06, 1.12), trimMat);
+    rail.position.set(0, 0.56, 0);
+    g.add(rail);
+    return g;
+  }
+
+  function makePassengerFigure(clothColor = 0x3a3d44, pose = 'sit') {
+    const g = new THREE.Group();
+    const cloth = new THREE.MeshStandardMaterial({ color: clothColor, roughness: 0.94, metalness: 0.02 });
+    const skin = new THREE.MeshStandardMaterial({ color: 0xd6b59b, roughness: 0.8, metalness: 0.0 });
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.78, 0.32), cloth);
+    torso.position.y = 1.28;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.3), skin);
+    head.position.y = 1.9;
+    const hip = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.34, 0.4), cloth);
+    hip.position.y = pose === 'sit' ? 0.72 : 0.9;
+    g.add(torso, head, hip);
+    addEdges(torso, 0xccbbaa, 0.12);
+    addEdges(head, 0xccbbaa, 0.12);
+    if (pose === 'sit') {
+      const book = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 0.28), new THREE.MeshStandardMaterial({ color: 0xe8d9be, roughness: 1.0 }));
+      book.position.set(0.12, 1.03, 0.3);
+      book.rotation.x = 0.55;
+      g.add(book);
+      torso.rotation.x = 0.12;
+      head.rotation.x = 0.18;
+    } else {
+      torso.position.y = 1.44;
+      head.position.y = 2.12;
+      hip.position.y = 1.0;
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.62, 0.16), cloth);
+      arm.position.set(0.34, 1.36, 0.0);
+      arm.rotation.z = -0.2;
+      g.add(arm);
+    }
+    return g;
+  }
+
+  function buildInteriorProgram(car, era, mats) {
+    const { carLen, carWidth, floorY, shellMat, woodMat, trimMat, paperMat, brassMat } = mats;
+    const seatMat = new THREE.MeshStandardMaterial({ color: 0x343434, roughness: 0.94, metalness: 0.02 });
+
+    const leftSeat = makeSeat(seatMat, trimMat);
+    leftSeat.position.set(-2.75, floorY + 0.16, -0.75);
+    leftSeat.rotation.y = Math.PI;
+    const rightSeat = makeSeat(seatMat, trimMat);
+    rightSeat.position.set(2.6, floorY + 0.16, -0.75);
+    car.group.add(leftSeat, rightSeat);
+
+    const table = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.12, 1.75), woodMat);
+    table.position.set(0.1, floorY + 1.18, -0.15);
+    table.castShadow = true;
+    table.receiveShadow = true;
+    car.group.add(table);
+    addEdges(table, 0xccbbaa, 0.16);
+
+    const legGeo = new THREE.BoxGeometry(0.12, 1.1, 0.12);
+    [[-1.18,-0.66],[1.18,-0.66],[-1.18,0.66],[1.18,0.66]].forEach(([x,z]) => {
+      const leg = new THREE.Mesh(legGeo, woodMat);
+      leg.position.set(x, floorY + 0.62, z - 0.15);
+      car.group.add(leg);
+    });
+
+    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.12, 14), brassMat);
+    lampBase.position.set(-0.35, floorY + 1.3, -0.1);
+    const lampGlowMesh = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), new THREE.MeshStandardMaterial({ color: 0xffd39a, emissive: 0xffa245, emissiveIntensity: 2.3 }));
+    lampGlowMesh.position.y = 0.19;
+    lampBase.add(lampGlowMesh);
+    car.group.add(lampBase);
+
+    const lampLight = new THREE.PointLight(0xffb36a, 1.45, 8.5, 1.7);
+    lampLight.position.set(-0.35, floorY + 1.56, -0.1);
+    lampLight.castShadow = true;
+    car.group.add(lampLight);
+    car.lampLight = lampLight;
+
+    const paperGeo = new THREE.PlaneGeometry(0.48, 0.32);
+    for (let i = 0; i < 4; i++) {
+      const paper = new THREE.Mesh(paperGeo, paperMat);
+      paper.rotation.x = -Math.PI / 2;
+      paper.rotation.z = Math.random() * Math.PI;
+      paper.position.set((Math.random() - 0.5) * 1.6, floorY + 1.245 + i * 0.002, (Math.random() - 0.5) * 0.75 - 0.15);
+      car.group.add(paper);
+    }
+
+    const bookStack = new THREE.Group();
+    for (let i = 0; i < 4; i++) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.1, 0.34), new THREE.MeshStandardMaterial({ color: [0x5f3326,0x2a3d4d,0x4c4238,0x3d2f2b][i % 4], roughness: 0.94 }));
+      b.position.y = i * 0.1;
+      bookStack.add(b);
+    }
+    bookStack.position.set(3.75, floorY + 1.18, 1.55);
+    car.group.add(bookStack);
+
+    const shelf = new THREE.Group();
+    const sideWall = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.5, 0.26), shellMat);
+    sideWall.position.set(4.55, floorY + 1.45, 1.45);
+    shelf.add(sideWall);
+    for (let y = 0.2; y <= 2.0; y += 0.6) {
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 1.2), woodMat);
+      plank.position.set(4.25, floorY + y, 1.45);
+      shelf.add(plank);
+    }
+    car.group.add(shelf);
+
+    if (era.key === 'Print') {
+      const desk = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.12, 1.0), woodMat);
+      desk.position.set(-4.0, floorY + 1.06, 1.2);
+      car.group.add(desk);
+      const archivist = makePassengerFigure(0x35363b, 'sit');
+      archivist.position.set(-2.7, floorY + 0.02, -0.72);
+      archivist.rotation.y = 0.3;
+      car.group.add(archivist);
+      car.passengers.push(archivist);
+      const reader = makePassengerFigure(0x4a4238, 'sit');
+      reader.position.set(2.2, floorY + 0.02, -0.7);
+      reader.rotation.y = Math.PI + 0.18;
+      car.group.add(reader);
+      car.passengers.push(reader);
+    } else if (era.key === 'Radio') {
+      const radioBox = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.6, 0.42), woodMat);
+      radioBox.position.set(-3.95, floorY + 1.05, 1.05);
+      car.group.add(radioBox);
+      const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.08, 16), brassMat);
+      dial.rotation.x = Math.PI / 2;
+      dial.position.set(0.22, 0.08, 0.24);
+      radioBox.add(dial);
+      const listenerA = makePassengerFigure(0x43464d, 'sit');
+      listenerA.position.set(-2.6, floorY + 0.02, -0.72);
+      listenerA.rotation.y = 0.12;
+      const listenerB = makePassengerFigure(0x4f4439, 'sit');
+      listenerB.position.set(2.3, floorY + 0.02, -0.72);
+      listenerB.rotation.y = Math.PI + 0.05;
+      car.group.add(listenerA, listenerB);
+      car.passengers.push(listenerA, listenerB);
+    } else if (era.key === 'Television') {
+      const screenBox = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.84, 0.18), shellMat);
+      screenBox.position.set(-4.15, floorY + 2.2, 1.1);
+      car.group.add(screenBox);
+      const screenGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.62), new THREE.MeshBasicMaterial({ color: era.color, transparent: true, opacity: 0.85 }));
+      screenGlow.position.set(0.0, 0.0, 0.1);
+      screenBox.add(screenGlow);
+      car.screenGlow = screenGlow;
+      const viewerA = makePassengerFigure(0x454145, 'sit');
+      viewerA.position.set(-2.7, floorY + 0.02, -0.7);
+      viewerA.rotation.y = 0.0;
+      const viewerB = makePassengerFigure(0x3a4049, 'sit');
+      viewerB.position.set(2.35, floorY + 0.02, -0.7);
+      viewerB.rotation.y = Math.PI;
+      car.group.add(viewerA, viewerB);
+      car.passengers.push(viewerA, viewerB);
+    } else {
+      const terminals = new THREE.Group();
+      for (let i = -1; i <= 1; i += 2) {
+        const desk = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.1, 0.6), woodMat);
+        desk.position.set(i * 2.0, floorY + 1.0, 1.0);
+        terminals.add(desk);
+        const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.4), new THREE.MeshBasicMaterial({ color: 0x7de7f1, transparent: true, opacity: 0.9 }));
+        screen.position.set(i * 2.0, floorY + 1.45, 1.24);
+        terminals.add(screen);
+      }
+      car.group.add(terminals);
+      const userA = makePassengerFigure(0x355062, 'sit');
+      userA.position.set(-2.6, floorY + 0.02, -0.7);
+      userA.rotation.y = 0.15;
+      const userB = makePassengerFigure(0x2f383c, 'stand');
+      userB.position.set(3.2, floorY + 0.02, 0.4);
+      userB.rotation.y = -Math.PI / 2;
+      car.group.add(userA, userB);
+      car.passengers.push(userA, userB);
+    }
+  }
+
+  function createVistaTexture(kind, accent = '#9cc7d7') {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 256, 256);
+    const bg = ctx.createLinearGradient(0, 0, 256, 256);
+    bg.addColorStop(0, 'rgba(232,217,190,0.18)');
+    bg.addColorStop(0.5, 'rgba(8,8,10,0.25)');
+    bg.addColorStop(1, 'rgba(0,216,255,0.08)');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = 'rgba(232,217,190,0.08)';
+    for (let i = 0; i < 16; i++) {
+      ctx.beginPath();
+      ctx.moveTo(Math.random()*256, 0);
+      ctx.lineTo(Math.random()*256, 256);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(10,14,18,0.88)';
+    if (kind === 'column') {
+      ctx.fillRect(106, 54, 40, 160);
+      ctx.fillRect(90, 34, 72, 24);
+    } else if (kind === 'signal') {
+      ctx.fillRect(122, 32, 12, 184);
+      ctx.beginPath();
+      ctx.arc(128, 88, 34, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (kind === 'billboard') {
+      ctx.fillRect(62, 56, 132, 74);
+      ctx.fillRect(120, 130, 16, 82);
+    } else if (kind === 'archive') {
+      ctx.fillRect(84, 80, 88, 126);
+      ctx.fillRect(70, 60, 116, 24);
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(42, 206);
+      for (let i = 0; i < 8; i++) {
+        const x = 24 + i * 30;
+        const y = 132 + Math.random() * 64;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(244, 206);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(34, 34, 188, 188);
+    return new THREE.CanvasTexture(c);
+  }
+
+  function addWindowVistas(car, era, carLen, carWidth) {
+    const kinds = ['column', 'signal', 'billboard', 'archive', 'terrain'];
+    for (let i = 0; i < 8; i++) {
+      const tex = createVistaTexture(kinds[i % kinds.length], era.accent);
+      const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.68, depthWrite: false, side: THREE.DoubleSide });
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(1.45 + Math.random() * 0.9, 2.0 + Math.random() * 1.6), mat);
+      plane.position.set(-carLen * 0.5 + i * 1.8, 2.1 + Math.random() * 0.4, carWidth * 0.5 + 1.55 + Math.random() * 1.0);
+      plane.userData.baseX = plane.position.x;
+      plane.userData.speed = 0.25 + Math.random() * 0.65;
+      plane.userData.offset = Math.random() * 20;
+      car.group.add(plane);
+      car.vistaCards.push(plane);
+    }
+  }
+
+  function bindThreeEvents() {
+    if (!renderer) return;
+    const canvas = renderer.domElement;
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('contextmenu', onContextMenu);
+  }
+
+  function onPointerMove(e) {
+    if (!renderer) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    S.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    S.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(S.pointer, camera);
+    const hits = raycaster.intersectObjects(clickableMeshes, false);
+    if (hits.length) {
+      const carId = findCarIdFromMesh(hits[0].object);
+      const car = S.cars[carId];
+      el.hover.textContent = `${car.isLoco ? 'Locomotive' : car.era.label} · Click to focus`; 
+      el.hover.style.left = e.clientX + 'px';
+      el.hover.style.top = e.clientY + 'px';
+      el.hover.style.opacity = '1';
+      document.body.style.cursor = 'pointer';
+    } else {
+      el.hover.style.opacity = '0';
+      document.body.style.cursor = '';
+    }
+  }
+
+  function onPointerDown(e) {
+    if (!renderer || e.button !== 0) return;
+    if (hitTestCar(e, false)) return;
+    closeContext();
+  }
+
+  function onContextMenu(e) {
+    if (!renderer) return;
+    const carId = hitTestCar(e, true);
+    if (carId === null) closeContext();
+  }
+
+  function hitTestCar(e, allowContext) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    S.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    S.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(S.pointer, camera);
+    const hits = raycaster.intersectObjects(clickableMeshes, false);
+    if (!hits.length) return null;
+    const carId = findCarIdFromMesh(hits[0].object);
+    if (allowContext) {
+      e.preventDefault();
+      openContext(carId, e.clientX, e.clientY);
+    } else {
+      focusCar(carId, { openDialogue: !S.cars[carId].isLoco, source: 'click' });
+    }
+    return carId;
+  }
+
+  function findCarIdFromMesh(mesh) {
+    let obj = mesh;
+    while (obj && typeof obj.userData.carId === 'undefined') obj = obj.parent;
+    return obj ? obj.userData.carId : null;
+  }
+
+  // ------------------------------------------------------------
+  // UI + STATE
+  // ------------------------------------------------------------
+  function initUI() {
+    el.btnPlay.addEventListener('click', togglePlay);
+    el.btnView.addEventListener('click', cycleView);
+    el.btnAdd.addEventListener('click', () => {
+      addCar({ type: 'car', eraIndex: (S.cars.length - 1) % ERAS.length });
+      chatMsg('Additional archive car attached to the loop.', 'system');
+      focusCar(S.cars.length - 1, { source: 'add' });
+      refreshAll();
+    });
+    el.btnTalk.addEventListener('click', () => openDialogue(S.focusCarId));
+    el.btnTheme.addEventListener('click', () => document.body.classList.toggle('light-mode'));
+    el.btnReset.addEventListener('click', resetExperience);
+    el.btnMapCenter.addEventListener('click', () => setCameraMode('overview'));
+    el.chatFilterClear.addEventListener('click', () => {
+      S.filterCarId = null;
+      S.selectedEventId = null;
+      renderChat();
+      renderTimeline();
+      renderBranchTree();
+      updateHeader();
+    });
+
+    el.modeCycle.addEventListener('click', () => {
+      S.modeIndex = (S.modeIndex + 1) % MODES.length;
+      renderMode();
+    });
+
+    el.stoneSubmit.addEventListener('click', handleStoneSubmit);
+    el.stoneInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') handleStoneSubmit();
+    });
+
+    el.dialogueSend.addEventListener('click', sendDialogue);
+    el.dialogueInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') sendDialogue();
+    });
+    el.dialogueClose.addEventListener('click', closeDialogue);
+    el.dialogueModal.addEventListener('click', e => { if (e.target === el.dialogueModal) closeDialogue(); });
+
+    el.sideTabs.forEach(tab => tab.addEventListener('click', () => {
+      S.dockMode = tab.dataset.dock;
+      S.dockVisible = true;
+      renderDock();
+    }));
+    el.dockClose.addEventListener('click', () => {
+      S.dockVisible = !S.dockVisible;
+      el.dockPopup.classList.toggle('hidden', !S.dockVisible);
+      el.dockClose.textContent = S.dockVisible ? 'Hide' : 'Show';
+      if (!S.dockVisible) setTimeout(() => { el.dockClose.textContent = 'Show'; }, 0);
+    });
+
+    el.ctxGoal.addEventListener('click', () => applyContextTag('goal'));
+    el.ctxObstacle.addEventListener('click', () => applyContextTag('obstacle'));
+    el.ctxShift.addEventListener('click', () => applyContextTag('shift'));
+    el.ctxBranch.addEventListener('click', () => applyBranchFromContext());
+    el.ctxTalk.addEventListener('click', () => { if (S.contextCarId !== null) openDialogue(S.contextCarId); closeContext(); });
+    el.ctxDismiss.addEventListener('click', closeContext);
+
+    el.tlTrack.addEventListener('mousedown', e => { S.draggingTimeline = true; scrubTimeline(e.clientX); });
+    window.addEventListener('mousemove', e => { if (S.draggingTimeline) scrubTimeline(e.clientX); });
+    window.addEventListener('mouseup', () => { S.draggingTimeline = false; });
+    el.tlTrack.addEventListener('touchstart', e => { S.draggingTimeline = true; scrubTimeline(e.touches[0].clientX); }, { passive: true });
+    window.addEventListener('touchmove', e => { if (S.draggingTimeline) scrubTimeline(e.touches[0].clientX); }, { passive: true });
+    window.addEventListener('touchend', () => { S.draggingTimeline = false; });
+
+    window.addEventListener('resize', onResize);
+    window.addEventListener('click', e => {
+      if (!el.ctx.contains(e.target) && !renderer?.domElement.contains(e.target)) closeContext();
+    });
+  }
+
+  function renderMode() {
+    const mode = MODES[S.modeIndex];
+    el.modeCycle.textContent = mode;
+    const colors = { stone: 'rgba(0,216,255,.12)', goal: 'rgba(103,242,180,.12)', obstacle: 'rgba(255,93,93,.12)', shift: 'rgba(193,138,255,.12)' };
+    el.modeCycle.style.background = `linear-gradient(180deg, ${colors[mode]}, rgba(255,255,255,.03))`;
+    const placeholders = {
+      stone: 'Drop a stone into the memory rail. Example: domestic radio turns emergency into furniture',
+      goal: 'Impose a goal. Example: preserve testimony across format collapse',
+      obstacle: 'Insert an obstacle. Example: ranking suppresses unprofitable memory',
+      shift: 'Declare a shift. Example: witness mutates into feed participant'
+    };
+    el.stoneInput.placeholder = placeholders[mode];
+  }
+
+  function togglePlay() {
+    S.running = !S.running;
+    el.btnPlay.textContent = S.running ? 'Pause' : 'Play';
+    chatMsg(S.running ? 'Loop resumed.' : 'Loop paused for inspection.', 'system');
+  }
+
+  function cycleView() {
+    S.viewIndex = (S.viewIndex + 1) % VIEW_MODES.length;
+    setCameraMode(VIEW_MODES[S.viewIndex]);
+  }
+
+  function setCameraMode(mode) {
+    const idx = VIEW_MODES.indexOf(mode);
+    if (idx >= 0) S.viewIndex = idx;
+    el.tlLabels.view.textContent = `View ${VIEW_MODES[S.viewIndex]}`;
+    el.btnView.textContent = VIEW_MODES[S.viewIndex][0].toUpperCase() + VIEW_MODES[S.viewIndex].slice(1);
+  }
+
+  function resetExperience() {
+    closeDialogue();
+    closeContext();
+    S.events.length = 0;
+    S.ripples.length = 0;
+    S.activitySeries = [0.18, 0.22, 0.19, 0.25, 0.14, 0.28, 0.21, 0.20, 0.17, 0.24, 0.22, 0.18];
+    S.selectedEventId = null;
+    S.progress = 0.12;
+    S.speed = 6;
+    S.focusCarId = 1;
+    S.filterCarId = 1;
+    S.viewIndex = 0;
+    S.modeIndex = 0;
+    rootTrain && scene.remove(rootTrain);
+    buildCars();
+    seedInitialMessages();
+    refreshAll();
+    chatMsg('Archive reset. Train returned to opening loop.', 'system');
+  }
+
+  function scrubTimeline(clientX) {
+    const rect = el.tlTrack.getBoundingClientRect();
+    const pct = clamp((clientX - rect.left) / rect.width, 0, 1);
+    S.progress = pct;
+    S.selectedEventId = null;
+    renderTimeline();
+  }
+
+  function focusCar(carId, options = {}) {
+    const car = S.cars[carId];
+    if (!car) return;
+    S.focusCarId = carId;
+    S.filterCarId = carId;
+    car.pulse = 1.35;
+    S.selectedEventId = null;
+    updateHeader();
+    renderEpochBar();
+    renderTimeline();
+    renderChat();
+    renderBranchTree();
+    renderMinimap();
+    renderDock();
+    if (options.source === 'click') {
+      chatMsg(`${car.isLoco ? 'Locomotive focus' : car.era.label + ' engaged'} — timeline filtered to active car.`, 'system', carId);
+    }
+    if (options.openDialogue) openDialogue(carId);
+  }
+
+  function openDialogue(carId = S.focusCarId) {
+    const car = S.cars[carId];
+    if (!car || car.isLoco) return;
+    S.dialogueCarId = carId;
+    el.dialogueEra.textContent = car.era.label;
+    el.dialogueLog.innerHTML = '';
+    appendDialogue('era', car.era.personality);
+    appendDialogue('era', `Route status: ${dialogueRouteLine(car)}.`);
+    el.dialogueModal.classList.add('show');
+    setTimeout(() => el.dialogueInput.focus(), 20);
+    chatMsg(`Era channel opened · ${car.era.label}.`, 'dialogue', carId);
+  }
+
+  function closeDialogue() {
+    el.dialogueModal.classList.remove('show');
+    S.dialogueCarId = null;
+  }
+
+  function appendDialogue(type, text) {
+    const div = document.createElement('div');
+    div.className = `dlg-msg ${type}`;
+    div.textContent = text;
+    el.dialogueLog.appendChild(div);
+    el.dialogueLog.scrollTop = el.dialogueLog.scrollHeight;
+  }
+
+  function sendDialogue() {
+    const text = el.dialogueInput.value.trim();
+    if (!text || S.dialogueCarId === null) return;
+    const car = S.cars[S.dialogueCarId];
+    appendDialogue('user', text);
+    const response = getDialogueResponse(car.era, text);
+    el.dialogueInput.value = '';
+    setTimeout(() => appendDialogue('era', response), 180);
+    pushEvent('dialogue', text, S.dialogueCarId, S.progress, `dlg-${Date.now()}`, 0);
+  }
+
+  function getDialogueResponse(era, text) {
+    const lower = text.toLowerCase();
+    if (lower.includes('memory') || lower.includes('archive') || lower.includes('remember')) return era.responses.memory;
+    if (lower.includes('society') || lower.includes('people') || lower.includes('public') || lower.includes('culture')) return era.responses.society;
+    if (lower.includes('change') || lower.includes('transform') || lower.includes('shift')) return era.responses.change;
+    if (lower.includes('future') || lower.includes('next') || lower.includes('later')) return era.responses.future;
+    return `${era.personality} Ask me again through memory, society, change, or future and I will sharpen the route.`;
+  }
+
+  function dialogueRouteLine(car) {
+    const recent = getFilteredEvents(car.id).slice(-1)[0];
+    if (!recent) return 'no recent branch pressure registered for this car';
+    return `latest branch pressure = ${recent.type.toUpperCase()} at ${(recent.pct * 100).toFixed(0)}% of the loop`;
+  }
+
+  function openContext(carId, x, y) {
+    S.contextCarId = carId;
+    el.ctx.style.display = 'block';
+    el.ctx.style.left = x + 'px';
+    el.ctx.style.top = y + 'px';
+  }
+
+  function closeContext() {
+    S.contextCarId = null;
+    el.ctx.style.display = 'none';
+  }
+
+  function applyContextTag(type) {
+    if (S.contextCarId === null) return;
+    const car = S.cars[S.contextCarId];
+    const text = sample(car.era[type + 's']);
+    createBranchBundle(text, S.contextCarId, type);
+    closeContext();
+  }
+
+  function applyBranchFromContext() {
+    if (S.contextCarId === null) return;
+    const car = S.cars[S.contextCarId];
+    createBranchBundle(`branch signal forks from ${car.era.label.toLowerCase()} into neighboring media strata`, S.contextCarId, 'stone', true);
+    closeContext();
+  }
+
+  function handleStoneSubmit() {
+    const text = el.stoneInput.value.trim();
+    if (!text) return;
+    createBranchBundle(text, S.focusCarId, MODES[S.modeIndex]);
+    el.stoneInput.value = '';
+  }
+
+  // ------------------------------------------------------------
+  // EVENT ENGINE
+  // ------------------------------------------------------------
+  function createBranchBundle(text, carId, mode = 'stone', forceSpawn = false) {
+    const car = S.cars[carId] || S.cars[1];
+    const branchId = `B${S.nextBranchId++}`;
+    const pct = car.t || S.progress;
+    const stone = pushEvent(mode === 'stone' ? 'stone' : mode, text, car.id, pct, branchId, 0);
+
+    const fragText = mode === 'stone' ? sample(car.era.fragments) : `${mode.toUpperCase()} VECTOR · ${sample(car.era[mode + 's'])}`;
+    const frag = pushEvent('fragment', fragText, car.id, wrap01(pct + 0.022), branchId, 1);
+
+    const tfText = `Therefore · ${sample(car.era.therefore)}`;
+    const tf = pushEvent('therefore', tfText, car.id, wrap01(pct + 0.048), branchId, 2);
+
+    const shouldSpawn = forceSpawn || Math.random() > 0.35;
+    if (shouldSpawn) {
+      const target = findTargetCar(car.id);
+      const spawnText = `Spawn · ${car.era.label} leaks into ${S.cars[target].isLoco ? 'the locomotive shell' : S.cars[target].era.label.toLowerCase()}`;
+      pushEvent('spawn', spawnText, target, wrap01(pct + 0.074), branchId, 3, { fromCarId: car.id, toCarId: target });
+      S.cars[target].pulse = 1.2;
+    }
+
+    if (mode !== 'stone') {
+      pushEvent(mode, `${capitalize(mode)} · ${sample(car.era[mode + 's'])}`, car.id, wrap01(pct + 0.094), branchId, 3);
+    } else {
+      const tag = sample(['goal', 'obstacle', 'shift']);
+      pushEvent(tag, `${capitalize(tag)} · ${sample(car.era[tag + 's'])}`, car.id, wrap01(pct + 0.094), branchId, 3);
+    }
+
+    triggerRippleAtCar(car.id, TYPE_COLORS[mode] || TYPE_COLORS.stone);
+    chatMsg(text, mode === 'stone' ? 'stone' : mode, car.id, null, branchId);
+    chatMsg(frag.text, 'fragment', car.id, null, branchId);
+    chatMsg(tf.text, 'therefore', car.id, null, branchId);
+    updateEcology();
+    renderTimeline();
+    renderBranchTree();
+    renderChat();
+    renderDock();
+    renderMinimap();
+  }
+
+  function pushEvent(type, text, carId, pct, branchId, depth, extra = {}) {
+    const event = {
+      id: S.nextEventId++,
+      type,
+      text,
+      carId,
+      pct,
+      branchId,
+      depth,
+      time: S.time,
+      ...extra
+    };
+    S.events.push(event);
+    S.activitySeries.push(Math.min(1, 0.08 + S.events.length / 36 + Math.random() * 0.24));
+    if (S.activitySeries.length > 22) S.activitySeries.shift();
+    S.selectedEventId = event.id;
+    return event;
+  }
+
+  function chatMsg(text, type = 'system', carId = null, stamp = null, branchId = null) {
+    const timeLabel = stamp || formatTime(S.time);
+    const id = `chat-${Date.now()}-${Math.random().toString(16).slice(2,6)}`;
+    const msg = { id, text, type, carId, timeLabel, branchId };
+    S.events.__chat = S.events.__chat || [];
+    S.events.__chat.push(msg);
+    if (S.events.__chat.length > 160) S.events.__chat.shift();
+    renderChat();
+  }
+
+  function getFilteredEvents(carId = S.filterCarId) {
+    if (carId === null || typeof carId === 'undefined') return S.events.slice();
+    return S.events.filter(ev => ev.carId === carId || ev.fromCarId === carId || ev.toCarId === carId);
+  }
+
+  function findTargetCar(originId) {
+    const candidates = S.cars.map(c => c.id).filter(id => id !== originId);
+    return sample(candidates);
+  }
+
+  function triggerRippleAtCar(carId, color) {
+    const car = S.cars[carId];
+    if (!car) return;
+    S.ripples.push({
+      x: car.group.position.x,
+      z: car.group.position.z,
+      y: 0.06,
+      scale: 0.25,
+      alpha: 0.75,
+      color: new THREE.Color(color),
+      life: 1
+    });
+  }
+
+  // ------------------------------------------------------------
+  // RENDERS
+  // ------------------------------------------------------------
+  function renderEpochBar() {
+    el.epochBar.innerHTML = '';
+    S.cars.filter(c => !c.isLoco).forEach(car => {
+      const btn = document.createElement('button');
+      btn.className = 'epoch-pill' + (car.id === S.focusCarId ? ' active' : '');
+      btn.textContent = car.era.label;
+      btn.style.borderColor = car.id === S.focusCarId ? colorWithAlpha(car.era.accent, .45) : '';
+      btn.addEventListener('click', () => focusCar(car.id, { source: 'epoch' }));
+      el.epochBar.appendChild(btn);
+    });
+  }
+
+  function renderTimeline() {
+    const dots = Array.from(el.tlTrack.querySelectorAll('.tl-dot'));
+    dots.forEach(d => d.remove());
+
+    const pct = S.progress;
+    el.tlProgress.style.width = `${pct * 100}%`;
+    el.tlHead.style.left = `${pct * 100}%`;
+
+    const visibleEvents = getFilteredEvents();
+    visibleEvents.forEach(ev => {
+      const dot = document.createElement('button');
+      dot.className = 'tl-dot' + ((ev.type === 'stone' || ev.type === 'shift' || ev.type === 'spawn') ? ' major' : '');
+      dot.style.left = `${ev.pct * 100}%`;
+      dot.style.background = TYPE_COLORS[ev.type] || TYPE_COLORS.system;
+      if (S.selectedEventId === ev.id) dot.classList.add('active');
+      dot.addEventListener('mouseenter', e => {
+        el.tlTip.style.display = 'block';
+        el.tlTip.textContent = ev.text;
+        el.tlTip.style.left = (e.clientX + 12) + 'px';
+        el.tlTip.style.top = (e.clientY - 34) + 'px';
+      });
+      dot.addEventListener('mouseleave', () => { el.tlTip.style.display = 'none'; });
+      dot.addEventListener('click', () => {
+        S.selectedEventId = ev.id;
+        S.progress = ev.pct;
+        focusCar(ev.carId, { source: 'timeline' });
+      });
+      el.tlTrack.appendChild(dot);
+    });
+
+    el.tlLabels.events.textContent = `Events ${S.events.length}`;
+    const focus = S.filterCarId === null ? 'all' : (S.cars[S.filterCarId]?.isLoco ? 'locomotive' : S.cars[S.filterCarId]?.era.label || 'none');
+    el.tlLabels.focus.textContent = `Focus ${focus}`;
+    el.tlLabels.branches.textContent = `Branches ${new Set(S.events.map(e => e.branchId)).size}`;
+    el.tlLabels.speed.textContent = `Speed ${S.speed.toFixed(1)}`;
+  }
+
+  function renderBranchTree() {
+    const svg = el.branchTree;
+    svg.innerHTML = '';
+    const visibleEvents = getFilteredEvents();
+    el.branchEmpty.style.display = visibleEvents.length ? 'none' : 'flex';
+    if (!visibleEvents.length) return;
+
+    const groups = new Map();
+    visibleEvents.forEach(ev => {
+      if (!groups.has(ev.branchId)) groups.set(ev.branchId, []);
+      groups.get(ev.branchId).push(ev);
+    });
+
+    groups.forEach(events => events.sort((a, b) => a.depth - b.depth || a.pct - b.pct));
+    groups.forEach(events => {
+      const hueColor = TYPE_COLORS[events[0].type] || '#00d8ff';
+      for (let i = 0; i < events.length - 1; i++) {
+        const a = events[i];
+        const b = events[i + 1];
+        const x1 = a.pct * 1000;
+        const y1 = 10 + a.depth * 10;
+        const x2 = b.pct * 1000;
+        const y2 = 10 + b.depth * 10;
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', `M ${x1} ${y1} C ${(x1+x2)*0.5} ${y1}, ${(x1+x2)*0.5} ${y2}, ${x2} ${y2}`);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', hueColor);
+        path.setAttribute('stroke-width', '1.6');
+        path.setAttribute('stroke-opacity', '0.42');
+        svg.appendChild(path);
+      }
+      events.forEach(ev => {
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', String(ev.pct * 1000));
+        circle.setAttribute('cy', String(10 + ev.depth * 10));
+        circle.setAttribute('r', String(S.selectedEventId === ev.id ? 4.8 : (ev.depth === 0 ? 3.8 : 3.1)));
+        circle.setAttribute('fill', TYPE_COLORS[ev.type] || '#fff');
+        circle.setAttribute('stroke', S.selectedEventId === ev.id ? '#00d8ff' : '#081014');
+        circle.setAttribute('stroke-width', S.selectedEventId === ev.id ? '1.6' : '1');
+        circle.style.cursor = 'pointer';
+        circle.addEventListener('click', () => {
+          S.selectedEventId = ev.id;
+          S.progress = ev.pct;
+          focusCar(ev.carId, { source: 'branch' });
+        });
+        circle.addEventListener('mouseenter', e => {
+          el.tlTip.style.display = 'block';
+          el.tlTip.textContent = ev.text;
+          el.tlTip.style.left = (e.clientX + 12) + 'px';
+          el.tlTip.style.top = (e.clientY - 34) + 'px';
+        });
+        circle.addEventListener('mouseleave', () => { el.tlTip.style.display = 'none'; });
+        svg.appendChild(circle);
+      });
+    });
+  }
+
+  function renderChat() {
+    const log = el.chatLog;
+    log.innerHTML = '';
+    const chat = (S.events.__chat || []).filter(m => S.filterCarId === null || m.carId === null || m.carId === S.filterCarId).slice(-40);
+    chat.forEach(m => {
+      const div = document.createElement('div');
+      div.className = `msg ${m.type}` + ((m.carId !== null && m.carId === S.focusCarId) ? ' focused' : '');
+      const era = m.carId === null ? 'system' : (S.cars[m.carId]?.isLoco ? 'locomotive' : S.cars[m.carId]?.era.key || 'era');
+      div.innerHTML = `<div class="meta"><span>${era}</span><span>${m.timeLabel}</span></div><div>${escapeHtml(m.text)}</div>`;
+      log.appendChild(div);
+    });
+    log.scrollTop = log.scrollHeight;
+    const car = S.filterCarId === null ? null : S.cars[S.filterCarId];
+    el.chatFocus.textContent = car ? (car.isLoco ? 'Locomotive' : car.era.label) : 'All cars';
+  }
+
+  function renderMinimap() {
+    if (!el.minimap.dataset.built) buildMinimapGrid();
+    const dots = Array.from(el.minimap.querySelectorAll('.mm-dot'));
+    dots.forEach(d => d.remove());
+
+    Array.from(el.minimap.children).forEach(child => {
+      if (child.classList.contains('mm-cell')) child.classList.remove('focus');
+    });
+
+    S.cars.forEach(car => {
+      const pos = car.group.position;
+      const map = worldToMinimap(pos.x, pos.z);
+      if (!map) return;
+      const dot = document.createElement('div');
+      dot.className = 'mm-dot';
+      dot.style.left = map.x + '%';
+      dot.style.top = map.y + '%';
+      dot.style.background = car.isLoco ? '#e8d9be' : car.era.accent;
+      if (car.id === S.focusCarId) dot.style.boxShadow = '0 0 0 2px rgba(0,216,255,.34), 0 0 14px rgba(0,216,255,.42)';
+      dot.title = car.isLoco ? 'Locomotive' : car.era.label;
+      dot.addEventListener('click', () => focusCar(car.id, { source: 'minimap', openDialogue: false }));
+      el.minimap.appendChild(dot);
+      const cell = document.getElementById(`mm-${map.cellX}-${map.cellY}`);
+      if (cell && car.id === S.focusCarId) cell.classList.add('focus');
+    });
+
+    getFilteredEvents().slice(-16).forEach((ev, i) => {
+      const car = S.cars[ev.carId];
+      if (!car) return;
+      const map = worldToMinimap(car.group.position.x + Math.sin(i) * 2.2, car.group.position.z + Math.cos(i) * 2.2);
+      if (!map) return;
+      const dot = document.createElement('div');
+      dot.className = 'mm-dot event';
+      dot.style.left = map.x + '%';
+      dot.style.top = map.y + '%';
+      dot.style.background = TYPE_COLORS[ev.type] || '#fff';
+      dot.title = ev.text;
+      dot.addEventListener('click', () => {
+        S.selectedEventId = ev.id;
+        focusCar(ev.carId, { source: 'minimap-event' });
+      });
+      el.minimap.appendChild(dot);
+    });
+
+    const focus = S.cars[S.focusCarId];
+    el.mapFocus.textContent = focus.isLoco ? 'Locomotive loop' : `${focus.era.label} node`;
+  }
+
+  function buildMinimapGrid() {
+    el.minimap.innerHTML = '';
+    for (let y = 0; y < 12; y++) {
+      for (let x = 0; x < 12; x++) {
+        const cell = document.createElement('div');
+        cell.className = 'mm-cell';
+        cell.id = `mm-${x}-${y}`;
+        const wx = (x / 11) * 100 - 50;
+        const wz = (y / 11) * 100 - 50;
+        const ellipse = Math.pow(wx / 39, 2) + Math.pow(wz / 24, 2);
+        if (ellipse > 0.82 && ellipse < 1.16) cell.classList.add('rail');
+        const station = worldToMinimap(getTrackPoint(WORLD.stationT, 8.8).x, getTrackPoint(WORLD.stationT, 8.8).z);
+        if (station && station.cellX === x && station.cellY === y) cell.classList.add('station');
+        el.minimap.appendChild(cell);
+      }
+    }
+    el.minimap.dataset.built = '1';
+  }
+
+  function renderDock() {
+    el.sideTabs.forEach(tab => tab.classList.toggle('active', tab.dataset.dock === S.dockMode));
+    el.dockPopup.classList.toggle('hidden', !S.dockVisible);
+
+    const titles = {
+      controls: 'Control Deck',
+      layers: 'Layer Stack',
+      route: 'Route Index',
+      archive: 'Archive Events',
+      lore: 'Era Lore'
+    };
+    el.dockTitle.textContent = titles[S.dockMode] || 'Side Dock';
+    el.dockBody.innerHTML = '';
+
+    if (S.dockMode === 'controls') {
+      const card = makeDockCard('Train Controls');
+      card.append(
+        makeButtonRow([
+          ['Speed −', () => { S.speed = Math.max(0, S.speed - 0.5); refreshAll(); }],
+          ['Speed +', () => { S.speed = Math.min(14, S.speed + 0.5); refreshAll(); }]
+        ]),
+        makeButtonRow([
+          ['Add Car', () => el.btnAdd.click()],
+          ['Reset', () => resetExperience()]
+        ]),
+        makeButtonRow([
+          ['Toggle View', () => cycleView()],
+          ['Focus Car', () => focusCar((S.focusCarId + 1) % S.cars.length, { source: 'dock' })]
+        ]),
+        makeButtonRow([
+          ['Talk To Era', () => openDialogue(S.focusCarId)],
+          ['Pause/Play', () => togglePlay()]
+        ])
+      );
+      const debug = makeDockCard('Debug Sliders');
+      debug.append(
+        makeSliderRow('Speed', S.speed, 0, 14, 0.1, value => { S.speed = value; refreshAll(); }),
+        makeSliderRow('Fog', S.debug.fog, 0.002, 0.03, 0.001, value => { S.debug.fog = value; if (scene) scene.fog.density = value; }),
+        makeSliderRow('Sway', S.debug.sway, 0, 2, 0.05, value => { S.debug.sway = value; }),
+        makeSliderRow('Station Glow', S.debug.stationGlow, 0, 2, 0.05, value => { S.debug.stationGlow = value; updateStationGlow(); })
+      );
+      el.dockBody.append(card, debug);
+    }
+
+    if (S.dockMode === 'layers') {
+      const card = makeDockCard('Visual Layers');
+      ['scanlines', 'grain', 'outlines', 'dust'].forEach(key => {
+        const btn = document.createElement('button');
+        btn.className = 'route-btn';
+        btn.textContent = `${S.filters[key] ? 'Hide' : 'Show'} ${capitalize(key)}`;
+        btn.addEventListener('click', () => {
+          S.filters[key] = !S.filters[key];
+          applyLayerState();
+          renderDock();
+        });
+        card.appendChild(btn);
+      });
+      el.dockBody.append(card);
+    }
+
+    if (S.dockMode === 'route') {
+      const card = makeDockCard('Cars On Loop');
+      const list = document.createElement('div');
+      list.className = 'dock-list';
+      S.cars.forEach(car => {
+        const btn = document.createElement('button');
+        btn.className = 'route-btn';
+        btn.innerHTML = `<strong>${car.isLoco ? 'Locomotive' : car.era.label}</strong><br><span class="muted">${(car.t * 100).toFixed(0)}% loop position</span>`;
+        btn.style.borderColor = car.id === S.focusCarId ? colorWithAlpha(car.isLoco ? '#e8d9be' : car.era.accent, .42) : 'rgba(255,255,255,.10)';
+        btn.addEventListener('click', () => focusCar(car.id, { source: 'route' }));
+        list.appendChild(btn);
+      });
+      card.appendChild(list);
+      el.dockBody.append(card);
+    }
+
+    if (S.dockMode === 'archive') {
+      const card = makeDockCard('Latest Events');
+      const list = document.createElement('div');
+      list.className = 'dock-list';
+      getFilteredEvents().slice(-12).reverse().forEach(ev => {
+        const btn = document.createElement('button');
+        btn.className = 'event-btn';
+        btn.innerHTML = `<strong>${ev.type.toUpperCase()}</strong><br><span class="muted">${escapeHtml(ev.text)}</span>`;
+        btn.addEventListener('click', () => {
+          S.selectedEventId = ev.id;
+          S.progress = ev.pct;
+          focusCar(ev.carId, { source: 'archive' });
+        });
+        list.appendChild(btn);
+      });
+      if (!list.children.length) {
+        const empty = document.createElement('div');
+        empty.className = 'dock-card';
+        empty.textContent = 'No events yet. Drop a stone to branch the system.';
+        el.dockBody.append(empty);
+      } else {
+        card.appendChild(list);
+        el.dockBody.append(card);
+      }
+    }
+
+    if (S.dockMode === 'lore') {
+      const car = S.cars[S.focusCarId];
+      const card = makeDockCard(car.isLoco ? 'Locomotive Lore' : car.era.label);
+      const p = document.createElement('div');
+      p.style.lineHeight = '1.6';
+      p.style.fontSize = '12px';
+      p.textContent = car.isLoco
+        ? 'The locomotive is the memory engine itself: a neutral shell dragging incompatible media eras through one operational museum world.'
+        : car.era.personality;
+      card.appendChild(p);
+      if (!car.isLoco) {
+        const hints = document.createElement('div');
+        hints.className = 'dock-card';
+        hints.innerHTML = `<h4>Conversation Prompts</h4><div class="muted">Ask about memory, society, change, or future. Right-click for goal/obstacle/shift/branch actions.</div>`;
+        el.dockBody.append(card, hints);
+      } else {
+        el.dockBody.append(card);
+      }
+    }
+  }
+
+  function makeDockCard(title) {
+    const card = document.createElement('div');
+    card.className = 'dock-card';
+    const h = document.createElement('h4');
+    h.textContent = title;
+    card.appendChild(h);
+    return card;
+  }
+
+  function makeButtonRow(items) {
+    const row = document.createElement('div');
+    row.style.display = 'grid';
+    row.style.gridTemplateColumns = '1fr 1fr';
+    row.style.gap = '8px';
+    row.style.marginBottom = '8px';
+    items.forEach(([label, handler]) => {
+      const btn = document.createElement('button');
+      btn.className = 'route-btn';
+      btn.textContent = label;
+      btn.addEventListener('click', handler);
+      row.appendChild(btn);
+    });
+    return row;
+  }
+
+  function makeSliderRow(label, value, min, max, step, onInput) {
+    const wrap = document.createElement('div');
+    wrap.className = 'dock-row';
+    wrap.style.display = 'grid';
+    wrap.style.gridTemplateColumns = '74px 1fr 42px';
+    const name = document.createElement('div');
+    name.textContent = label;
+    name.className = 'muted';
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.className = 'dock-slider';
+    input.min = String(min);
+    input.max = String(max);
+    input.step = String(step);
+    input.value = String(value);
+    const val = document.createElement('div');
+    val.textContent = String(typeof value === 'number' ? value.toFixed(2) : value);
+    input.addEventListener('input', () => {
+      const num = parseFloat(input.value);
+      val.textContent = num.toFixed(2);
+      onInput(num);
+    });
+    wrap.append(name, input, val);
+    return wrap;
+  }
+
+  function updateEcology() {
+    const density = clamp(S.events.length / 32, 0, 1);
+    const types = new Set(S.events.map(e => e.type));
+    const entropy = clamp(types.size / 7, 0, 1);
+    const integrity = clamp(1 - Math.abs(S.speed - 6) / 12 - density * 0.16, 0.42, 1);
+    const branches = clamp(new Set(S.events.map(e => e.branchId)).size / 12, 0, 1);
+
+    el.ecology.density.textContent = density.toFixed(2);
+    el.ecology.densityFill.style.width = `${density * 100}%`;
+    el.ecology.entropy.textContent = entropy.toFixed(2);
+    el.ecology.entropyFill.style.width = `${entropy * 100}%`;
+    el.ecology.integrity.textContent = `${Math.round(integrity * 100)}%`;
+    el.ecology.integrityFill.style.width = `${integrity * 100}%`;
+    el.ecology.branches.textContent = String(new Set(S.events.map(e => e.branchId)).size);
+    el.ecology.branchesFill.style.width = `${branches * 100}%`;
+
+    el.ecology.title.textContent = density > 0.78
+      ? 'Signal Field Saturated'
+      : density > 0.46
+        ? 'Branch Pressure Rising'
+        : 'Signal Field Stable';
+
+    drawSparkline();
+  }
+
+  function drawSparkline() {
+    const canvas = el.ecology.spark;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(255,255,255,.03)';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(232,217,190,.18)';
+    ctx.beginPath();
+    ctx.moveTo(0, h - 10);
+    ctx.lineTo(w, h - 10);
+    ctx.stroke();
+
+    const data = S.activitySeries;
+    ctx.beginPath();
+    data.forEach((v, i) => {
+      const x = i / (data.length - 1) * (w - 8) + 4;
+      const y = h - (v * (h - 10)) - 4;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = '#00d8ff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.lineTo(w - 4, h - 4);
+    ctx.lineTo(4, h - 4);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(0,216,255,.08)';
+    ctx.fill();
+  }
+
+  function updateHeader() {
+    const car = S.cars[S.focusCarId];
+    if (!car) return;
+    el.activeEraChip.textContent = `Focus · ${car.isLoco ? 'Locomotive' : car.era.label}`;
+  }
+
+  function applyLayerState() {
+    document.getElementById('scanlines').style.display = S.filters.scanlines ? 'block' : 'none';
+    document.getElementById('grain').style.display = S.filters.grain ? 'block' : 'none';
+    if (dustPoints) dustPoints.visible = S.filters.dust;
+    S.cars.forEach(car => {
+      if (car.outline) car.outline.visible = S.filters.outlines;
+    });
+  }
+
+  function updateStationGlow() {
+    if (!stationGroup) return;
+    stationGroup.traverse(obj => {
+      if (obj.isPointLight) obj.intensity = 1.6 * S.debug.stationGlow;
+    });
+  }
+
+  function refreshAll() {
+    renderMode();
+    updateHeader();
+    renderEpochBar();
+    renderTimeline();
+    renderBranchTree();
+    renderChat();
+    renderMinimap();
+    renderDock();
+    updateEcology();
+    applyLayerState();
+    setCameraMode(VIEW_MODES[S.viewIndex]);
+  }
+
+  // ------------------------------------------------------------
+  // LOOP
+  // ------------------------------------------------------------
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = clock ? clock.getDelta() : 0.016;
+    if (S.running) {
+      S.time += dt;
+      S.progress = wrap01(S.progress + dt * S.speed * 0.011);
+    }
+
+    updateCars(dt);
+    updateRipples(dt);
+    updateCamera(dt);
+    if (controls) controls.update();
+
+    if (dustPoints && S.filters.dust) {
+      dustPoints.rotation.y += dt * 0.008;
+      const arr = dustPoints.geometry.attributes.position.array;
+      for (let i = 0; i < arr.length; i += 3) {
+        arr[i + 1] += Math.sin(S.time * 0.45 + i) * 0.0014;
+      }
+      dustPoints.geometry.attributes.position.needsUpdate = true;
+    }
+
+    if (ringLightsGroup) ringLightsGroup.rotation.y += dt * 0.05;
+
+    if (renderer && scene && camera) renderer.render(scene, camera);
+    renderMinimap();
+  }
+
+  function updateCars(dt) {
+    S.cars.forEach((car, index) => {
+      const t = wrap01(S.progress - index * WORLD.spacing);
+      car.t = t;
+      const pos = getTrackPoint(t);
+      const tangent = getTrackTangent(t);
+      const yaw = Math.atan2(tangent.x, tangent.z);
+      car.group.position.copy(pos);
+      car.group.rotation.set(0, yaw, 0);
+      const sway = Math.sin(S.time * 2.8 + index * 0.8) * 0.032 * S.debug.sway;
+      car.group.rotation.z = sway;
+      car.group.position.y = WORLD.trackY + Math.abs(Math.sin(S.time * 2 + index)) * 0.014;
+      car.wheelSpin += dt * S.speed * 2.2;
+      car.wheels.forEach(w => w.rotation.x = car.wheelSpin);
+      if (car.icon) car.icon.rotation.y += dt * (car.isLoco ? 0.7 : 0.28);
+      if (car.ring) {
+        car.ring.scale.setScalar(1 + car.pulse * 0.06);
+        car.ring.material.opacity = 0.16 + car.pulse * 0.12 + (car.id === S.focusCarId ? 0.18 : 0);
+      }
+      car.pulse = Math.max(0, car.pulse - dt * 0.9);
+      if (car.id === S.focusCarId) car.pulse = Math.max(car.pulse, 0.42 + Math.sin(S.time * 4) * 0.05);
+
+      if (car.lampLight) {
+        const flicker = Math.sin(S.time * 13 + index) * 0.08 + Math.sin(S.time * 23 + index * 1.3) * 0.05;
+        car.lampLight.intensity = (car.isLoco ? 1.1 : 1.45) + flicker * (car.isLoco ? 0.6 : 0.9);
+      }
+      if (car.screenGlow) car.screenGlow.material.opacity = 0.72 + Math.sin(S.time * 3.4 + index) * 0.14;
+
+      car.passengers.forEach((p, i) => {
+        if (typeof p.userData.baseY === 'undefined') p.userData.baseY = p.position.y;
+        p.position.y = p.userData.baseY + Math.sin(S.time * 2.2 + i + index) * 0.018;
+        p.rotation.z = Math.sin(S.time * 1.5 + i) * 0.012;
+      });
+
+      const span = car.isLoco ? 0 : (11.8 + car.vistaCards.length * 0.8);
+      car.vistaCards.forEach((card, i) => {
+        const flow = ((S.time * S.speed * 1.2 * card.userData.speed) + card.userData.offset + i * 1.2) % span;
+        card.position.x = car.group.userData && car.group.userData.paused ? card.userData.baseX : (car.isLoco ? card.position.x : (carLenWrap(flow, span) - span * 0.5));
+        card.material.opacity = 0.5 + (car.id === S.focusCarId ? 0.24 : 0.06);
+      });
+    });
+  }
+
+  function carLenWrap(flow, span) {
+    return flow < 0 ? flow + span : flow;
+  }
+
+  function updateRipples(dt) {
+    S.ripples.forEach(r => {
+      r.life -= dt * 0.55;
+      r.scale += dt * 2.2;
+      r.alpha *= 0.975;
+    });
+    S.ripples = S.ripples.filter(r => r.life > 0.02);
+
+    // rebuild light ripple meshes cheaply
+    if (!scene) return;
+    const existing = scene.getObjectByName('ripple-field');
+    if (existing) scene.remove(existing);
+    const group = new THREE.Group();
+    group.name = 'ripple-field';
+    S.ripples.forEach(r => {
+      const mesh = new THREE.Mesh(
+        new THREE.RingGeometry(r.scale * 1.2, r.scale * 1.2 + 0.14, 48),
+        new THREE.MeshBasicMaterial({ color: r.color, transparent: true, opacity: r.alpha, side: THREE.DoubleSide })
+      );
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(r.x, r.y, r.z);
+      group.add(mesh);
+    });
+    scene.add(group);
+  }
+
+  function updateCamera(dt) {
+    if (!camera) return;
+    const mode = VIEW_MODES[S.viewIndex];
+    const focus = S.cars[S.focusCarId] || S.cars[0];
+    const desiredPos = new THREE.Vector3();
+    const desiredTarget = new THREE.Vector3();
+
+    if (mode === 'diorama') {
+      desiredPos.set(34, 18, 34);
+      desiredTarget.set(0, 2.2, 0);
+      controls.enabled = true;
+    } else if (mode === 'aisle') {
+      desiredPos.copy(focus.group.localToWorld(focus.cameraLocal.aislePos.clone()));
+      desiredTarget.copy(focus.group.localToWorld(focus.cameraLocal.aisleTarget.clone()));
+      controls.enabled = false;
+    } else if (mode === 'table') {
+      desiredPos.copy(focus.group.localToWorld(focus.cameraLocal.tablePos.clone()));
+      desiredTarget.copy(focus.group.localToWorld(focus.cameraLocal.tableTarget.clone()));
+      controls.enabled = false;
+    } else if (mode === 'window') {
+      desiredPos.copy(focus.group.localToWorld(focus.cameraLocal.windowPos.clone()));
+      desiredTarget.copy(focus.group.localToWorld(focus.cameraLocal.windowTarget.clone()));
+      controls.enabled = false;
+    } else {
+      const s = getTrackPoint(WORLD.stationT, 10.5);
+      desiredPos.copy(s).add(new THREE.Vector3(-11, 7.8, 11));
+      desiredTarget.copy(getTrackPoint(WORLD.stationT)).add(new THREE.Vector3(0, 2.2, 0));
+      controls.enabled = false;
+    }
+
+    if (controls.enabled) return;
+    const ease = 1 - Math.pow(0.00008, dt);
+    camera.position.lerp(desiredPos, ease);
+    controls.target.lerp(desiredTarget, ease);
+    camera.lookAt(controls.target);
+  }
+
+  // ------------------------------------------------------------
+  // HELPERS
+  // ------------------------------------------------------------
+  function worldToMinimap(x, z) {
+    const nx = clamp((x + 50) / 100, 0, 1);
+    const ny = clamp((z + 50) / 100, 0, 1);
+    return {
+      x: nx * 100,
+      y: ny * 100,
+      cellX: Math.round(nx * 11),
+      cellY: Math.round(ny * 11)
+    };
+  }
+
+  function seedInitialMessages() {
+    S.events.__chat = [];
+    chatMsg('Boot sequence complete. Cutaway interior cars pressurized and coupled to the loop.', 'system');
+    chatMsg('Click a car to move inside it, watch the outside strata drift past, and filter branch evidence.', 'system');
+    chatMsg('Timeline head scrubs the loop. Right-click a car for radial actions.', 'system');
+    chatMsg('Initial route pressure: archival, stable, awaiting inscription.', 'system');
+  }
+
+  function formatTime(t) {
+    const total = Math.floor(t * 10);
+    const minutes = String(Math.floor(total / 60)).padStart(2, '0');
+    const seconds = String(total % 60).padStart(2, '0');
+    return `${minutes}:${seconds}`;
+  }
+
+  function sample(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+  function wrap01(v) { v = v % 1; return v < 0 ? v + 1 : v; }
+  function capitalize(str) { return str.charAt(0).toUpperCase() + str.slice(1); }
+  function colorWithAlpha(hex, alpha) {
+    if (hex.startsWith('#')) {
+      const int = parseInt(hex.slice(1), 16);
+      const r = (int >> 16) & 255;
+      const g = (int >> 8) & 255;
+      const b = int & 255;
+      return `rgba(${r},${g},${b},${alpha})`;
+    }
+    return hex;
+  }
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, s => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s]));
+  }
+
+  function onResize() {
+    S.mobile = window.innerWidth < 760;
+    if (renderer && camera) {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+  }
+
+  // ------------------------------------------------------------
+  // BOOT
+  // ------------------------------------------------------------
+  initThree();
+  initUI();
+  seedInitialMessages();
+  renderMode();
+  refreshAll();
+  focusCar(1, { source: 'boot' });
+  animate();
+})();
+</script>
+</body>
+</html>

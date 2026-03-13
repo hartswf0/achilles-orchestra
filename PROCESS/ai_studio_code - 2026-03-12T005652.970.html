@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RIPPLES ENGINE // TCHAIKOVSKY CARRIAGE</title>
+    <style>
+        /* ==========================================================================
+           AESTHETIC: MANILLA SUBSTRATE & COMMUTER NOIR
+           ========================================================================== */
+        @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Share+Tech+Mono&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --manilla: #E9D7BE;
+            --manilla-dim: #CCBBAA;
+            --bg-dark: #0a0a0c;
+            --bg-panel: rgba(15, 14, 12, 0.85);
+            --border-color: rgba(204, 187, 170, 0.4);
+            --text-main: #E9D7BE;
+            --text-dim: #887766;
+            --accent-cyan: #00e5ff;
+            --accent-amber: #f59e0b;
+            --accent-red: #ff4d4d;
+            --mono: 'Share Tech Mono', monospace;
+            --serif: 'Courier Prime', Courier, monospace;
+        }
+
+        body {
+            font-family: var(--serif);
+            overflow: hidden;
+            background: var(--bg-dark);
+            color: var(--text-main);
+            font-size: 13px;
+        }
+
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--manilla-dim); border-radius: 2px; }
+
+        /* --- Overlays --- */
+        #canvas-container { position: absolute; inset: 0; z-index: 1; }
+        .scanlines {
+            position: absolute; inset: 0; z-index: 100; pointer-events: none;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(233, 215, 190, 0.03) 2px, rgba(233, 215, 190, 0.03) 4px);
+        }
+        .vignette {
+            position: absolute; inset: 0; z-index: 99; pointer-events: none;
+            background: radial-gradient(circle at center, transparent 30%, rgba(5,5,6,0.95) 100%);
+        }
+
+        #loading {
+            position: absolute; inset: 0; z-index: 1000; background: var(--bg-dark);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            font-family: var(--mono); color: var(--manilla); letter-spacing: 2px; font-weight: bold;
+            transition: opacity 0.8s ease;
+        }
+
+        /* --- UI Panels --- */
+        .panel {
+            position: absolute; z-index: 50; background: var(--bg-panel);
+            border: 1px solid var(--border-color); backdrop-filter: blur(6px);
+            box-shadow: 4px 4px 20px rgba(0,0,0,0.8);
+        }
+
+        /* Top Bar */
+        #top-bar {
+            top: 0; left: 0; right: 0; height: 40px; border-width: 0 0 1px 0;
+            display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
+            font-family: var(--mono);
+        }
+        .brand { font-weight: bold; letter-spacing: 0.1em; color: var(--manilla-dim); }
+        .brand span { color: var(--accent-cyan); }
+        .sys-stats { display: flex; gap: 20px; color: var(--text-dim); }
+        .sys-stats span { color: var(--manilla); font-weight: bold; }
+
+        /* Left Semantic Log */
+        #log-panel { top: 60px; left: 20px; bottom: 80px; width: 340px; display: flex; flex-direction: column; }
+        .panel-header { padding: 10px 15px; border-bottom: 1px solid var(--border-color); font-family: var(--mono); font-size: 11px; text-transform: uppercase; display: flex; justify-content: space-between; background: rgba(233,215,190,0.05); color: var(--manilla); font-weight: bold; }
+        #chat-log { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+        .log-entry { padding: 10px; border-left: 2px solid var(--manilla-dim); background: rgba(233,215,190,0.02); animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+        .log-meta { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 9px; color: var(--text-dim); margin-bottom: 8px; border-bottom: 1px dashed rgba(233,215,190,0.1); padding-bottom: 4px; }
+        .log-entity { color: var(--accent-cyan); font-weight: bold; }
+        
+        .type-sys { border-color: var(--text-dim); color: var(--text-dim); font-style: italic; }
+        .type-stone { border-color: var(--manilla); color: var(--manilla); background: rgba(233,215,190,0.08); font-weight: bold; }
+        .type-thought { border-color: var(--accent-cyan); }
+
+        /* Right Controls */
+        #ctrl-panel { top: 60px; right: 20px; width: 280px; padding: 15px; }
+        .ctrl-title { font-family: var(--mono); font-size: 11px; color: var(--manilla); font-weight: bold; margin-bottom: 12px; text-transform: uppercase; border-bottom: 1px dashed var(--border-color); padding-bottom: 4px; }
+        
+        .pressure-bar { width: 100%; height: 8px; background: #000; border: 1px solid var(--border-color); margin: 5px 0 20px 0; }
+        .pressure-fill { height: 100%; background: var(--accent-cyan); width: 0%; transition: width 0.2s, background-color 0.3s; }
+
+        .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px;}
+        button { background: transparent; border: 1px solid var(--border-color); color: var(--manilla); padding: 8px; font-family: var(--mono); font-size: 10px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; }
+        button:hover { background: rgba(233, 215, 190, 0.15); }
+        button.active { background: var(--manilla-dim); color: var(--bg-dark); font-weight: bold; border-color: var(--manilla-dim); }
+
+        /* Bottom Input */
+        #bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; height: 50px; z-index: 50; display: flex; border-width: 1px 0 0 0; }
+        .input-prefix { padding: 0 20px; display: flex; align-items: center; justify-content: center; font-weight: bold; background: rgba(233,215,190,0.05); color: var(--manilla); border-right: 1px solid var(--border-color); font-family: var(--mono);}
+        #stone-input { flex: 1; background: transparent; border: none; outline: none; padding: 0 20px; color: var(--manilla); font-family: var(--serif); font-size: 14px; }
+        #stone-input::placeholder { color: rgba(233, 215, 190, 0.3); }
+        #btn-submit { border: none; border-left: 1px solid var(--border-color); padding: 0 40px; font-weight: bold; background: var(--manilla-dim); color: var(--bg-dark); margin: 0; }
+        #btn-submit:hover { background: var(--manilla); }
+
+        /* 3D UI Overlays */
+        #html-labels { position: absolute; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+        .node-label { position: absolute; padding: 4px 8px; background: rgba(10,10,10,0.9); border: 1px solid var(--border-color); font-family: var(--mono); font-size: 10px; color: var(--manilla); transform: translate(-50%, -100%); white-space: nowrap; box-shadow: 2px 2px 10px rgba(0,0,0,0.8); }
+        .node-label::after { content:''; position:absolute; top:100%; left:50%; width:1px; height:15px; background: var(--border-color); }
+        .state-label { display: block; font-size: 8px; color: var(--text-dim); margin-top: 2px; }
+        .node-label.active-ping { border-color: var(--accent-cyan); color: var(--accent-cyan); background: rgba(0,229,255,0.1); }
+        .node-label.active-ping::after { background: var(--accent-cyan); }
+    </style>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+
+    <div id="loading">COMPILING WORLDTEXT...</div>
+    <div class="scanlines"></div>
+    <div class="vignette"></div>
+
+    <!-- UI Overlay mapped to distinct IDs -->
+    <div id="top-bar" class="panel">
+        <div class="brand">RIPPLES_ENGINE // <span>TCHAIKOVSKY_CARRIAGE</span></div>
+        <div class="sys-stats">
+            <div>PHASE: <span id="ui-phase">AWAITING</span></div>
+            <div>ENTITIES: <span id="ui-nodes">5</span></div>
+            <div>LOGS: <span id="ui-logs">0</span></div>
+            <div>SIM_T: <span id="ui-time">0.00s</span></div>
+        </div>
+    </div>
+
+    <div id="log-panel" class="panel">
+        <div class="panel-header">
+            <span>Semantic Record</span>
+            <span>LIVE_FEED</span>
+        </div>
+        <div id="chat-log"></div>
+    </div>
+
+    <div id="ctrl-panel" class="panel">
+        <div class="ctrl-group">
+            <div class="ctrl-title">Camera Optics</div>
+            <div class="btn-grid">
+                <button class="cam-btn active" data-view="aisle">Aisle View</button>
+                <button class="cam-btn" data-view="reading">Reading</button>
+                <button class="cam-btn" data-view="top">Top Down</button>
+                <button class="cam-btn" data-view="wide">Wide</button>
+            </div>
+        </div>
+        <div class="ctrl-group">
+            <div class="ctrl-title" style="display:flex; justify-content:space-between; border:none; margin-bottom:0;">
+                <span>Field Strain</span><span id="ui-pressure-val">0%</span>
+            </div>
+            <div class="pressure-bar">
+                <div class="pressure-fill" id="ui-pressure-fill"></div>
+            </div>
+        </div>
+        <div class="ctrl-group">
+            <div class="ctrl-title">System Execution</div>
+            <div class="btn-grid">
+                <button id="btn-replay">Replay Event</button>
+                <button id="btn-reset" class="danger">Reset World</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="bottom-bar" class="panel">
+        <div class="input-prefix">EVENT &gt;</div>
+        <input type="text" id="stone-input" placeholder="Enter thought to drop (e.g. 'The cat approaches')" autocomplete="off">
+        <button id="btn-submit">EXECUTE</button>
+    </div>
+
+    <div id="html-labels"></div>
+    <div id="canvas-container"></div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        /* ==========================================================================
+           1. CACHE DOM ELEMENTS (Prevents null reference errors entirely)
+           ========================================================================== */
+        const DOM = {
+            phase: document.getElementById('ui-phase'),
+            logs: document.getElementById('ui-logs'),
+            time: document.getElementById('ui-time'),
+            pressureVal: document.getElementById('ui-pressure-val'),
+            pressureFill: document.getElementById('ui-pressure-fill'),
+            chatLog: document.getElementById('chat-log'),
+            input: document.getElementById('stone-input'),
+            labels: document.getElementById('html-labels'),
+            loading: document.getElementById('loading')
+        };
+
+        /* ==========================================================================
+           2. WORLDTEXT & WORLDMODEL LOGIC
+           ========================================================================== */
+        const WorldText = `
+            world <TchaikovskyCarriage> {
+                entities: [Cat, Scholar, Anchor, Architect, Drifter, Ghost]
+                rules:[
+                    If <Cat> distance to <Passenger> < 3.0: 
+                        <Passenger.State> = TRIGGERED
+                        Emit <Passenger.Thought>
+                        Emit <LocalRipple>
+                        Increase <Carriage.Pressure>
+                ]
+            }
+        `;
+
+        const WorldModel = {
+            time: 0,
+            phase: 'AWAITING',
+            pressure: 0,
+            eventCount: 0,
+            
+            // The Catalyst
+            cat: { z: -18, targetZ: -18, speed: 3.5, moving: false },
+            
+            // The Generators
+            passengers:[
+                {
+                    id: "The Scholar", loc: "Seat Left Front", z: 5, x: -3.5, triggered: false, state: "ATTENTIVE",
+                    thought: "The text offers no precedent for this soft intrusion. It steps gracefully outside the rigid margins of my page.",
+                    valence: "OBSERVATIONAL / YIELDING"
+                },
+                {
+                    id: "The Anchor", loc: "Seat Right Center", z: 0, x: 3.5, triggered: false, state: "ATTENTIVE",
+                    thought: "A sudden spike in the room's frequency. The static of the carriage drops to an absolute hush, tuning itself entirely to the rhythm of its tail.",
+                    valence: "FOCUSED / CAPTIVATED"
+                },
+                {
+                    id: "The Architect", loc: "Seat Left Center", z: -4, x: -3.5, triggered: false, state: "ATTENTIVE",
+                    thought: "An unmapped variable enters the local grid. Its pathing is highly efficient, bypassing all structural constraints.",
+                    valence: "ANALYTICAL / RESPECTFUL"
+                },
+                {
+                    id: "The Drifter", loc: "Seat Left Window", z: -9, x: -3.5, triggered: false, state: "ATTENTIVE",
+                    thought: "A shadow disrupts the ambient blur of the glass. It does not belong to the train, nor the scenery outside, but the space between.",
+                    valence: "DETACHED / AESTHETIC"
+                },
+                {
+                    id: "The Ghost", loc: "Seat Right Rear", z: -13, x: 3.5, triggered: false, state: "ATTENTIVE",
+                    thought: "A familiar silhouette in the periphery. A recurring phantom of domesticity in the void. I merely feel its semantic weight pass by into the dark.",
+                    valence: "NOSTALGIC / PASSIVE"
+                }
+            ],
+            
+            triggerEvent: function(promptText) {
+                if(this.cat.moving) return; // Prevent spam
+                this.phase = 'CATALYST_IN_MOTION';
+                this.cat.moving = true;
+                this.cat.targetZ = 8; // Move to front
+                
+                // Log stone
+                this.logEvent('STONE_DROP', 'USER_INPUT', promptText || "THE CAT APPROACHES CAUTIOUSLY.");
+                this.pressure = Math.min(100, this.pressure + 20);
+            },
+
+            updateLogic: function(dt) {
+                this.time += dt;
+                if (this.pressure > 0) this.pressure -= dt * 4; // Decay
+                
+                if (this.cat.moving) {
+                    if (this.cat.z < this.cat.targetZ) {
+                        this.cat.z += this.cat.speed * dt;
+                        
+                        // Rule Evaluation: Proximity
+                        this.passengers.forEach(p => {
+                            if (!p.triggered && Math.abs(this.cat.z - p.z) < 2.5) {
+                                p.triggered = true;
+                                p.state = "TRIGGERED";
+                                this.pressure = Math.min(100, this.pressure + 15);
+                                
+                                this.logEvent('THOUGHT_ECHO', p.id, p.thought, p.valence);
+                                
+                                // Dispatch to Visual Layer
+                                SceneBinding.onPassengerTriggered(p);
+                            }
+                        });
+                    } else {
+                        this.cat.moving = false;
+                        this.phase = 'AFTERGLOW';
+                    }
+                }
+            },
+
+            logEvent: function(type, entity, text, valence = '') {
+                this.eventCount++;
+                const div = document.createElement('div');
+                div.className = `log-entry ${type === 'STONE_DROP' ? 'type-stone' : 'type-thought'}`;
+                
+                let valHtml = valence ? `<div class="log-valence">${valence}</div>` : '';
+                
+                div.innerHTML = `
+                    <div class="log-meta"><span>[${type}]</span><span>T=${this.time.toFixed(2)}</span></div>
+                    <div class="log-entity">${entity}</div>
+                    <div style="margin-top:4px;">"${text}"</div>
+                    ${valHtml}
+                `;
+                DOM.chatLog.appendChild(div);
+                DOM.chatLog.scrollTop = DOM.chatLog.scrollHeight;
+            },
+
+            reset: function() {
+                this.time = 0;
+                this.phase = 'AWAITING';
+                this.pressure = 0;
+                this.eventCount = 0;
+                this.cat.z = -18;
+                this.cat.targetZ = -18;
+                this.cat.moving = false;
+                this.passengers.forEach(p => {
+                    p.triggered = false;
+                    p.state = "ATTENTIVE";
+                });
+                DOM.chatLog.innerHTML = '';
+                SceneBinding.resetVisuals();
+            }
+        };
+
+        /* ==========================================================================
+           3. THREE.JS SCENE RENDERING
+           ========================================================================== */
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x111111);
+        scene.fog = new THREE.FogExp2(0x111111, 0.025);
+
+        const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 200);
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.maxPolarAngle = Math.PI / 2 + 0.1;
+
+        // Camera Matrix
+        const Cams = {
+            aisle:   { p: [0, 4, 15], t:[0, 1.5, -3] },
+            reading: { p: [-6, 5, 8], t:[-3.5, 1.5, 2] },
+            top:     { p: [0, 18, -4], t:[0, 0, -4.1] },
+            wide:    { p:[8, 5, 12], t: [0, 1.5, -4] }
+        };
+        
+        function setCam(id) {
+            document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.view === id));
+            camera.position.set(...Cams[id].p);
+            controls.target.set(...Cams[id].t);
+        }
+        setCam('aisle');
+        document.querySelectorAll('.cam-btn').forEach(b => b.addEventListener('click', e => setCam(e.target.dataset.view)));
+
+        // Lighting (BRIGHTENED significantly for visibility)
+        scene.add(new THREE.AmbientLight(0x444444, 2.5)); // Strong ambient to reveal all details
+        
+        // Warm ceiling practicals[-14, -6, 2, 10].forEach(z => {
+            const l = new THREE.PointLight(0xffeedd, 1.5, 20);
+            l.position.set(0, 5, z);
+            l.castShadow = true;
+            l.shadow.bias = -0.001;
+            scene.add(l);
+        });
+
+        // Table glow
+        const tableLight = new THREE.PointLight(0x00e5ff, 2.0, 10);
+        tableLight.position.set(0, 1.5, -2);
+        scene.add(tableLight);
+
+        // Materials (Manilla / Office theme)
+        function createSpeckle() {
+            const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+            const x = c.getContext('2d');
+            x.fillStyle = '#222222'; x.fillRect(0,0,256,256);
+            for(let i=0; i<2000; i++) {
+                x.fillStyle = Math.random() > 0.5 ? 'rgba(233,215,190,0.1)' : 'rgba(0,0,0,0.5)';
+                x.fillRect(Math.random()*256, Math.random()*256, 2, 2);
+            }
+            const t = new THREE.CanvasTexture(c);
+            t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 10);
+            return t;
+        }
+        const tex = createSpeckle();
+
+        const Mats = {
+            wall: new THREE.MeshStandardMaterial({ color: 0x333333, map: tex, roughness: 0.9 }),
+            floor: new THREE.MeshStandardMaterial({ color: 0x1a1a1a, map: tex, roughness: 0.8 }),
+            seat: new THREE.MeshStandardMaterial({ color: 0x2a2622 }),
+            table: new THREE.MeshStandardMaterial({ color: 0x111111 }),
+            skin: new THREE.MeshStandardMaterial({ color: 0xd4b895 }),
+            cloth: new THREE.MeshStandardMaterial({ color: 0x222222 }),
+            cat: new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.3 }),
+            ripple: new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })
+        };
+        const edgeMat = new THREE.LineBasicMaterial({ color: 0xCCBBAA, transparent: true, opacity: 0.2 });
+
+        function makeMesh(geo, mat) {
+            const m = new THREE.Mesh(geo, mat);
+            m.castShadow = m.receiveShadow = true;
+            const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat);
+            m.add(e);
+            return m;
+        }
+
+        const envGroup = new THREE.Group();
+        scene.add(envGroup);
+
+        // Architecture
+        envGroup.add(makeMesh(new THREE.BoxGeometry(10, 0.4, 36), Mats.floor).translateY(-0.2).translateZ(-6));
+        envGroup.add(makeMesh(new THREE.BoxGeometry(10, 0.4, 36), Mats.wall).translateY(5.7).translateZ(-6));
+        envGroup.add(makeMesh(new THREE.BoxGeometry(0.4, 5.5, 36), Mats.wall).translateY(2.75).translateX(-5.2).translateZ(-6));
+        envGroup.add(makeMesh(new THREE.BoxGeometry(0.4, 5.5, 36), Mats.wall).translateY(2.75).translateX(5.2).translateZ(-6));
+        envGroup.add(makeMesh(new THREE.BoxGeometry(10, 5.5, 0.4), Mats.wall).translateY(2.75).translateZ(-23.8));
+
+        // Pillars
+        for(let z=-20; z<=10; z+=4) {
+            envGroup.add(makeMesh(new THREE.BoxGeometry(0.6, 5.5, 0.8), Mats.wall).translateY(2.75).translateX(-4.9).translateZ(z));
+            envGroup.add(makeMesh(new THREE.BoxGeometry(0.6, 5.5, 0.8), Mats.wall).translateY(2.75).translateX(4.9).translateZ(z));
+        }
+
+        // Table
+        envGroup.add(makeMesh(new THREE.BoxGeometry(2.4, 0.8, 1.6), Mats.table).translateY(0.4).translateZ(-2));
+        const tTop = makeMesh(new THREE.BoxGeometry(2.8, 0.1, 2.0), new THREE.MeshStandardMaterial({color:0x111, emissive:0x004455}));
+        tTop.position.set(0, 0.85, -2);
+        envGroup.add(tTop);
+
+        // Passengers (Entities)
+        const sceneEntities =[];
+        
+        function buildPassengerModel(pData) {
+            const g = new THREE.Group();
+            // Seat
+            const dir = pData.xDir;
+            const seat = makeMesh(new THREE.BoxGeometry(2.8, 1.0, 1.8), Mats.seat); seat.position.set(0, 0.5, 0);
+            const back = makeMesh(new THREE.BoxGeometry(2.8, 2.2, 0.4), Mats.seat); back.position.set(0, 1.6, pData.z > -2 ? -0.7 : 0.7);
+            
+            // Body
+            const torso = makeMesh(new THREE.BoxGeometry(1.0, 1.3, 0.6), Mats.cloth); torso.position.set(0, 1.65, 0);
+            const head = makeMesh(new THREE.BoxGeometry(0.5, 0.6, 0.5), Mats.skin); head.position.set(0, 2.6, 0.1);
+            
+            g.add(seat, back, torso, head);
+            g.position.set(pData.x, 0, pData.z);
+            envGroup.add(g);
+            
+            // HTML Label
+            const lbl = document.createElement('div');
+            lbl.className = 'node-label';
+            lbl.innerHTML = `${pData.id}<span class="state-label">STATE: ATTENTIVE</span>`;
+            DOM.labels.appendChild(lbl);
+
+            sceneEntities.push({ logicRef: pData, mesh: g, dom: lbl });
+        }
+
+        WorldModel.passengers.forEach(buildPassengerModel);
+
+        // Cat Model
+        const catGroup = new THREE.Group();
+        catGroup.add(makeMesh(new THREE.BoxGeometry(0.25, 0.4, 0.8), Mats.cat).translateY(0.2));
+        catGroup.add(makeMesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), Mats.cat).translateY(0.45).translateZ(0.4));
+        envGroup.add(catGroup);
+
+        /* ==========================================================================
+           4. VISUAL FX (Ripples & Thoughts)
+           ========================================================================== */
+        const activeRipples =[];
+        const activeTexts =[];
+
+        // Generate text sprite using canvas
+        function createTextSprite(text) {
+            const c = document.createElement('canvas');
+            c.width = 1024; c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = 'rgba(15, 14, 12, 0.9)';
+            ctx.fillRect(0,0,1024,256);
+            ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 6; ctx.strokeRect(3,3,1018,250);
+            ctx.font = 'bold 32px "Courier Prime", monospace';
+            ctx.fillStyle = '#E9D7BE'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            
+            // wrap
+            const words = text.split(' ');
+            let lines =[], current = '';
+            words.forEach(w => {
+                if(ctx.measureText(current + w).width < 900) current += w + ' ';
+                else { lines.push(current); current = w + ' '; }
+            });
+            lines.push(current);
+            
+            lines.forEach((l, i) => {
+                ctx.fillText(l, 512, 128 - ((lines.length-1)*20) + (i*40));
+            });
+            
+            const tex = new THREE.CanvasTexture(c);
+            const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+            const s = new THREE.Sprite(mat);
+            s.scale.set(5, 1.25, 1);
+            return s;
+        }
+
+        const SceneBinding = {
+            onPassengerTriggered: function(pData) {
+                const entity = sceneEntities.find(e => e.logicRef.id === pData.id);
+                if(!entity) return;
+
+                // Update Label DOM
+                entity.dom.classList.add('active-ping');
+                entity.dom.innerHTML = `${pData.id}<span class="state-label" style="color:#000; font-weight:bold;">STATE: TRIGGERED</span>`;
+                
+                // Spawn Local Ripple
+                const rGeo = new THREE.RingGeometry(0.1, 0.2, 32);
+                const rMesh = new THREE.Mesh(rGeo, Mats.ripple);
+                rMesh.rotation.x = -Math.PI/2;
+                rMesh.position.set(pData.x, 1.1, pData.z);
+                scene.add(rMesh);
+                activeRipples.push({ mesh: rMesh, time: 0, maxTime: 3.5 });
+
+                // Spawn Text Sprite
+                const sprite = createTextSprite(pData.thought);
+                sprite.position.set(pData.x * 0.5, 3.5, pData.z); // float above
+                scene.add(sprite);
+                activeTexts.push({ mesh: sprite, time: 0, maxTime: 8.0, baseY: 3.5 });
+            },
+            resetVisuals: function() {
+                activeRipples.forEach(r => { scene.remove(r.mesh); r.mesh.geometry.dispose(); });
+                activeTexts.forEach(t => { scene.remove(t.mesh); t.mesh.material.map.dispose(); t.mesh.material.dispose(); });
+                activeRipples.length = 0;
+                activeTexts.length = 0;
+                sceneEntities.forEach(e => {
+                    e.dom.classList.remove('active-ping');
+                    e.dom.innerHTML = `${e.logicRef.id}<span class="state-label">STATE: ATTENTIVE</span>`;
+                });
+            }
+        };
+
+        /* ==========================================================================
+           5. EVENT LISTENERS
+           ========================================================================== */
+        DOM.input.addEventListener('keydown', e => {
+            if(e.key === 'Enter') {
+                WorldModel.triggerEvent(DOM.input.value);
+                DOM.input.value = '';
+            }
+        });
+        document.getElementById('btn-submit').addEventListener('click', () => {
+            WorldModel.triggerEvent(DOM.input.value);
+            DOM.input.value = '';
+        });
+        document.getElementById('btn-replay').addEventListener('click', () => {
+            WorldModel.triggerEvent("THE CAT APPROACHES CAUTIOUSLY.");
+        });
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            WorldModel.reset();
+        });
+
+        /* ==========================================================================
+           6. ANIMATION LOOP
+           ========================================================================== */
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.1);
+
+            // 1. Update World Logic
+            WorldModel.updateLogic(dt);
+
+            // 2. Sync Core UI Safely
+            if (DOM.time) DOM.time.textContent = WorldModel.time.toFixed(2) + 's';
+            if (DOM.phase) DOM.phase.textContent = WorldModel.phase;
+            if (DOM.logs) DOM.logs.textContent = WorldModel.eventCount;
+            if (DOM.pressureVal) DOM.pressureVal.textContent = Math.floor(WorldModel.pressure) + '%';
+            if (DOM.pressureFill) {
+                DOM.pressureFill.style.width = `${WorldModel.pressure}%`;
+                DOM.pressureFill.style.backgroundColor = WorldModel.pressure > 70 ? 'var(--accent-red)' : 'var(--accent-cyan)';
+            }
+
+            // 3. Update Visual Cat
+            catMesh.position.z = WorldModel.cat.z;
+            if (WorldModel.cat.moving) {
+                catMesh.position.y = Math.abs(Math.sin(WorldModel.time * 12)) * 0.1;
+            } else {
+                catMesh.position.y = 0;
+            }
+
+            // 4. Update FX Ripples
+            for(let i = activeRipples.length - 1; i >= 0; i--) {
+                const r = activeRipples[i];
+                r.time += dt;
+                if(r.time > r.maxTime) {
+                    scene.remove(r.mesh); r.mesh.geometry.dispose();
+                    activeRipples.splice(i, 1);
+                    continue;
+                }
+                const p = r.time / r.maxTime;
+                const s = 1 + p * 15;
+                r.mesh.scale.set(s, s, 1);
+                r.mesh.material.opacity = 0.8 * (1 - p);
+            }
+
+            // 5. Update FX Texts
+            for(let i = activeTexts.length - 1; i >= 0; i--) {
+                const t = activeTexts[i];
+                t.time += dt;
+                if(t.time > t.maxTime) {
+                    scene.remove(t.mesh); t.mesh.material.map.dispose(); t.mesh.material.dispose();
+                    activeTexts.splice(i, 1);
+                    
+                    // Reset node ping if its text finishes
+                    if(activeTexts.length === 0) {
+                        sceneEntities.forEach(e => {
+                            e.dom.classList.remove('active-ping');
+                            e.dom.innerHTML = `${e.logicRef.id}<span class="state-label">STATE: ATTENTIVE</span>`;
+                        });
+                    }
+                    continue;
+                }
+                t.mesh.position.y = t.baseY + (t.time * 0.1); // float up
+                if (t.time > t.maxTime - 2) {
+                    t.mesh.material.opacity = 1 - ((t.time - (t.maxTime - 2)) / 2);
+                }
+            }
+
+            // 6. Sync 3D DOM Labels
+            sceneEntities.forEach(e => {
+                const vec = new THREE.Vector3(e.mesh.position.x, 3.8, e.mesh.position.z);
+                vec.project(camera);
+                if (vec.z > 1) {
+                    e.dom.style.display = 'none';
+                } else {
+                    e.dom.style.display = 'block';
+                    e.dom.style.left = `${(vec.x * 0.5 + 0.5) * window.innerWidth}px`;
+                    e.dom.style.top = `${(vec.y * -0.5 + 0.5) * window.innerHeight}px`;
+                }
+            });
+
+            // Ambient gentle rumble
+            envGroup.position.y = Math.sin(WorldModel.time * 15) * 0.01;
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // Resize Handler
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Boot
+        setTimeout(() => {
+            if (DOM.loading) {
+                DOM.loading.style.opacity = '0';
+                setTimeout(() => DOM.loading.remove(), 800);
+            }
+            WorldModel.logEvent('SYSTEM_BOOT', 'CORE', 'Commuter substrate loaded. Enter command to commence iteration.');
+        }, 1500);
+
+        animate();
+
+    </script>
+</body>
+</html>

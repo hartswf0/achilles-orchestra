@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAR 2: THE ARCHIVE</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #090909;
+      font-family: monospace;
+    }
+    canvas { display: block; }
+    .label {
+      position: absolute;
+      left: 18px;
+      top: 18px;
+      color: #d9c7ab;
+      font-size: 18px;
+      letter-spacing: 0.08em;
+      opacity: 0.9;
+      pointer-events: none;
+      text-shadow: 0 0 8px rgba(217,199,171,0.12);
+    }
+  </style>
+</head>
+<body>
+  <div class="label">CAR 2: THE ARCHIVE</div>
+
+  <script type="module">
+    import * as THREE from "https://unpkg.com/three@0.160.0/build/three.module.js";
+    import { OrbitControls } from "https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js";
+
+    // ------------------------------------------------------------
+    // Renderer / Scene / Camera
+    // ------------------------------------------------------------
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x090909);
+    scene.fog = new THREE.FogExp2(0x090909, 0.045);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.body.appendChild(renderer.domElement);
+
+    const camera = new THREE.PerspectiveCamera(
+      38,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      200
+    );
+    camera.position.set(12, 8.5, 13);
+    camera.lookAt(0, 2.6, 0);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(0, 2.5, 0);
+    controls.minDistance = 9;
+    controls.maxDistance = 24;
+    controls.maxPolarAngle = Math.PI * 0.48;
+    controls.minPolarAngle = Math.PI * 0.18;
+
+    // ------------------------------------------------------------
+    // Palette
+    // ------------------------------------------------------------
+    const COLORS = {
+      bg: 0x090909,
+      voidBlue: 0x23344a,
+      rail: 0x1c2430,
+      shell: 0x2f221a,
+      shell2: 0x3a2a1f,
+      wood: 0x4a3327,
+      woodDark: 0x2c2018,
+      line: 0xd6c4a7,
+      bookGreen: 0x52634b,
+      bookTan: 0x9d8769,
+      bookBrown: 0x6a4d38,
+      bookOff: 0xc7b89b,
+      lamp: 0xffc26a,
+      warm: 0xffb45c,
+      cool: 0x3a6ea5,
+      silhouette: 0x131313
+    };
+
+    // ------------------------------------------------------------
+    // Materials
+    // ------------------------------------------------------------
+    function matte(color, emissive = 0x000000, emissiveIntensity = 0) {
+      return new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.92,
+        metalness: 0.04,
+        emissive,
+        emissiveIntensity
+      });
+    }
+
+    const mats = {
+      shell: matte(COLORS.shell),
+      shell2: matte(COLORS.shell2),
+      wood: matte(COLORS.wood),
+      woodDark: matte(COLORS.woodDark),
+      line: new THREE.LineBasicMaterial({
+        color: COLORS.line,
+        transparent: true,
+        opacity: 0.58
+      }),
+      bookGreen: matte(COLORS.bookGreen),
+      bookTan: matte(COLORS.bookTan),
+      bookBrown: matte(COLORS.bookBrown),
+      bookOff: matte(COLORS.bookOff),
+      lamp: matte(0x8f744e, COLORS.lamp, 0.65),
+      glassGlow: new THREE.MeshBasicMaterial({
+        color: 0xffcf80,
+        transparent: true,
+        opacity: 0.5
+      }),
+      coolGlow: new THREE.MeshBasicMaterial({
+        color: COLORS.cool,
+        transparent: true,
+        opacity: 0.24
+      }),
+      silhouette: matte(COLORS.silhouette)
+    };
+
+    // ------------------------------------------------------------
+    // Helpers
+    // ------------------------------------------------------------
+    function addEdges(mesh, threshold = 20, opacity = 0.5) {
+      const geo = new THREE.EdgesGeometry(mesh.geometry, threshold);
+      const mat = new THREE.LineBasicMaterial({
+        color: COLORS.line,
+        transparent: true,
+        opacity
+      });
+      const lines = new THREE.LineSegments(geo, mat);
+      lines.position.copy(mesh.position);
+      lines.rotation.copy(mesh.rotation);
+      lines.scale.copy(mesh.scale);
+      mesh.parent.add(lines);
+      return lines;
+    }
+
+    function makeBox(w, h, d, material) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    function addOutlinedBox(group, w, h, d, material, pos, rot = [0, 0, 0], edgeOpacity = 0.52) {
+      const m = makeBox(w, h, d, material);
+      m.position.set(pos[0], pos[1], pos[2]);
+      m.rotation.set(rot[0], rot[1], rot[2]);
+      group.add(m);
+      addEdges(m, 20, edgeOpacity);
+      return m;
+    }
+
+    function createBook(w, h, d, material) {
+      const g = new THREE.Group();
+      const body = makeBox(w, h, d, material);
+      g.add(body);
+      addEdges(body, 20, 0.44);
+      return g;
+    }
+
+    function createShelf(width = 2.4, depth = 0.42, thickness = 0.12, postH = 1.6) {
+      const g = new THREE.Group();
+
+      const plank = makeBox(width, thickness, depth, mats.wood);
+      plank.position.y = postH;
+      g.add(plank);
+      addEdges(plank, 20, 0.45);
+
+      const support1 = makeBox(0.08, postH, 0.08, mats.woodDark);
+      support1.position.set(-width * 0.42, postH * 0.5, 0);
+      g.add(support1);
+      addEdges(support1, 20, 0.35);
+
+      const support2 = makeBox(0.08, postH, 0.08, mats.woodDark);
+      support2.position.set(width * 0.42, postH * 0.5, 0);
+      g.add(support2);
+      addEdges(support2, 20, 0.35);
+
+      return g;
+    }
+
+    function populateShelf(group, width, depth, y, count = 6) {
+      const materials = [mats.bookGreen, mats.bookTan, mats.bookBrown, mats.bookOff];
+      let x = -width * 0.45;
+
+      for (let i = 0; i < count; i++) {
+        const bw = THREE.MathUtils.randFloat(0.14, 0.28);
+        const bh = THREE.MathUtils.randFloat(0.55, 1.0);
+        const bd = THREE.MathUtils.randFloat(depth * 0.55, depth * 0.85);
+
+        const book = createBook(bw, bh, bd, materials[i % materials.length]);
+        book.position.set(x + bw * 0.5, y + bh * 0.5, THREE.MathUtils.randFloat(-0.02, 0.02));
+        group.add(book);
+
+        x += bw + THREE.MathUtils.randFloat(0.04, 0.1);
+        if (x > width * 0.35) break;
+      }
+
+      if (count > 3) {
+        const lying = createBook(0.6, 0.1, depth * 0.8, materials[(count + 1) % materials.length]);
+        lying.rotation.z = THREE.MathUtils.randFloat(-0.05, 0.08);
+        lying.position.set(-width * 0.18, y + 0.08, 0);
+        group.add(lying);
+      }
+    }
+
+    function createTable() {
+      const g = new THREE.Group();
+
+      const top = makeBox(2.4, 0.12, 1.4, mats.wood);
+      top.position.y = 1.2;
+      g.add(top);
+      addEdges(top, 20, 0.46);
+
+      const legPositions = [
+        [-1.0, 0.6, -0.55],
+        [ 1.0, 0.6, -0.55],
+        [-1.0, 0.6,  0.55],
+        [ 1.0, 0.6,  0.55]
+      ];
+
+      legPositions.forEach(([x, y, z]) => {
+        const leg = makeBox(0.1, 1.2, 0.1, mats.woodDark);
+        leg.position.set(x, y, z);
+        g.add(leg);
+        addEdges(leg, 20, 0.34);
+      });
+
+      return g;
+    }
+
+    function createBench(width = 1.8, depth = 0.45, height = 0.72) {
+      const g = new THREE.Group();
+
+      const seat = makeBox(width, 0.1, depth, mats.wood);
+      seat.position.y = height;
+      g.add(seat);
+      addEdges(seat, 20, 0.45);
+
+      const legA = makeBox(0.08, height, 0.08, mats.woodDark);
+      legA.position.set(-width * 0.38, height * 0.5, 0);
+      g.add(legA);
+      addEdges(legA, 20, 0.34);
+
+      const legB = makeBox(0.08, height, 0.08, mats.woodDark);
+      legB.position.set(width * 0.38, height * 0.5, 0);
+      g.add(legB);
+      addEdges(legB, 20, 0.34);
+
+      return g;
+    }
+
+    function createStool() {
+      const g = new THREE.Group();
+
+      const seat = makeBox(0.52, 0.08, 0.52, mats.wood);
+      seat.position.y = 0.58;
+      g.add(seat);
+      addEdges(seat, 20, 0.45);
+
+      [
+        [-0.18, 0.29, -0.18],
+        [ 0.18, 0.29, -0.18],
+        [-0.18, 0.29,  0.18],
+        [ 0.18, 0.29,  0.18]
+      ].forEach(([x, y, z]) => {
+        const leg = makeBox(0.06, 0.58, 0.06, mats.woodDark);
+        leg.position.set(x, y, z);
+        g.add(leg);
+        addEdges(leg, 20, 0.32);
+      });
+
+      return g;
+    }
+
+    function createLantern() {
+      const g = new THREE.Group();
+
+      const base = makeBox(0.18, 0.08, 0.18, mats.lamp);
+      g.add(base);
+      addEdges(base, 20, 0.5);
+
+      const stem = makeBox(0.06, 0.18, 0.06, mats.lamp);
+      stem.position.y = 0.13;
+      g.add(stem);
+      addEdges(stem, 20, 0.44);
+
+      const glass = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), mats.glassGlow);
+      glass.position.y = 0.32;
+      glass.scale.y = 1.2;
+      g.add(glass);
+
+      const cap = makeBox(0.16, 0.04, 0.16, mats.lamp);
+      cap.position.y = 0.49;
+      g.add(cap);
+      addEdges(cap, 20, 0.4);
+
+      return g;
+    }
+
+    function createArchivist() {
+      const g = new THREE.Group();
+
+      const torso = makeBox(0.5, 0.8, 0.32, mats.woodDark);
+      torso.position.set(0, 1.15, 0);
+      torso.rotation.z = -0.06;
+      g.add(torso);
+      addEdges(torso, 20, 0.38);
+
+      const head = makeBox(0.36, 0.36, 0.36, mats.bookOff);
+      head.position.set(0, 1.75, -0.02);
+      head.rotation.y = 0.25;
+      g.add(head);
+      addEdges(head, 20, 0.34);
+
+      const upperLegL = makeBox(0.14, 0.42, 0.14, mats.woodDark);
+      upperLegL.position.set(-0.14, 0.72, 0.02);
+      upperLegL.rotation.z = 0.18;
+      g.add(upperLegL);
+      addEdges(upperLegL, 20, 0.32);
+
+      const upperLegR = makeBox(0.14, 0.42, 0.14, mats.woodDark);
+      upperLegR.position.set(0.14, 0.72, 0.02);
+      upperLegR.rotation.z = -0.08;
+      g.add(upperLegR);
+      addEdges(upperLegR, 20, 0.32);
+
+      const lowerLegL = makeBox(0.12, 0.42, 0.12, mats.woodDark);
+      lowerLegL.position.set(-0.18, 0.34, 0.12);
+      lowerLegL.rotation.x = -0.2;
+      g.add(lowerLegL);
+      addEdges(lowerLegL, 20, 0.28);
+
+      const lowerLegR = makeBox(0.12, 0.42, 0.12, mats.woodDark);
+      lowerLegR.position.set(0.1, 0.34, -0.02);
+      lowerLegR.rotation.x = 0.1;
+      g.add(lowerLegR);
+      addEdges(lowerLegR, 20, 0.28);
+
+      const armL = makeBox(0.12, 0.55, 0.12, mats.woodDark);
+      armL.position.set(-0.34, 1.1, -0.03);
+      armL.rotation.z = 0.8;
+      armL.rotation.x = 0.3;
+      g.add(armL);
+      addEdges(armL, 20, 0.3);
+
+      const armR = makeBox(0.12, 0.55, 0.12, mats.woodDark);
+      armR.position.set(0.3, 1.07, 0.0);
+      armR.rotation.z = -1.0;
+      armR.rotation.x = 0.25;
+      g.add(armR);
+      addEdges(armR, 20, 0.3);
+
+      const book = createBook(0.48, 0.08, 0.36, mats.bookGreen);
+      book.position.set(0.22, 1.03, 0.18);
+      book.rotation.set(0.65, 0.2, -0.35);
+      g.add(book);
+
+      return g;
+    }
+
+    function createWheel(radius = 0.55, thickness = 0.16) {
+      const g = new THREE.Group();
+
+      const wheel = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius, thickness, 24),
+        mats.woodDark
+      );
+      wheel.rotation.z = Math.PI * 0.5;
+      g.add(wheel);
+
+      const rimEdges = new THREE.EdgesGeometry(
+        new THREE.CylinderGeometry(radius, radius, thickness, 18),
+        15
+      );
+      const rimLines = new THREE.LineSegments(rimEdges, mats.line);
+      rimLines.rotation.z = Math.PI * 0.5;
+      g.add(rimLines);
+
+      const spokes = new THREE.Group();
+      for (let i = 0; i < 8; i++) {
+        const spoke = new THREE.Mesh(
+          new THREE.BoxGeometry(radius * 0.8, 0.02, 0.02),
+          matte(COLORS.line)
+        );
+        spoke.rotation.z = (i / 8) * Math.PI;
+        spokes.add(spoke);
+      }
+      spokes.rotation.y = Math.PI * 0.5;
+      g.add(spokes);
+
+      return g;
+    }
+
+    function createWindow() {
+      const g = new THREE.Group();
+
+      const frameOuter = makeBox(1.18, 1.18, 0.12, mats.shell2);
+      g.add(frameOuter);
+      addEdges(frameOuter, 20, 0.5);
+
+      const innerVoid = makeBox(0.82, 0.82, 0.08, mats.silhouette);
+      innerVoid.position.z = 0.03;
+      g.add(innerVoid);
+      addEdges(innerVoid, 20, 0.38);
+
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.46, 0.015, 8, 48),
+        mats.coolGlow
+      );
+      ring.position.set(0, 0, -0.32);
+      ring.rotation.x = Math.PI * 0.18;
+      g.add(ring);
+
+      return g;
+    }
+
+    function createDust(count = 160) {
+      const geo = new THREE.BufferGeometry();
+      const positions = [];
+
+      for (let i = 0; i < count; i++) {
+        positions.push(
+          THREE.MathUtils.randFloatSpread(40),
+          THREE.MathUtils.randFloat(0, 16),
+          THREE.MathUtils.randFloatSpread(40)
+        );
+      }
+
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+
+      const mat = new THREE.PointsMaterial({
+        color: 0xb8a78e,
+        size: 0.04,
+        transparent: true,
+        opacity: 0.18,
+        depthWrite: false
+      });
+
+      return new THREE.Points(geo, mat);
+    }
+
+    // ------------------------------------------------------------
+    // World
+    // ------------------------------------------------------------
+    const world = new THREE.Group();
+    scene.add(world);
+
+    // Faint rails
+    const railMat = new THREE.LineBasicMaterial({
+      color: COLORS.rail,
+      transparent: true,
+      opacity: 0.45
+    });
+
+    function addRail(y = 0, zOffset = 0) {
+      const points1 = [
+        new THREE.Vector3(-18, y, -1.3 + zOffset),
+        new THREE.Vector3(18, y, -1.3 + zOffset)
+      ];
+      const points2 = [
+        new THREE.Vector3(-18, y, 1.3 + zOffset),
+        new THREE.Vector3(18, y, 1.3 + zOffset)
+      ];
+
+      const geo1 = new THREE.BufferGeometry().setFromPoints(points1);
+      const geo2 = new THREE.BufferGeometry().setFromPoints(points2);
+
+      const line1 = new THREE.Line(geo1, railMat);
+      const line2 = new THREE.Line(geo2, railMat);
+
+      world.add(line1, line2);
+    }
+
+    addRail(0.03, 0);
+
+    // Neighbor silhouettes
+    function silhouetteCar(x, y, z, sx, sy, sz) {
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(sx, sy, sz),
+        new THREE.MeshBasicMaterial({
+          color: COLORS.silhouette,
+          transparent: true,
+          opacity: 0.18
+        })
+      );
+      mesh.position.set(x, y, z);
+      world.add(mesh);
+
+      const edges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(mesh.geometry, 20),
+        new THREE.LineBasicMaterial({
+          color: COLORS.line,
+          transparent: true,
+          opacity: 0.12
+        })
+      );
+      edges.position.copy(mesh.position);
+      world.add(edges);
+    }
+
+    silhouetteCar(-10.5, 2.6, -0.5, 4.2, 4.8, 5.8);
+    silhouetteCar(10.5, 2.7, 0.3, 4.5, 5.0, 5.6);
+
+    const dust = createDust();
+    world.add(dust);
+
+    // ------------------------------------------------------------
+    // Archive Car
+    // ------------------------------------------------------------
+    const archiveCar = new THREE.Group();
+    archiveCar.position.set(0.8, 0, 0);
+    world.add(archiveCar);
+
+    const carW = 8.5;
+    const carH = 5.2;
+    const carD = 5.6;
+    const wallT = 0.18;
+
+    // Shell surfaces: floor, ceiling, back wall, left wall, right wall
+    const floor = addOutlinedBox(archiveCar, carW, wallT, carD, mats.shell, [0, wallT * 0.5, 0]);
+    const ceiling = addOutlinedBox(archiveCar, carW, wallT, carD, mats.shell2, [0, carH - wallT * 0.5, 0]);
+    const backWall = addOutlinedBox(archiveCar, carW, carH, wallT, mats.shell2, [0, carH * 0.5, -carD * 0.5 + wallT * 0.5]);
+    const leftWall = addOutlinedBox(archiveCar, wallT, carH, carD, mats.shell2, [-carW * 0.5 + wallT * 0.5, carH * 0.5, 0]);
+    const rightWall = addOutlinedBox(archiveCar, wallT, carH, carD, mats.shell2, [carW * 0.5 - wallT * 0.5, carH * 0.5, 0]);
+
+    // Front frame edges to sell the cutaway box
+    const frameGroup = new THREE.Group();
+    archiveCar.add(frameGroup);
+
+    function frameBar(w, h, d, x, y, z) {
+      const bar = makeBox(w, h, d, mats.shell2);
+      bar.position.set(x, y, z);
+      frameGroup.add(bar);
+      addEdges(bar, 20, 0.56);
+    }
+
+    frameBar(carW, 0.08, 0.08, 0, 0.04, carD * 0.5 - 0.04);
+    frameBar(carW, 0.08, 0.08, 0, carH - 0.04, carD * 0.5 - 0.04);
+    frameBar(0.08, carH, 0.08, -carW * 0.5 + 0.04, carH * 0.5, carD * 0.5 - 0.04);
+    frameBar(0.08, carH, 0.08, carW * 0.5 - 0.04, carH * 0.5, carD * 0.5 - 0.04);
+
+    // Undercarriage
+    const under = new THREE.Group();
+    under.position.y = -0.18;
+    archiveCar.add(under);
+
+    const underBeam = addOutlinedBox(under, carW * 0.82, 0.25, 0.45, mats.woodDark, [0, 0, 0], [0, 0, 0], 0.28);
+    const cross1 = addOutlinedBox(under, 0.35, 0.22, 2.1, mats.woodDark, [-2.1, -0.08, 0], [0, 0, 0], 0.24);
+    const cross2 = addOutlinedBox(under, 0.35, 0.22, 2.1, mats.woodDark, [ 2.1, -0.08, 0], [0, 0, 0], 0.24);
+
+    const wheelY = -0.42;
+    const wheelZ = carD * 0.38;
+    const wheelX = carW * 0.34;
+
+    const wheels = [
+      [-wheelX, wheelY, -wheelZ],
+      [ wheelX, wheelY, -wheelZ],
+      [-wheelX, wheelY,  wheelZ],
+      [ wheelX, wheelY,  wheelZ]
+    ];
+
+    wheels.forEach(([x, y, z]) => {
+      const wheel = createWheel();
+      wheel.position.set(x, y, z);
+      archiveCar.add(wheel);
+    });
+
+    // ------------------------------------------------------------
+    // Interior Furniture / Layout
+    // ------------------------------------------------------------
+    const interior = new THREE.Group();
+    archiveCar.add(interior);
+
+    // Left shelves (staggered)
+    const leftShelves = new THREE.Group();
+    interior.add(leftShelves);
+    leftShelves.position.set(-2.7, 0.2, 0.7);
+
+    const shelf1 = createShelf(2.1, 0.38, 0.1, 1.0);
+    shelf1.position.set(0, 0.35, 1.35);
+    shelf1.rotation.y = Math.PI * 0.5;
+    leftShelves.add(shelf1);
+    populateShelf(shelf1, 2.1, 0.38, 1.05, 7);
+
+    const shelf2 = createShelf(2.25, 0.38, 0.1, 1.05);
+    shelf2.position.set(0.1, 1.22, 0.3);
+    shelf2.rotation.y = Math.PI * 0.5;
+    leftShelves.add(shelf2);
+    populateShelf(shelf2, 2.25, 0.38, 1.1, 7);
+
+    const shelf3 = createShelf(2.0, 0.38, 0.1, 0.95);
+    shelf3.position.set(-0.05, 2.05, -0.85);
+    shelf3.rotation.y = Math.PI * 0.5;
+    leftShelves.add(shelf3);
+    populateShelf(shelf3, 2.0, 0.38, 1.0, 6);
+
+    // Right shelves
+    const rightShelves = new THREE.Group();
+    interior.add(rightShelves);
+    rightShelves.position.set(2.85, 0.25, 0.6);
+
+    const rs1 = createShelf(1.8, 0.42, 0.1, 1.05);
+    rs1.position.set(0, 0.35, 1.15);
+    rs1.rotation.y = -Math.PI * 0.5;
+    rightShelves.add(rs1);
+    populateShelf(rs1, 1.8, 0.42, 1.08, 5);
+
+    const rs2 = createShelf(1.8, 0.42, 0.1, 1.0);
+    rs2.position.set(0, 1.75, -0.45);
+    rs2.rotation.y = -Math.PI * 0.5;
+    rightShelves.add(rs2);
+    populateShelf(rs2, 1.8, 0.42, 1.03, 5);
+
+    // Table
+    const table = createTable();
+    table.position.set(0.35, 0, 0.4);
+    interior.add(table);
+
+    // Benches
+    const benchFront = createBench(1.9, 0.5, 0.65);
+    benchFront.position.set(1.55, 0, 1.7);
+    interior.add(benchFront);
+
+    const benchBack = createBench(1.5, 0.45, 0.65);
+    benchBack.position.set(-0.35, 0, -0.15);
+    benchBack.rotation.y = Math.PI * 0.5;
+    interior.add(benchBack);
+
+    // Archivist stool
+    const stool = createStool();
+    stool.position.set(-0.9, 0, 0.7);
+    interior.add(stool);
+
+    // Archivist
+    const archivist = createArchivist();
+    archivist.position.set(-0.95, 0.02, 0.72);
+    archivist.rotation.y = -0.25;
+    interior.add(archivist);
+
+    // Window on back wall
+    const windowUnit = createWindow();
+    windowUnit.position.set(0.95, 2.55, -carD * 0.5 + 0.15);
+    interior.add(windowUnit);
+
+    // Lantern
+    const lantern = createLantern();
+    lantern.position.set(0.7, 1.28, 0.1);
+    interior.add(lantern);
+
+    // Small extra stacked book on table
+    const tableBook = createBook(0.5, 0.08, 0.34, mats.bookBrown);
+    tableBook.position.set(0.05, 1.27, -0.22);
+    tableBook.rotation.y = 0.12;
+    interior.add(tableBook);
+
+    // ------------------------------------------------------------
+    // Lighting
+    // ------------------------------------------------------------
+    const ambient = new THREE.AmbientLight(0xffe1b0, 0.3);
+    scene.add(ambient);
+
+    const warmFill = new THREE.DirectionalLight(0xffc88d, 0.35);
+    warmFill.position.set(3, 8, 6);
+    scene.add(warmFill);
+
+    const lampLight = new THREE.PointLight(0xffb45c, 2.8, 10, 2);
+    lampLight.position.set(0.7, 1.65, 0.1);
+    lampLight.castShadow = true;
+    lampLight.shadow.mapSize.set(1024, 1024);
+    lampLight.shadow.bias = -0.0008;
+    scene.add(lampLight);
+
+    const windowLight = new THREE.PointLight(0x3a6ea5, 0.32, 5, 2);
+    windowLight.position.set(0.95, 2.45, -2.55);
+    scene.add(windowLight);
+
+    // Small glow marker at lamp
+    const glow = new THREE.Mesh(
+      new THREE.SphereGeometry(0.22, 12, 12),
+      new THREE.MeshBasicMaterial({
+        color: 0xffca73,
+        transparent: true,
+        opacity: 0.16
+      })
+    );
+    glow.position.copy(lampLight.position);
+    scene.add(glow);
+
+    // ------------------------------------------------------------
+    // Animation accents
+    // ------------------------------------------------------------
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      controls.update();
+
+      // Faint window ring movement
+      windowUnit.children.forEach((child) => {
+        if (child.geometry && child.geometry.type === "TorusGeometry") {
+          child.rotation.z = t * 0.2;
+          child.position.z = -0.32 + Math.sin(t * 1.3) * 0.03;
+          child.material.opacity = 0.16 + Math.sin(t * 1.8) * 0.05;
+        }
+      });
+
+      // Dust drift
+      dust.rotation.y = t * 0.01;
+
+      // Slight lamp pulse
+      lampLight.intensity = 2.6 + Math.sin(t * 2.2) * 0.18;
+      glow.scale.setScalar(1 + Math.sin(t * 2.2) * 0.03);
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    // ------------------------------------------------------------
+    // Resize
+    // ------------------------------------------------------------
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>

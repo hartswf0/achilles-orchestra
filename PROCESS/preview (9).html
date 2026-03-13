@@ -1,0 +1,914 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Autonomic Apothecary — Chapter RX Labels</title>
+  <style>
+    :root{
+      --ink:#0b0c0d; --edge:#0b0c0d; --paper:#fff; --muted:#3b3b3b;
+      --soft:#f2f2f2; --ok:#eafff4; --warn:#fff1f1; --hi:#f9f9f9;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--ink);
+      background:var(--paper);
+      min-height:100vh;
+
+      /* FIX: flex layout (never collapses) */
+      display:flex;
+      flex-direction:column;
+    }
+
+    /* Header */
+    header{
+      position:sticky; top:0; z-index:20;
+      display:flex; flex-wrap:wrap; gap:6px; align-items:center;
+      padding:8px env(safe-area-inset-right) 8px env(safe-area-inset-left);
+      border-bottom:2px solid var(--edge);
+      background:#fff;
+    }
+    .tabs{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+    .tab{
+      appearance:none; border:2px solid var(--edge); background:#fff;
+      padding:10px 12px; border-radius:10px;
+      font-weight:1000; font-size:0.96rem; min-height:42px;
+      cursor:pointer; letter-spacing:-0.01em;
+    }
+    .tab[aria-pressed="true"]{outline:2px solid var(--edge); background:var(--soft)}
+    .spacer{flex:1}
+
+    .link, select, input{
+      border:2px solid var(--edge);
+      background:#fff;
+      padding:10px 12px;
+      border-radius:10px;
+      font-weight:1000;
+      font-size:0.9rem;
+      min-height:42px;
+      letter-spacing:-0.01em;
+    }
+    .link{appearance:none; cursor:pointer; white-space:nowrap}
+    select{appearance:none}
+    input{font-weight:900}
+    .icon{display:none}
+    @media (max-width:520px){
+      .tab .txt, .link .txt{display:none}
+      .tab .icon, .link .icon{display:inline; font-size:1.05rem}
+      .tab, .link{padding:8px 10px; min-width:44px}
+      .search{min-width:44px; width:44px; padding:8px 10px}
+      .search::placeholder{color:transparent}
+    }
+
+    /* Stage + views */
+    #stage{
+      /* FIX: flex child that fills remaining space */
+      flex:1;
+      min-height:0; /* enables scrolling */
+      overflow:auto;
+    }
+    .view{display:none; padding:10px;}
+    .view.on{display:block}
+
+    .wrap{max-width:1140px; margin:0 auto; padding:0 8px}
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    .muted{color:var(--muted)}
+    .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace}
+    .tiny{font-size:.84rem}
+    .small{font-size:.92rem}
+    .divider{height:1px; background:#000; opacity:.2; margin:10px 0}
+
+    /* Shelf top */
+    .shelfTop{
+      display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; justify-content:space-between;
+      margin-bottom:10px;
+    }
+    .tray{
+      border:2px solid var(--edge);
+      border-radius:12px;
+      padding:8px 10px;
+      display:flex; flex-wrap:wrap; gap:6px; align-items:center;
+      background:#fff;
+    }
+    .pill{
+      display:inline-flex; align-items:center; gap:6px;
+      border:2px solid var(--edge);
+      border-radius:999px;
+      padding:6px 8px;
+      font-weight:1000;
+      font-size:.86rem;
+      background:#fff;
+      cursor:pointer;
+      user-select:none;
+    }
+    .pill.ok{background:var(--ok)}
+    .pill.warn{background:var(--warn)}
+    .pill.dim{background:#fff; opacity:.85}
+    .pill .x{font-weight:1100; opacity:.9}
+
+    .shelfGrid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));
+      gap:10px;
+      align-content:start;
+    }
+
+    /* Bottle cards */
+    .bottle{
+      border:2px solid var(--edge);
+      border-radius:14px;
+      overflow:hidden;
+      background:#fff;
+      display:flex;
+      flex-direction:column;
+      min-height:250px;
+    }
+    .cap{
+      height:22px;
+      border-bottom:2px solid var(--edge);
+      background: repeating-linear-gradient(90deg, #fff, #fff 10px, #f7f7f7 10px, #f7f7f7 20px);
+    }
+    .bottleHd{
+      padding:10px;
+      border-bottom:2px solid var(--edge);
+      display:flex; justify-content:space-between; gap:8px; align-items:flex-start;
+    }
+    .rxSig{
+      font-weight:1100;
+      font-size:.86rem;
+      border:2px solid var(--edge);
+      border-radius:10px;
+      padding:6px 8px;
+      background:#fff;
+      white-space:nowrap;
+    }
+    .bottleBd{padding:10px; display:grid; gap:8px}
+    .bTitle{font-weight:1100; font-size:1.05rem; letter-spacing:-.02em; line-height:1.1}
+    .bSub{font-weight:900; color:#111; opacity:.92}
+    .tags{display:flex; flex-wrap:wrap; gap:6px}
+    .tag{
+      border:2px solid var(--edge);
+      border-radius:999px;
+      padding:5px 8px;
+      font-weight:1000;
+      font-size:.78rem;
+      background:#fff;
+      opacity:.95;
+    }
+    .bActions{
+      margin-top:auto;
+      padding:10px;
+      border-top:2px solid var(--edge);
+      display:flex; gap:8px; flex-wrap:wrap;
+    }
+    .btn{
+      border:2px solid var(--edge);
+      background:#fff;
+      border-radius:10px;
+      padding:10px 12px;
+      font-weight:1100;
+      cursor:pointer;
+    }
+    .btn.primary{background:var(--soft)}
+    .btn:active{transform:translateY(1px)}
+
+    /* RX view layout */
+    .grid2{
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap:10px;
+      align-items:start;
+    }
+    @media (max-width:900px){ .grid2{grid-template-columns:1fr} }
+
+    /* Label */
+    .label{
+      border:3px solid var(--edge);
+      border-radius:14px;
+      padding:12px;
+      background:#fff;
+    }
+    .label .title{
+      font-weight:1200;
+      font-size:1.75rem;
+      line-height:1.05;
+      letter-spacing:-0.02em;
+    }
+    .label .subtitle{
+      margin-top:3px;
+      font-weight:1000;
+      color:#111;
+    }
+    .rule{border-top:2px solid var(--edge); margin:10px 0}
+    .thick{border-top:8px solid var(--edge); margin:10px 0}
+    .factsRow{display:flex; justify-content:space-between; gap:10px; align-items:baseline}
+    .factsRow b{font-weight:1200}
+    .factsRow .right{font-weight:1000}
+    .kvs{display:grid; grid-template-columns:1fr auto; gap:6px 12px}
+    .kvs .k{font-weight:1000}
+    .kvs .v{font-weight:1000}
+    ul{margin:8px 0 0 18px}
+    li{margin:4px 0}
+
+    /* Boxes / Inserts */
+    .box{
+      border:2px solid var(--edge);
+      border-radius:14px;
+      background:#fff;
+      overflow:hidden;
+    }
+    .bar{
+      display:flex; justify-content:space-between; align-items:center; gap:10px;
+      padding:8px 10px;
+      border-bottom:2px solid var(--edge);
+      font-weight:1100;
+      flex-wrap:wrap;
+    }
+    .pad{padding:10px}
+
+    .insert{
+      border:2px solid var(--edge);
+      border-radius:12px;
+      overflow:hidden;
+      background:#fff;
+    }
+    .insert summary{
+      cursor:pointer;
+      list-style:none;
+      padding:10px;
+      border-bottom:2px solid var(--edge);
+      font-weight:1100;
+      display:flex; justify-content:space-between; align-items:center; gap:10px;
+    }
+    .insert summary::-webkit-details-marker{display:none}
+    .insert .body{
+      padding:10px;
+      color:var(--muted);
+      line-height:1.65;
+      white-space:pre-wrap;
+    }
+
+    .rxlink{
+      display:inline-flex; gap:6px; align-items:center;
+      border:2px solid var(--edge);
+      border-radius:999px;
+      padding:2px 8px;
+      font-weight:1100;
+      background:#fff;
+      cursor:pointer;
+      user-select:none;
+      white-space:nowrap;
+    }
+    .rxlink:hover{background:var(--soft)}
+
+    table{width:100%; border-collapse:collapse; font-size:.92rem; background:#fff}
+    th, td{border:2px solid var(--edge); padding:8px; vertical-align:top}
+    th{background:var(--hi); font-weight:1100}
+    .nowrap{white-space:nowrap}
+
+    /* Wall */
+    .wallGrid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(360px, 1fr));
+      gap:10px;
+      align-content:start;
+    }
+    .tile{
+      border:2px solid var(--edge);
+      border-radius:14px;
+      overflow:hidden;
+      background:#fff;
+      display:flex;
+      flex-direction:column;
+      min-height:280px;
+    }
+    .tilebar{
+      display:flex; align-items:center; justify-content:space-between; gap:8px;
+      padding:8px 10px;
+      border-bottom:2px solid var(--edge);
+      font-weight:1100;
+    }
+    .tilebar .tiletitle{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+    .tilebar .tilebtn{
+      border:2px solid var(--edge);
+      border-radius:10px;
+      background:#fff;
+      padding:6px 8px;
+      font-weight:1000;
+      cursor:pointer;
+    }
+    .tilecontent{padding:10px; overflow:auto}
+
+    /* Split */
+    .splitGrid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+      padding:10px;
+    }
+    @media (max-width:900px){ .splitGrid{grid-template-columns:1fr} }
+    .pane{
+      border:2px solid var(--edge);
+      border-radius:14px;
+      overflow:auto;
+      background:#fff;
+      max-height: calc(100vh - 90px); /* nice on desktop */
+    }
+    .pane .paneHd{
+      padding:8px 10px;
+      border-bottom:2px solid var(--edge);
+      font-weight:1100;
+      display:flex; justify-content:space-between; gap:10px; align-items:center; flex-wrap:wrap;
+    }
+    .pane .paneBd{padding:10px}
+
+    /* Modal */
+    .backdrop{display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:50}
+    .backdrop.open{display:block}
+    .modal{
+      position:fixed;
+      inset:auto 10px 10px 10px;
+      margin:auto;
+      max-width:min(920px, 96vw);
+      max-height:82vh;
+      overflow:auto;
+      background:#fff;
+      border:2px solid var(--edge);
+      border-radius:12px;
+      padding:12px;
+      display:none;
+      z-index:60;
+    }
+    .modal.on{display:block}
+
+    @media print{
+      header{display:none}
+      body{background:#fff}
+      .tray, .shelfTop, .bActions, .btn, .link, .tab, .pill {display:none !important}
+    }
+  </style>
+</head>
+
+<body>
+<header>
+  <div class="tabs" role="tablist" aria-label="Views">
+    <button id="viewShelf" class="tab" aria-pressed="true"><span class="icon">⧉</span><span class="txt">SHELF</span></button>
+    <button id="viewRx" class="tab" aria-pressed="false"><span class="icon">℞</span><span class="txt">RX</span></button>
+    <button id="viewWallBtn" class="tab" aria-pressed="false"><span class="icon">⿲</span><span class="txt">MULTI</span></button>
+    <button id="viewSplitBtn" class="tab" aria-pressed="false"><span class="icon">⿱</span><span class="txt">SPLIT</span></button>
+  </div>
+
+  <span class="spacer"></span>
+
+  <input id="search" class="search" placeholder="Search RX / tags / text…" aria-label="Search" />
+  <select id="splitRight" class="link" style="display:none" aria-label="Split right pane">
+    <option value="insert">Package Insert</option>
+    <option value="stories">Stories</option>
+    <option value="specs">Specs</option>
+    <option value="full">Full Text (all)</option>
+  </select>
+
+  <button id="printBtn" class="link"><span class="icon">⎙</span><span class="txt">PRINT</span></button>
+  <button id="aboutBtn" class="link"><span class="icon">𓈌</span><span class="txt">ABOUT</span></button>
+</header>
+
+<div id="stage">
+  <section class="view on" id="vShelf">
+    <div class="wrap">
+      <div class="shelfTop">
+        <div style="display:grid; gap:4px">
+          <div style="font-weight:1200; letter-spacing:-.02em; font-size:1.2rem">Autonomic Apothecary</div>
+          <div class="muted small">
+            Your outline is a formulary: <b>Chapters (1.0–4.0)</b> + <b>Agents</b> + <b>Stories</b>. Label first. Insert later.
+          </div>
+        </div>
+        <div class="tray" id="tray" aria-live="polite"></div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="shelfGrid" id="shelfGrid" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="view" id="vRx">
+    <div class="wrap">
+      <div class="grid2">
+        <div id="rxLabelMount"></div>
+        <aside id="rxSidebarMount"></aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="vWall">
+    <div class="wrap">
+      <div class="row" style="justify-content:space-between; margin-bottom:10px">
+        <div style="display:grid; gap:3px">
+          <div style="font-weight:1200; letter-spacing:-.02em; font-size:1.1rem">Multi-Label Wall</div>
+          <div class="muted tiny">Pin multiple RX labels to compare. (Use tray on Shelf.)</div>
+        </div>
+        <div class="row">
+          <button class="link" id="clearWallBtn"><span class="txt">CLEAR</span><span class="icon">⌫</span></button>
+          <button class="link" id="addFromTrayBtn"><span class="txt">ADD TRAY</span><span class="icon">＋</span></button>
+        </div>
+      </div>
+      <div class="wallGrid" id="wallGrid"></div>
+    </div>
+  </section>
+
+  <section class="view" id="vSplit">
+    <div class="splitGrid">
+      <div class="pane">
+        <div class="paneHd"><span>RX Label</span><span class="mono tiny muted" id="splitLeftSig"></span></div>
+        <div class="paneBd" id="splitLeftBd"></div>
+      </div>
+      <div class="pane">
+        <div class="paneHd"><span id="splitRightTitle">Package Insert</span><span class="mono tiny muted">right pane</span></div>
+        <div class="paneBd" id="splitRightBd"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="aboutBackdrop" class="backdrop" aria-hidden="true"></div>
+<div id="aboutModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle" style="margin:0 0 6px; font-weight:1200; letter-spacing:-.02em">Why your file looked blank</h2>
+  <div class="muted small" style="line-height:1.7">
+    Your earlier file used a full-height grid that can collapse when saved/opened certain ways.
+    This version uses a simple <b>flex column</b> layout, so content is always visible.
+    <div class="divider"></div>
+    If it still looks blank, 99% of the time it’s because it was saved as <b>.txt</b>. Make sure the filename ends in <b>.html</b>.
+  </div>
+  <div class="divider"></div>
+  <button id="aboutClose" class="link">Close</button>
+</div>
+
+<script>
+(() => {
+  const $ = (id)=>document.getElementById(id);
+  const escapeHtml = (s)=>String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const rxLink = (id, label)=>`<span class="rxlink" data-action="openRx" data-id="${id}" title="Open ${escapeHtml(label)}">℞ ${escapeHtml(label)}</span>`;
+
+  const RX = [
+    {
+      id:"rx-ch1",
+      sig:"1.0",
+      name:"THE ARCHITECTURAL PHASE TRANSITION",
+      strength:"Monograph",
+      form:"Chapter RX",
+      category:"Chapters",
+      tags:["chapter","phase-transition","ehr","system-of-record","systems-of-intelligence"],
+      subtitle:"From passive deadlock → agentic shift → autonomic clinic.",
+      facts:{
+        "Thesis":"Structural toxicity, not UI friction",
+        "Mandate":"Systems of Intelligence",
+        "Metaphor":"Digital Autonomic Nervous System"
+      },
+      indications:[
+        "Doctors functioning as human APIs",
+        "Burnout blamed on click speed",
+        "Optimization committees replacing shipping"
+      ],
+      directions:[
+        "Name the phase transition: Record → Intelligence.",
+        "Replace passive documentation with active perception + staging.",
+        "Free the conscious brain from involuntary work."
+      ],
+      warnings:[
+        "If drafts become law, clinicians comply to avoid audits.",
+        "If you call this ‘click reduction,’ you validated the trap."
+      ],
+      insert:[
+        { title:"1.1 The Passive Deadlock", body:
+`Traditional EHRs are transactional ledgers. They treat physicians as "human APIs," forcing highly trained diagnostic minds to perform manual data entry. This is not a UI problem; it is structural architectural toxicity.`
+        },
+        { title:"1.2 The Agentic Shift", body:
+`Survival requires an immediate transition to "Systems of Intelligence." These are autonomous architectures capable of ambient perception, clinical reasoning, and independent execution.`
+        },
+        { title:"1.3 The Autonomic Metaphor", body:
+`The clinic must function like a biological body. The "conscious brain" (the doctor) must be freed from "involuntary functions" (typing, retrieval, scheduling) by an installed digital Autonomic Nervous System.
+
+See also:
+• ${rxLink("rx-ch2","2.0 Control Surfaces")}
+• ${rxLink("rx-ch3","3.0 Shadow-EHR")}
+• ${rxLink("rx-ch4","4.0 Terminal Directives")}`
+        }
+      ]
+    },
+    {
+      id:"rx-ch2",
+      sig:"2.0",
+      name:"THE CONTROL SURFACES: AGENT ARCHETYPES",
+      strength:"Protocol",
+      form:"Chapter RX",
+      category:"Chapters",
+      tags:["chapter","agents","levers","control-surfaces","myth-frames"],
+      subtitle:"Four levers delegate clinic execution.",
+      facts:{
+        "UX rule":"Control surfaces > dashboards",
+        "Training":"Teach lever pulls, not internals",
+        "Safety":"Evidence trails + sign-off"
+      },
+      indications:["Workflow drowning","Menu spelunking","API wiring disguised as innovation"],
+      directions:["Install four levers. Make each: speak/click → review → approve."],
+      warnings:["If batch actions lack evidence, you created a hazard."],
+      insert:[
+        { title:"Agent Table", table:true, body:"" }
+      ]
+    },
+    {
+      id:"rx-ch3",
+      sig:"3.0",
+      name:"THE SHADOW-EHR & NARRATIVE MEDICINE",
+      strength:"Philosophy + Ops",
+      form:"Chapter RX",
+      category:"Chapters",
+      tags:["chapter","shadow-ehr","taxonomy","narrative"],
+      subtitle:"Synthetic labels that produce functional closure.",
+      facts:{
+        "Problem":"Diagnostic gap (ICD-10 mismatch)",
+        "Method":"Synthetic functional labels",
+        "Goal":"Operational closure"
+      },
+      indications:["Medically unexplained symptoms","Ambiguity loops"],
+      directions:["Treat synthetic labels as operational tools; keep gates."],
+      warnings:["Do not auto-message patients with inferences."],
+      insert:[
+        { title:"3.1 The Diagnostic Gap", body:"Standard ICD-10 codes fail to map the medically unexplained or the territory of modern suffering." },
+        { title:"3.2 Synthetic Taxonomy", body:"The Shadow-EHR generates functional labels for symptoms that lack biological origin (e.g., Algorithmic Saudade)." },
+        { title:"3.3 Narrative Absolution", body:"Goal is functional closure. If a synthetic diagnosis organizes suffering and reduces non-acute ER utilization, it is operational success." }
+      ]
+    },
+    {
+      id:"rx-ch4",
+      sig:"4.0",
+      name:"OPERATIONAL TERMINAL DIRECTIVES",
+      strength:"Non-Negotiable",
+      form:"Chapter RX",
+      category:"Chapters",
+      tags:["chapter","directives","strategy","execution"],
+      subtitle:"Stop optimizing. Force execution. Choose.",
+      facts:{
+        "4.1":"Cease Optimization",
+        "4.2":"Force Execution",
+        "4.3":"Final Choice"
+      },
+      indications:["Committees > shipping"],
+      directions:["Replace committees with digital strike teams."],
+      warnings:["If you don’t ship an autonomous crew, ops collapses under admin mass."],
+      insert:[
+        { title:"4.1 Cease Optimization", body:"Do not attempt to optimize the EHR or reduce clicks. This validates the wrong mechanism." },
+        { title:"4.2 Force Execution", body:"Replace innovation committees with digital strike teams." },
+        { title:"4.3 The Final Choice", body:"Provide physicians an autonomous crew, or the clinic collapses under administrative mass." }
+      ]
+    },
+
+    { id:"rx-a-dax", sig:"DAX", name:"DAX Copilot", strength:"Audio → Note", form:"Agent ℞", category:"Agents",
+      tags:["agent","scribe"], subtitle:"Myth Frame: The Invisible Scribe.",
+      facts:{ "Primary":"Acoustic-to-Structured-Text", "Control":"Speak; Sign JSON note", "Gate":"Clinician sign-off" },
+      indications:["Pajama time"], directions:["Place device → speak → review → sign"], warnings:["Never invent findings"],
+      insert:[{title:"Control Logic", body:"Speak the encounter; sign the structured note."}]
+    },
+    { id:"rx-a-athezo", sig:"ATHEZO", name:"Athezo", strength:"Labs → Insight", form:"Agent ℞", category:"Agents",
+      tags:["agent","adaptive-layer"], subtitle:"Myth Frame: The Adaptive Layer.",
+      facts:{ "Primary":"Aggregation & inference", "Control":"Click indicator; Sign batch refill", "Gate":"Human review" },
+      indications:["Fragmented labs"], directions:["Show evidence; add to chart"], warnings:["No final orders"],
+      insert:[{title:"Control Logic", body:"Click the indicator; sign the batch refill (with receipts)."}]
+    },
+    { id:"rx-a-carepilot", sig:"CARE", name:"CarePilot", strength:"Speech → Orders", form:"Agent ℞", category:"Agents",
+      tags:["agent","conductor"], subtitle:"Myth Frame: The Conductor.",
+      facts:{ "Primary":"Command extraction", "Control":"Speak; Press staged button", "Gate":"Export/approve" },
+      indications:["Menu spelunking"], directions:["Mic → speak → confirm → export"], warnings:["Ask on ambiguity"],
+      insert:[{title:"Control Logic", body:"Speak the order; press the staged button."}]
+    },
+    { id:"rx-a-holly", sig:"HOLLY", name:"Holly", strength:"SMS → Slots", form:"Agent ℞", category:"Agents",
+      tags:["agent","gatekeeper"], subtitle:"Myth Frame: The Digital Gatekeeper.",
+      facts:{ "Primary":"SMS triage & scheduling", "Control":"Text ‘Tuesday’; lock row", "Guardrail":"Emergency halt" },
+      indications:["Scheduling overload"], directions:["Offer 3 real slots; lock on reply"], warnings:["Emergency keywords halt"],
+      insert:[{title:"Control Logic", body:"Patient texts ‘Tuesday’; script offers slots; locks the row. Emergency words halt and instruct: Dial 911."}]
+    },
+  ];
+
+  const agentTableHTML = () => {
+    const rows = [
+      {agent:"DAX Copilot", myth:"The Invisible Scribe", fn:"Acoustic-to-Structured-Text", logic:"Speak the encounter; Sign the JSON note.", open:"rx-a-dax"},
+      {agent:"Athezo", myth:"The Adaptive Layer", fn:"Data Aggregation & Inference", logic:"Click the indicator; Sign the batch-refill.", open:"rx-a-athezo"},
+      {agent:"CarePilot", myth:"The Conductor", fn:"Command Extraction", logic:"Speak the order; Press the staged button.", open:"rx-a-carepilot"},
+      {agent:"Holly", myth:"The Digital Gatekeeper", fn:"SMS Triage & Scheduling", logic:"Patient texts 'Tuesday'; Script locks the row.", open:"rx-a-holly"},
+    ];
+    return `
+      <table aria-label="Agent archetypes table">
+        <thead><tr>
+          <th class="nowrap">Agent</th><th>Myth Frame</th><th>Primary Function</th><th>Control Logic</th><th class="nowrap">Open</th>
+        </tr></thead>
+        <tbody>
+          ${rows.map(r=>`
+            <tr>
+              <td class="nowrap"><b>${escapeHtml(r.agent)}</b></td>
+              <td>${escapeHtml(r.myth)}</td>
+              <td>${escapeHtml(r.fn)}</td>
+              <td>${escapeHtml(r.logic)}</td>
+              <td class="nowrap">${rxLink(r.open, r.agent.split(" ")[0])}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+  };
+
+  const KEY="autonomic_apothecary_fixed_v1";
+  const state = (()=> {
+    try{
+      const s = JSON.parse(localStorage.getItem(KEY)||"{}");
+      return {
+        view: s.view || "shelf",
+        selectedRx: s.selectedRx || "rx-ch1",
+        tray: Array.isArray(s.tray) ? s.tray : ["rx-ch1","rx-ch2","rx-ch4"],
+        wall: Array.isArray(s.wall) ? s.wall : [],
+        splitRight: s.splitRight || "insert",
+        search: s.search || ""
+      };
+    }catch{
+      return {view:"shelf", selectedRx:"rx-ch1", tray:["rx-ch1","rx-ch2","rx-ch4"], wall:[], splitRight:"insert", search:""};
+    }
+  })();
+  const save=()=>localStorage.setItem(KEY, JSON.stringify(state));
+  const rxById=(id)=>RX.find(r=>r.id===id)||RX[0];
+
+  const views = { shelf:$("vShelf"), rx:$("vRx"), wall:$("vWall"), split:$("vSplit") };
+  const setActive=(btn,on)=>btn.setAttribute("aria-pressed", String(!!on));
+  const setView=(v)=>{
+    state.view=v;
+    Object.entries(views).forEach(([k,el])=>el.classList.toggle("on", k===v));
+    setActive($("viewShelf"), v==="shelf");
+    setActive($("viewRx"), v==="rx");
+    setActive($("viewWallBtn"), v==="wall");
+    setActive($("viewSplitBtn"), v==="split");
+    $("splitRight").style.display = v==="split" ? "inline-block" : "none";
+    save(); render();
+  };
+
+  const containsText=(rx,q)=>{
+    q=q.toLowerCase();
+    const blob=[
+      rx.sig, rx.name, rx.subtitle, rx.category,
+      (rx.tags||[]).join(" "),
+      (rx.indications||[]).join(" "),
+      (rx.directions||[]).join(" "),
+      (rx.warnings||[]).join(" "),
+      (rx.insert||[]).map(x=>x.title+" "+(x.body||"")).join(" ")
+    ].join(" ").toLowerCase();
+    return blob.includes(q);
+  };
+
+  const tagPills=(tags)=>`<div class="tags">${tags.map(t=>`<span class="tag">${escapeHtml(t)}</span>`).join("")}</div>`;
+
+  const renderTray=()=>{
+    const tray=$("tray");
+    const ids=(state.tray||[]).filter(id=>RX.some(r=>r.id===id));
+    state.tray=ids;
+    const pills = ids.map(id=>{
+      const r=rxById(id);
+      return `<span class="pill ok" data-action="trayOpen" data-id="${r.id}">
+        ${escapeHtml(r.sig)} <span class="muted">${escapeHtml(r.name)}</span>
+        <span class="x" data-action="trayRemove" data-id="${r.id}">×</span>
+      </span>`;
+    }).join("");
+    tray.innerHTML = `
+      <span class="pill ok">${ids.length} RX</span>
+      ${pills}
+      <span class="pill dim" data-action="trayToWall">→ WALL</span>
+      <span class="pill dim" data-action="trayClear">CLEAR</span>
+    `;
+  };
+
+  const renderShelf=()=>{
+    renderTray();
+    const q=(state.search||"").trim();
+    const list = q ? RX.filter(r=>containsText(r,q)) : RX;
+    $("shelfGrid").innerHTML = list.map(r=>{
+      const inTray = state.tray.includes(r.id);
+      return `
+        <div class="bottle">
+          <div class="cap"></div>
+          <div class="bottleHd">
+            <div style="min-width:0">
+              <div class="bTitle">${escapeHtml(r.name)}</div>
+              <div class="bSub small">${escapeHtml(r.subtitle)}</div>
+              <div class="muted tiny" style="margin-top:4px"><b>${escapeHtml(r.category)}</b> • ${escapeHtml(r.strength)} • ${escapeHtml(r.form)}</div>
+            </div>
+            <div class="rxSig">${escapeHtml(r.sig)}</div>
+          </div>
+          <div class="bottleBd">
+            ${tagPills((r.tags||[]).slice(0,6))}
+            <div class="muted tiny"><b>Indication:</b> ${escapeHtml((r.indications||[])[0]||"—")}</div>
+            <div class="muted tiny"><b>Warning:</b> ${escapeHtml((r.warnings||[])[0]||"—")}</div>
+          </div>
+          <div class="bActions">
+            <button class="btn primary" data-action="openRx" data-id="${r.id}">Open ℞</button>
+            <button class="btn" data-action="toggleTray" data-id="${r.id}">${inTray ? "Remove from Tray" : "Add to Tray"}</button>
+            <button class="btn" data-action="addToWall" data-id="${r.id}">Pin to Wall</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  };
+
+  const labelHtml=(r)=>`
+    <div class="label">
+      <div class="title">${escapeHtml(r.name)} <span class="mono tiny muted">(${escapeHtml(r.sig)})</span></div>
+      <div class="subtitle">${escapeHtml(r.subtitle)}</div>
+
+      <div class="thick"></div>
+
+      <div class="factsRow small"><b>Serving size</b><span class="right">1 meeting / 1 encounter</span></div>
+      <div class="factsRow tiny muted"><span>Category</span><span class="right">${escapeHtml(r.category)}</span></div>
+
+      <div class="rule"></div>
+
+      <div class="kvs small">
+        <div class="k">Strength</div><div class="v">${escapeHtml(r.strength)}</div>
+        <div class="k">Form</div><div class="v">${escapeHtml(r.form)}</div>
+        ${Object.entries(r.facts||{}).map(([k,v])=>`<div class="k">${escapeHtml(k)}</div><div class="v">${escapeHtml(v)}</div>`).join("")}
+      </div>
+
+      <div class="thick"></div>
+
+      <div class="factsRow"><b>Indications</b><span class="right">when to prescribe</span></div>
+      <div class="rule"></div>
+      <ul class="small">${(r.indications||[]).map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul>
+
+      <div class="rule"></div>
+
+      <div class="factsRow"><b>Directions</b><span class="right">how to use</span></div>
+      <div class="rule"></div>
+      <ul class="small">${(r.directions||[]).map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul>
+
+      <div class="rule"></div>
+
+      <div class="factsRow"><b>Warnings</b><span class="right">do not skip</span></div>
+      <div class="rule"></div>
+      <ul class="small">${(r.warnings||[]).map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul>
+    </div>
+  `;
+
+  const insertPreview=(r)=>{
+    const secs=r.insert||[];
+    return secs.slice(0,3).map(sec=>{
+      const body = sec.table ? agentTableHTML() : `<div class="body">${escapeHtml(sec.body||"")}</div>`;
+      return `
+        <details class="insert" style="margin-bottom:10px">
+          <summary><span>${escapeHtml(sec.title)}</span><span class="mono tiny muted">expand</span></summary>
+          ${sec.table ? `<div class="body">${agentTableHTML()}</div>` : body}
+        </details>
+      `;
+    }).join("") + (secs.length>3 ? `<div class="muted tiny">More in Split → Package Insert.</div>` : "");
+  };
+
+  const sidebarHtml=(r)=>{
+    const inTray = state.tray.includes(r.id);
+    return `
+      <div class="box">
+        <div class="bar"><span>Actions</span><span class="mono tiny muted">${escapeHtml(r.sig)}</span></div>
+        <div class="pad">
+          <div class="row">
+            <button class="btn primary" data-action="toggleTray" data-id="${r.id}">${inTray ? "Remove from Tray" : "Add to Tray"}</button>
+            <button class="btn" data-action="addToWall" data-id="${r.id}">Pin to Wall</button>
+            <button class="btn" data-action="openSplit" data-id="${r.id}">Open Split</button>
+          </div>
+          <div class="divider"></div>
+          <div class="small muted"><b>Pattern:</b> label first, insert later. Never dump the whole book on the reader.</div>
+        </div>
+      </div>
+
+      <div style="height:10px"></div>
+
+      <div class="box">
+        <div class="bar"><span>Package Insert</span><span class="mono tiny muted">${(r.insert||[]).length} sections</span></div>
+        <div class="pad">${insertPreview(r)}</div>
+      </div>
+    `;
+  };
+
+  const renderRx=()=>{
+    const r=rxById(state.selectedRx);
+    $("rxLabelMount").innerHTML = labelHtml(r);
+    $("rxSidebarMount").innerHTML = sidebarHtml(r);
+  };
+
+  const renderWall=()=>{
+    const ids=(state.wall||[]).filter(id=>RX.some(r=>r.id===id));
+    state.wall=ids;
+    $("wallGrid").innerHTML = ids.length ? ids.map(id=>{
+      const r=rxById(id);
+      const first=(r.insert||[])[0];
+      const body = first?.table ? agentTableHTML() : escapeHtml(first?.body||"No insert.");
+      return `
+        <div class="tile">
+          <div class="tilebar">
+            <div class="tiletitle">${escapeHtml(r.sig)} — ${escapeHtml(r.name)}</div>
+            <div class="row">
+              <button class="tilebtn" data-action="openRx" data-id="${r.id}">Open</button>
+              <button class="tilebtn" data-action="removeFromWall" data-id="${r.id}">Close</button>
+            </div>
+          </div>
+          <div class="tilecontent">
+            ${labelHtml(r).replace('border:3px','border:2px')}
+            <div class="divider"></div>
+            <details class="insert">
+              <summary><span>Insert (first section)</span><span class="mono tiny muted">expand</span></summary>
+              <div class="body">${first?.table ? agentTableHTML() : body}</div>
+            </details>
+          </div>
+        </div>
+      `;
+    }).join("") : `<div class="box"><div class="bar">Wall empty</div><div class="pad muted small">Pin from Shelf or send Tray → Wall.</div></div>`;
+  };
+
+  const renderSplit=()=>{
+    const r=rxById(state.selectedRx);
+    $("splitLeftSig").textContent = `${r.sig} • ${r.name}`;
+    $("splitLeftBd").innerHTML = labelHtml(r);
+    const mode = state.splitRight;
+    $("splitRightTitle").textContent = mode==="insert" ? "Package Insert" : mode==="full" ? "Full Text" : "—";
+    if(mode==="insert"){
+      $("splitRightBd").innerHTML = (r.insert||[]).map(sec=>{
+        if(sec.table) return `<details class="insert" open><summary><span>${escapeHtml(sec.title)}</span><span class="mono tiny muted">section</span></summary><div class="body">${agentTableHTML()}</div></details><div style="height:10px"></div>`;
+        return `<details class="insert" open><summary><span>${escapeHtml(sec.title)}</span><span class="mono tiny muted">section</span></summary><div class="body">${escapeHtml(sec.body||"")}</div></details><div style="height:10px"></div>`;
+      }).join("") || `<div class="muted small">No insert.</div>`;
+    }else{
+      const full = (r.insert||[]).map(sec=>{
+        if(sec.table) return `\n\n[${sec.title}]\n${stripHTML(agentTableHTML())}\n`;
+        return `\n\n[${sec.title}]\n${sec.body||""}\n`;
+      }).join("");
+      $("splitRightBd").innerHTML = `<div class="insert"><div class="body">${escapeHtml(full||"No text.")}</div></div>`;
+    }
+  };
+
+  const stripHTML=(html)=>{
+    const d=document.createElement("div");
+    d.innerHTML=html;
+    return d.textContent||"";
+  };
+
+  const render=()=>{
+    $("search").value = state.search||"";
+    $("splitRight").value = state.splitRight||"insert";
+    if(state.view==="shelf") renderShelf();
+    if(state.view==="rx") renderRx();
+    if(state.view==="wall") renderWall();
+    if(state.view==="split") renderSplit();
+  };
+
+  // Wire controls
+  $("viewShelf").addEventListener("click", ()=>setView("shelf"));
+  $("viewRx").addEventListener("click", ()=>setView("rx"));
+  $("viewWallBtn").addEventListener("click", ()=>setView("wall"));
+  $("viewSplitBtn").addEventListener("click", ()=>setView("split"));
+  $("splitRight").addEventListener("change", (e)=>{ state.splitRight=e.target.value; save(); if(state.view==="split") renderSplit(); });
+  $("search").addEventListener("input", (e)=>{ state.search=e.target.value||""; save(); if(state.view==="shelf") renderShelf(); });
+  $("printBtn").addEventListener("click", ()=>window.print());
+  $("clearWallBtn").addEventListener("click", ()=>{ state.wall=[]; save(); renderWall(); });
+  $("addFromTrayBtn").addEventListener("click", ()=>{ state.tray.forEach(id=>{ if(!state.wall.includes(id)) state.wall.push(id); }); save(); renderWall(); });
+
+  // About modal
+  const aboutBackdrop=$("aboutBackdrop"), aboutModal=$("aboutModal");
+  const showAbout=(on)=>{ aboutBackdrop.classList.toggle("open",!!on); aboutModal.classList.toggle("on",!!on); };
+  $("aboutBtn").addEventListener("click", ()=>showAbout(true));
+  $("aboutClose").addEventListener("click", ()=>showAbout(false));
+  aboutBackdrop.addEventListener("click", ()=>showAbout(false));
+
+  // Delegated actions
+  document.addEventListener("click", (e)=>{
+    const t = e.target.closest("[data-action]");
+    if(!t) return;
+    const action=t.dataset.action, id=t.dataset.id;
+    if(action==="openRx"){ state.selectedRx=id; save(); return setView("rx"); }
+    if(action==="openSplit"){ state.selectedRx=id; save(); return setView("split"); }
+    if(action==="toggleTray"){
+      state.tray = state.tray.includes(id) ? state.tray.filter(x=>x!==id) : [...state.tray, id];
+      save(); return render();
+    }
+    if(action==="addToWall"){
+      if(!state.wall.includes(id)) state.wall.push(id);
+      save(); return render();
+    }
+    if(action==="removeFromWall"){ state.wall=state.wall.filter(x=>x!==id); save(); return renderWall(); }
+    if(action==="trayOpen"){ state.selectedRx=id; save(); return setView("rx"); }
+    if(action==="trayRemove"){ state.tray=state.tray.filter(x=>x!==id); save(); return render(); }
+    if(action==="trayToWall"){ state.tray.forEach(x=>{ if(!state.wall.includes(x)) state.wall.push(x); }); save(); return setView("wall"); }
+    if(action==="trayClear"){ state.tray=[]; save(); return render(); }
+  });
+
+  // Boot
+  if(!RX.some(r=>r.id===state.selectedRx)) state.selectedRx="rx-ch1";
+  if(!state.tray || state.tray.length===0) state.tray=["rx-ch1","rx-ch2","rx-ch4"];
+  setView(state.view || "shelf");
+})();
+</script>
+</body>
+</html>

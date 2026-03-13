@@ -1,0 +1,2187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RCC-ECO // Shieldfield Orchestra</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=EB+Garamond:ital,wght@0,400;1,400&family=Cinzel:wght@400;700&display=swap');
+
+:root {
+  --bg: #020408;
+  --panel: rgba(7, 10, 16, 0.92);
+  --panel-strong: rgba(4, 7, 12, 0.96);
+  --border: rgba(0, 229, 255, 0.18);
+  --cyan: #00e5ff;
+  --amber: #ffb000;
+  --green: #00ff88;
+  --red: #ff4d5d;
+  --violet: #bd6dff;
+  --gold: #f6d272;
+  --ink: #d2dfef;
+  --dim: #5f6d84;
+  --mono: "Share Tech Mono", monospace;
+  --serif: "EB Garamond", serif;
+  --display: "Cinzel", serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  background:
+    radial-gradient(circle at 50% 18%, rgba(0,229,255,0.08), transparent 26%),
+    radial-gradient(circle at 50% 82%, rgba(189,109,255,0.08), transparent 20%),
+    var(--bg);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 300;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.15) 2px, rgba(0,0,0,0.15) 4px);
+}
+button, input { font-family: inherit; }
+button {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+button:hover:not(:disabled) {
+  color: var(--amber);
+  border-color: var(--amber);
+  box-shadow: 0 0 12px rgba(255, 176, 0, 0.16);
+}
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+input {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--border);
+  color: var(--cyan);
+  outline: none;
+}
+input:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 10px rgba(0,229,255,0.14);
+}
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-thumb { background: rgba(0,229,255,0.22); border-radius: 999px; }
+::-webkit-scrollbar-track { background: transparent; }
+* { scrollbar-width: thin; scrollbar-color: rgba(0,229,255,0.22) transparent; }
+
+#app {
+  display: grid;
+  grid-template-columns: 320px 1fr 340px;
+  grid-template-rows: 58px 1fr 88px;
+  grid-template-areas:
+    "header header header"
+    "left center right"
+    "bottom bottom bottom";
+  height: 100vh;
+}
+
+#header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  z-index: 40;
+}
+#title-block { min-width: 185px; }
+#title-main {
+  font-family: var(--display);
+  font-size: 17px;
+  letter-spacing: 0.18em;
+  color: var(--gold);
+  text-shadow: 0 0 14px rgba(246,210,114,0.24);
+}
+#title-sub {
+  color: var(--dim);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+#concept-bar {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+#concept-input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  font-size: 11px;
+}
+.hdr-btn {
+  padding: 7px 10px;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+#btn-generate { color: var(--cyan); border-color: var(--cyan); }
+#btn-demo { color: var(--green); border-color: var(--green); }
+#btn-pause { color: var(--amber); border-color: var(--amber); }
+#btn-export { color: var(--gold); border-color: var(--gold); }
+#btn-inspector, #btn-log {
+  display: none;
+}
+#status-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--dim);
+  font-size: 9px;
+  white-space: nowrap;
+}
+.api-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.api-inline input {
+  width: 150px;
+  padding: 6px 8px;
+  font-size: 10px;
+}
+.mini-btn {
+  padding: 6px 8px;
+  font-size: 8px;
+  letter-spacing: 0.1em;
+}
+.status-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dim);
+}
+.status-dot.ok {
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+}
+.status-dot.busy {
+  background: var(--amber);
+  box-shadow: 0 0 6px var(--amber);
+  animation: pulse 0.7s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.sidebar {
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  z-index: 20;
+}
+#left-panel {
+  grid-area: left;
+  border-right: 1px solid var(--border);
+}
+#right-panel {
+  grid-area: right;
+  border-left: 1px solid var(--border);
+}
+.panel-head {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+.panel-scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 10px;
+}
+.section {
+  margin-bottom: 14px;
+  padding: 10px;
+  border: 1px solid rgba(255,255,255,0.05);
+  background: rgba(0,0,0,0.15);
+}
+.section-label {
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-bottom: 8px;
+}
+.metric-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+.metric-row:last-child { margin-bottom: 0; }
+.metric-label { color: var(--dim); }
+.metric-value {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.bar {
+  height: 5px;
+  background: rgba(255,255,255,0.06);
+  margin: 4px 0 10px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  background: var(--cyan);
+}
+.gallery-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.gallery-tab {
+  padding: 4px 7px;
+  font-size: 9px;
+}
+.gallery-tab.active {
+  color: #000;
+  background: var(--amber);
+  border-color: var(--amber);
+}
+.image-frame {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background: #000;
+  border: 1px solid rgba(255,255,255,0.08);
+  margin-bottom: 9px;
+  overflow: hidden;
+}
+.image-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.image-overlay {
+  position: absolute;
+  inset: auto 8px 8px 8px;
+  background: rgba(0,0,0,0.7);
+  color: var(--cyan);
+  font-size: 9px;
+  padding: 5px 6px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.gallery-text {
+  font-family: var(--serif);
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.35;
+  min-height: 54px;
+}
+.stack-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.stack-item {
+  padding: 7px 8px;
+  border-left: 2px solid var(--border);
+  background: rgba(0,0,0,0.2);
+  line-height: 1.35;
+}
+.stack-item strong {
+  color: var(--amber);
+}
+.action-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.action-row button {
+  flex: 1;
+  min-width: 90px;
+  padding: 6px 8px;
+  font-size: 9px;
+}
+
+#center-panel {
+  grid-area: center;
+  position: relative;
+  overflow: hidden;
+}
+#terrain-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.86;
+}
+#three-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+#three-wrap canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+#field-overlay {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  gap: 10px;
+  z-index: 15;
+  pointer-events: none;
+}
+.overlay-card {
+  flex: 1;
+  min-width: 0;
+  background: rgba(7, 10, 16, 0.86);
+  border: 1px solid var(--border);
+  padding: 8px 9px;
+  backdrop-filter: blur(8px);
+}
+.overlay-head {
+  color: var(--amber);
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.overlay-body {
+  color: var(--ink);
+  line-height: 1.4;
+}
+#hover-tip {
+  position: absolute;
+  display: none;
+  min-width: 180px;
+  max-width: 280px;
+  z-index: 16;
+  pointer-events: none;
+  background: rgba(5, 8, 14, 0.97);
+  border: 1px solid var(--border);
+  padding: 8px 9px;
+}
+#hover-tip .tip-zone {
+  color: var(--amber);
+  font-size: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin-bottom: 5px;
+}
+#hover-tip .tip-text {
+  font-family: var(--serif);
+  font-size: 14px;
+  line-height: 1.3;
+  color: #fff;
+  margin-bottom: 6px;
+}
+#hover-tip .tip-help {
+  color: var(--dim);
+  font-size: 9px;
+}
+#label-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+}
+.node-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: var(--ink);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.9);
+  padding: 2px 7px;
+  background: rgba(0,0,0,0.5);
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.node-label.active {
+  color: var(--cyan);
+  border-color: var(--cyan);
+  box-shadow: 0 0 12px rgba(0,229,255,0.22);
+}
+#legend {
+  position: absolute;
+  right: 12px;
+  bottom: 98px;
+  z-index: 14;
+  background: rgba(7, 10, 16, 0.88);
+  border: 1px solid var(--border);
+  padding: 9px 10px;
+  width: 220px;
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+#bottom-bar {
+  grid-area: bottom;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  background: var(--panel-strong);
+  border-top: 1px solid var(--border);
+  z-index: 35;
+}
+#stone-row, #timeline-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+}
+#mode-cycle {
+  min-width: 170px;
+  color: var(--violet);
+  font-weight: bold;
+  cursor: pointer;
+}
+#stone-input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+}
+#stone-submit {
+  padding: 7px 16px;
+  color: var(--cyan);
+  border-color: var(--cyan);
+}
+#timeline-events {
+  display: flex;
+  gap: 6px;
+  overflow: auto;
+  flex: 1;
+  min-width: 0;
+}
+.tl-chip {
+  flex: 0 0 auto;
+  padding: 4px 7px;
+  font-size: 9px;
+  border: 1px solid rgba(255,255,255,0.08);
+  color: var(--ink);
+  background: rgba(255,255,255,0.03);
+  cursor: pointer;
+}
+.tl-chip:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+#timeline-scrubber {
+  width: 160px;
+  accent-color: var(--cyan);
+}
+#selected-readout, #tick-readout {
+  min-width: 84px;
+  text-align: right;
+  color: var(--dim);
+}
+
+.log-card {
+  border-left: 2px solid var(--border);
+  padding: 7px 8px;
+  margin-bottom: 7px;
+  background: rgba(0,0,0,0.16);
+}
+.log-head {
+  display: flex;
+  gap: 8px;
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-bottom: 4px;
+}
+.log-text {
+  font-family: var(--serif);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.ecologist-card {
+  border: 1px solid rgba(255,176,0,0.18);
+  background: rgba(255,176,0,0.05);
+  padding: 10px;
+  margin-bottom: 14px;
+}
+.ecologist-mode {
+  color: var(--amber);
+  font-size: 8px;
+  letter-spacing: 0.16em;
+  margin-bottom: 6px;
+}
+.ecologist-text {
+  font-family: var(--serif);
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+body.mobile-left #left-panel,
+body.mobile-right #right-panel {
+  transform: translateX(0);
+}
+
+@media (max-width: 1024px) {
+  #app {
+    grid-template-columns: 1fr;
+    grid-template-rows: 58px 1fr 88px;
+    grid-template-areas:
+      "header"
+      "center"
+      "bottom";
+  }
+  #btn-inspector, #btn-log {
+    display: inline-block;
+  }
+  #left-panel, #right-panel {
+    position: fixed;
+    top: 58px;
+    bottom: 88px;
+    width: min(92vw, 360px);
+    transition: transform 0.22s ease;
+    box-shadow: 0 12px 34px rgba(0,0,0,0.45);
+  }
+  #left-panel {
+    left: 0;
+    transform: translateX(-105%);
+    border-right: 1px solid var(--border);
+  }
+  #right-panel {
+    right: 0;
+    transform: translateX(105%);
+    border-left: 1px solid var(--border);
+  }
+  #field-overlay {
+    flex-direction: column;
+    right: auto;
+    max-width: min(92vw, 320px);
+  }
+  .overlay-card:last-child { display: none; }
+  #legend {
+    width: 170px;
+    right: 10px;
+    bottom: 96px;
+  }
+  #timeline-scrubber {
+    width: 110px;
+  }
+}
+</style>
+<script async src="https://unpkg.com/es-module-shims@1.8.0/dist/es-module-shims.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <header id="header">
+    <div id="title-block">
+      <div id="title-main">RCC-ECO</div>
+      <div id="title-sub">Shieldfield Orchestra</div>
+    </div>
+    <div id="concept-bar">
+      <input id="concept-input" type="text" placeholder="world concept...">
+      <button id="btn-generate" class="hdr-btn">Generate</button>
+      <button id="btn-demo" class="hdr-btn">Demo</button>
+      <button id="btn-pause" class="hdr-btn">Pause</button>
+      <button id="btn-export" class="hdr-btn">Export</button>
+      <button id="btn-inspector" class="hdr-btn">Inspect</button>
+      <button id="btn-log" class="hdr-btn">Log</button>
+    </div>
+    <div id="status-row">
+      <div class="api-inline">
+        <input id="api-key-input" type="password" placeholder="OpenAI API key">
+        <button id="btn-api-save" class="mini-btn">Save</button>
+        <button id="btn-api-clear" class="mini-btn">Clear</button>
+      </div>
+      <div class="status-pill"><span class="status-dot" id="status-api"></span><span id="status-api-label">OPENAI OFF</span></div>
+      <div class="status-pill"><span class="status-dot ok" id="status-sim"></span><span id="status-sim-label">LIVE</span></div>
+      <div class="status-pill"><span class="status-dot" id="status-minds"></span><span id="status-minds-label">MINDS</span></div>
+      <div class="status-pill"><span class="status-dot" id="status-eco"></span><span id="status-eco-label">ECO</span></div>
+      <div id="header-readout">—</div>
+    </div>
+  </header>
+
+  <aside id="left-panel" class="sidebar">
+    <div class="panel-head">Node Inspector</div>
+    <div id="inspector-scroll" class="panel-scroll"></div>
+  </aside>
+
+  <main id="center-panel">
+    <canvas id="terrain-canvas"></canvas>
+    <div id="three-wrap"></div>
+    <div id="label-layer"></div>
+    <div id="field-overlay">
+      <div class="overlay-card">
+        <div class="overlay-head">Source Trace</div>
+        <div id="overlay-source" class="overlay-body">Drop a stone into the field.</div>
+      </div>
+      <div class="overlay-card">
+        <div class="overlay-head">Chorus Frontier</div>
+        <div id="overlay-frontier" class="overlay-body">No active voices.</div>
+      </div>
+      <div class="overlay-card">
+        <div class="overlay-head">Ecologist</div>
+        <div id="overlay-eco" class="overlay-body">Awaiting resonance.</div>
+      </div>
+    </div>
+    <div id="hover-tip">
+      <div class="tip-zone"></div>
+      <div class="tip-text"></div>
+      <div class="tip-help"></div>
+    </div>
+    <div id="legend">
+      Tap a dome once to select. Tap the same hovered shard again to forge it.
+      Stones answer immediately, packets propagate visibly, neighbors may branch, and the node's gtext feeds its next physical state.
+    </div>
+  </main>
+
+  <aside id="right-panel" class="sidebar">
+    <div class="panel-head">Worldtext Log</div>
+    <div class="panel-scroll">
+      <div class="ecologist-card">
+        <div class="ecologist-mode" id="eco-mode">STILL</div>
+        <div class="ecologist-text" id="eco-text">The field is quiet.</div>
+      </div>
+      <div class="section">
+        <div class="section-label">Conjure Entity</div>
+        <input id="conjure-input" type="text" placeholder="new site...">
+        <button id="btn-conjure" style="margin-top:8px;">Conjure</button>
+      </div>
+      <div id="log-list"></div>
+    </div>
+  </aside>
+
+  <footer id="bottom-bar">
+    <div id="stone-row">
+      <div id="mode-cycle">∫ IMPLICIT: SHIFT</div>
+      <input id="stone-input" type="text" placeholder="inject vector into selected site...">
+      <button id="stone-submit">Integrate</button>
+    </div>
+    <div id="timeline-row">
+      <div class="section-label" style="margin:0;color:var(--amber)">Ring Buffer</div>
+      <input id="timeline-scrubber" type="range" min="0" max="0" value="0" disabled>
+      <div id="timeline-events"></div>
+      <div id="selected-readout">—</div>
+      <div id="tick-readout">TICK:0</div>
+    </div>
+  </footer>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const CONFIG = {
+  radius: 7.8,
+  worldScale: 26,
+  physicsMs: 120,
+  mindsMs: 2200,
+  ecoMs: 6200,
+  historyMax: 240,
+  diffusion: 0.06,
+  decay: 0.035,
+  sediment: 0.18
+};
+
+const ZONES = [
+  {
+    id: 'CORE',
+    color: '#f6d272',
+    text: 'Therein he wrought the earth, the heavens, the sea, the moon at the full, and the crowded constellations that hold the field together.'
+  },
+  {
+    id: 'INNER',
+    color: '#ffffff',
+    text: 'Therein stood two cities of mortal men, one in procession and one under pressure, each carrying the rumor of the other.'
+  },
+  {
+    id: 'MIDDLE',
+    color: '#cd7f32',
+    text: 'Therein lay the worked field, the reapers, the vines, the furrow, the threshing floor, and the patient mechanics of harvest.'
+  },
+  {
+    id: 'OUTER',
+    color: '#9fb2bf',
+    text: 'Therein the dance turned, wrists linked, footsteps patterned, bodies making a social geometry that held and frayed at once.'
+  },
+  {
+    id: 'RIM',
+    color: '#00e5ff',
+    text: 'Therein the river Oceanus circled the uttermost rim, the boundary where all signals become weather.'
+  }
+];
+ZONES.forEach(zone => {
+  zone.words = zone.text.repeat(10).split(/\s+/).filter(Boolean);
+});
+
+const MODE_INFO = {
+  SHIFT: { label: '∫ IMPLICIT: SHIFT', color: '#bd6dff' },
+  GOAL: { label: 'Δ EXPLICIT: GOAL', color: '#00ff88' },
+  OBSTACLE: { label: '∞ BOUNDARY: OBSTACLE', color: '#ff4d5d' }
+};
+const MODE_ORDER = ['SHIFT', 'GOAL', 'OBSTACLE'];
+
+const MOTIF_KEYWORDS = {
+  signal: ['signal', 'tower', 'radio', 'astronaut', 'broadcast', 'frequency'],
+  archive: ['archive', 'memory', 'cloth', 'record', 'cabinet', 'index'],
+  fracture: ['fracture', 'shard', 'split', 'crack', 'break', 'latch'],
+  bloom: ['bloom', 'mycelium', 'growth', 'flower', 'breathe', 'expand'],
+  pressure: ['pressure', 'weight', 'burden', 'strain', 'compress'],
+  water: ['well', 'water', 'river', 'rain', 'flood', 'cistern'],
+  animal: ['donkey', 'wolf', 'ant', 'horse', 'bird'],
+  ritual: ['ritual', 'bell', 'choir', 'prayer', 'vow', 'ghost'],
+  repair: ['repair', 'mend', 'stitch', 'restore', 'hold'],
+  scarcity: ['scarcity', 'hunger', 'market', 'empty', 'shortage']
+};
+
+const STATE = {
+  worldConcept: 'A village of signal wells and archive cloth',
+  nodes: [],
+  edges: [],
+  events: [],
+  tick: 0,
+  simTime: 0,
+  history: [],
+  historyIndex: -1,
+  paused: false,
+  selectedNodeId: null,
+  hoveredNodeId: null,
+  hoveredShard: null,
+  mobileLeft: false,
+  mobileRight: false,
+  mode: 'SHIFT',
+  packets: [],
+  sourceTrace: 'No stone yet.',
+  frontierTrace: 'No active voices.',
+  ecologist: { mode: 'STILL', text: 'Awaiting resonance.' },
+  lastPhysicsAt: 0,
+  lastMindAt: 0,
+  lastEcoAt: 0
+};
+
+const ASSETS = new Map();
+const nodeMeshes = new Map();
+const edgeMeshes = new Map();
+
+const DOM = {
+  body: document.body,
+  conceptInput: document.getElementById('concept-input'),
+  stoneInput: document.getElementById('stone-input'),
+  conjureInput: document.getElementById('conjure-input'),
+  inspector: document.getElementById('inspector-scroll'),
+  logList: document.getElementById('log-list'),
+  ecoMode: document.getElementById('eco-mode'),
+  ecoText: document.getElementById('eco-text'),
+  overlaySource: document.getElementById('overlay-source'),
+  overlayFrontier: document.getElementById('overlay-frontier'),
+  overlayEco: document.getElementById('overlay-eco'),
+  terrain: document.getElementById('terrain-canvas'),
+  terrainCtx: document.getElementById('terrain-canvas').getContext('2d'),
+  hoverTip: document.getElementById('hover-tip'),
+  labelLayer: document.getElementById('label-layer'),
+  tickReadout: document.getElementById('tick-readout'),
+  selectedReadout: document.getElementById('selected-readout'),
+  headerReadout: document.getElementById('header-readout'),
+  timeline: document.getElementById('timeline-scrubber'),
+  timelineEvents: document.getElementById('timeline-events'),
+  statusSim: document.getElementById('status-sim'),
+  statusSimLabel: document.getElementById('status-sim-label'),
+  statusMinds: document.getElementById('status-minds'),
+  statusMindsLabel: document.getElementById('status-minds-label'),
+  statusEco: document.getElementById('status-eco'),
+  statusEcoLabel: document.getElementById('status-eco-label'),
+  threeWrap: document.getElementById('three-wrap')
+};
+
+function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+function rand(min, max) { return min + Math.random() * (max - min); }
+function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+function clockStr(seconds) {
+  const whole = Math.floor(seconds);
+  const mm = String(Math.floor(whole / 60)).padStart(2, '0');
+  const ss = String(whole % 60).padStart(2, '0');
+  return `${mm}:${ss}`;
+}
+function zoneByUv(uv) {
+  return clamp(Math.floor((1 - uv.y) * ZONES.length), 0, ZONES.length - 1);
+}
+function assetBucket(node) {
+  if (!ASSETS.has(node.id)) ASSETS.set(node.id, { gallery: [], stamps: [], index: 0 });
+  return ASSETS.get(node.id);
+}
+function nodeById(id) {
+  return STATE.nodes.find(node => node.id === id) || null;
+}
+function neighborsOf(node) {
+  const ids = new Set();
+  STATE.edges.forEach(edge => {
+    if (edge.source === node.id) ids.add(edge.target);
+    if (edge.target === node.id) ids.add(edge.source);
+  });
+  return [...ids].map(nodeById).filter(Boolean);
+}
+
+function setStatus(dot, label, mode, text) {
+  dot.className = 'status-dot' + (mode ? ` ${mode}` : '');
+  label.textContent = text;
+}
+
+function drawTerrain() {
+  const width = DOM.terrain.width = DOM.threeWrap.clientWidth;
+  const height = DOM.terrain.height = DOM.threeWrap.clientHeight;
+  const ctx = DOM.terrainCtx;
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = '#020408';
+  ctx.fillRect(0, 0, width, height);
+  ctx.strokeStyle = 'rgba(0,229,255,0.05)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < width; x += 42) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, height);
+    ctx.stroke();
+  }
+  for (let y = 0; y < height; y += 42) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+    ctx.stroke();
+  }
+}
+
+function themeNames(concept) {
+  const c = concept.toLowerCase();
+  if (/orbit|astronaut|station|dock|signal/.test(c)) {
+    return ['Dock Ring', 'Signal Tower', 'Platform Zero', 'Sublevel 9', 'The Vault', 'Cistern', 'Arrival Hall'];
+  }
+  if (/archive|cloth|memory|book|index/.test(c)) {
+    return ['Archive Cloth', 'Index Well', 'Card Chapel', 'Cabinet Mouth', 'Scriptorium', 'Dust Annex', 'Memory Ledge'];
+  }
+  if (/marsh|fen|mud|reed|drowned/.test(c)) {
+    return ['Reed Gate', 'Mud Bell', 'Fen Choir', 'Silt Oracle', 'Drowned Causeway', 'Ghost Boardwalk', 'Water Stair'];
+  }
+  return ['Village Square', 'Signal Box', 'Well Mouth', 'Latch Assembly', 'Mycelium Shelf', 'Archive Cloth', 'Dust Mote'];
+}
+
+function makeNode(id, name, gx, gz, type = 'site') {
+  return {
+    id,
+    name,
+    gx,
+    gz,
+    x: gx * CONFIG.worldScale,
+    z: gz * CONFIG.worldScale,
+    type,
+    physics: {
+      entropy: rand(0.08, 0.18),
+      kinetic_energy: rand(0.04, 0.12),
+      structural_integrity: rand(0.82, 1.0),
+      coherence: rand(0.54, 0.84)
+    },
+    dynamic: {
+      pressure: rand(0.02, 0.12),
+      signal: rand(0.02, 0.1),
+      memory: rand(0.02, 0.09)
+    },
+    sediment: {},
+    layers: [],
+    gtext: {
+      compiled: 'Dormant substrate.',
+      motifs: ['stillness'],
+      action: 'still'
+    },
+    localHistory: [],
+    resonance: 0,
+    speakingCooldownUntil: 0,
+    branchCount: 0,
+    phase: 'ACTIVE',
+    lastFragment: 'Dormant substrate.',
+    lastWorldtext: 'The site holds still.'
+  };
+}
+
+function generateWorld(concept) {
+  STATE.worldConcept = concept;
+  STATE.paused = false;
+  document.getElementById('btn-pause').textContent = 'Pause';
+  [...nodeMeshes.values()].forEach(mesh => mesh.dispose());
+  nodeMeshes.clear();
+  [...edgeMeshes.values()].forEach(line => {
+    scene.remove(line);
+    line.geometry.dispose();
+    line.material.dispose();
+  });
+  edgeMeshes.clear();
+  ASSETS.clear();
+  STATE.nodes = [];
+  STATE.edges = [];
+  STATE.events = [];
+  STATE.tick = 0;
+  STATE.simTime = 0;
+  STATE.history = [];
+  STATE.historyIndex = -1;
+  STATE.packets = [];
+  DOM.timeline.disabled = true;
+  const names = themeNames(concept);
+  const coords = [
+    [0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1]
+  ];
+  coords.forEach((coord, index) => {
+    const node = makeNode(`N${index + 1}`, names[index], coord[0], coord[1], index === 0 ? 'hub' : 'site');
+    STATE.nodes.push(node);
+    assetBucket(node);
+  });
+  const links = [
+    [0, 1], [0, 2], [0, 3], [0, 4], [1, 3], [2, 4], [1, 5], [2, 6]
+  ];
+  links.forEach((pair, index) => {
+    STATE.edges.push({
+      id: `E${index + 1}`,
+      source: STATE.nodes[pair[0]].id,
+      target: STATE.nodes[pair[1]].id,
+      weight: rand(0.7, 1.1)
+    });
+  });
+  STATE.selectedNodeId = STATE.nodes[0].id;
+  STATE.sourceTrace = `Genesis seeded from "${concept}".`;
+  STATE.frontierTrace = 'Source node is ready to answer.';
+  STATE.ecologist = { mode: 'STILL', text: 'The field waits for a first disturbance.' };
+  syncScene(true);
+  addEvent('SYS', null, `RCC-ECO Shieldfield established for "${concept}".`);
+  addEvent('SYS', null, 'Tap a shield once to select. Tap the same hovered shard again to forge it.');
+  snapshotState();
+  renderAll();
+}
+
+function proceduralImage(prompt, color, motifs) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createLinearGradient(0, 0, 512, 512);
+  gradient.addColorStop(0, color);
+  gradient.addColorStop(1, '#05080d');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+  for (let i = 0; i < 9; i++) {
+    ctx.beginPath();
+    ctx.arc(256, 256, 36 + i * 22, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 0.34;
+  for (let i = 0; i < 6; i++) {
+    ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.14)';
+    ctx.fillRect(i * 80, 0, 22, 512);
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 28px "Share Tech Mono"';
+  ctx.textAlign = 'left';
+  ctx.fillText((motifs[0] || 'FIELD').toUpperCase(), 24, 48);
+  ctx.font = 'italic 30px "EB Garamond"';
+  wrapText(ctx, prompt, 26, 120, 460, 34);
+  return canvas.toDataURL('image/png');
+}
+
+function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+  const words = text.split(/\s+/);
+  let line = '';
+  let yy = y;
+  words.forEach((word, index) => {
+    const test = `${line}${word} `;
+    if (ctx.measureText(test).width > maxWidth && index > 0) {
+      ctx.fillText(line.trim(), x, yy);
+      line = `${word} `;
+      yy += lineHeight;
+    } else {
+      line = test;
+    }
+  });
+  if (line) ctx.fillText(line.trim(), x, yy);
+}
+
+function motifsFromText(text) {
+  const found = [];
+  const lower = text.toLowerCase();
+  Object.entries(MOTIF_KEYWORDS).forEach(([motif, words]) => {
+    if (words.some(word => lower.includes(word))) found.push(motif);
+  });
+  if (!found.length) {
+    if (STATE.mode === 'GOAL') found.push('repair');
+    else if (STATE.mode === 'OBSTACLE') found.push('fracture');
+    else found.push('signal');
+  }
+  return found.slice(0, 3);
+}
+
+function encodeStone(node, text, source) {
+  const motifs = motifsFromText(text);
+  const delta = { pressure: 0, signal: 0, memory: 0, bloom: 0, fracture: 0, repair: 0 };
+  motifs.forEach(motif => {
+    if (motif === 'pressure') delta.pressure += 0.28;
+    if (motif === 'signal') delta.signal += 0.25;
+    if (motif === 'archive') delta.memory += 0.22;
+    if (motif === 'bloom') delta.bloom += 0.25;
+    if (motif === 'fracture') delta.fracture += 0.24;
+    if (motif === 'repair') delta.repair += 0.24;
+    if (motif === 'animal') delta.signal += 0.16;
+    if (motif === 'water') delta.pressure += 0.14;
+    if (motif === 'ritual') delta.memory += 0.16;
+  });
+  if (STATE.mode === 'GOAL') delta.repair += 0.18;
+  if (STATE.mode === 'OBSTACLE') delta.fracture += 0.18;
+  if (STATE.mode === 'SHIFT') delta.signal += 0.14;
+  Object.entries(delta).forEach(([key, value]) => {
+    if (value > 0) node.dynamic[key] = (node.dynamic[key] || 0) + value;
+  });
+  node.physics.kinetic_energy = clamp(node.physics.kinetic_energy + 0.22 + delta.pressure * 0.3 + delta.signal * 0.2, 0, 1);
+  node.physics.entropy = clamp(node.physics.entropy + 0.08 + delta.fracture * 0.3, 0, 1);
+  node.physics.coherence = clamp(node.physics.coherence + delta.repair * 0.25 + delta.memory * 0.16 - delta.fracture * 0.18, 0, 1);
+  node.resonance = clamp(node.resonance + 0.18 + delta.signal * 0.2 + delta.bloom * 0.15, 0, 1);
+  node.localHistory.unshift(`[T${STATE.tick}] ${source.toUpperCase()} ${text}`);
+  node.localHistory.length = Math.min(node.localHistory.length, 14);
+  return { motifs, delta };
+}
+
+function buildNarrative(node, text, motifs, zoneIndex, source) {
+  const subject = node.name;
+  const main = motifs[0] || 'signal';
+  const fragmentMap = {
+    signal: `${subject} catches a signal and leans toward it.`,
+    archive: `${subject} opens a seam of memory.`,
+    fracture: `${subject} answers with a visible crack.`,
+    bloom: `${subject} lets a hidden growth surface.`,
+    pressure: `${subject} tightens under the new burden.`,
+    water: `${subject} gathers a cold reservoir.`,
+    animal: `${subject} makes room for an impossible animal.`,
+    ritual: `${subject} begins a small ritual turn.`,
+    repair: `${subject} attempts to hold itself together.`,
+    scarcity: `${subject} reveals the lack beneath it.`
+  };
+  const fragment = fragmentMap[main] || `${subject} changes state under the impulse.`;
+  const thereforeMap = {
+    SHIFT: `Therefore, ${subject.toLowerCase()} reroutes its meaning through ${ZONES[zoneIndex].id.toLowerCase()} pressure.`,
+    GOAL: `Therefore, ${subject.toLowerCase()} begins orienting the field toward a reachable repair.`,
+    OBSTACLE: `Therefore, ${subject.toLowerCase()} becomes a visible obstruction the chorus must route around.`
+  };
+  const spawnHint =
+    main === 'bloom' || main === 'animal' || (STATE.mode === 'GOAL' && Math.random() > 0.58)
+      ? `${subject} throws off a fresh boundary.`
+      : '';
+  const gtext = `${fragment} ${thereforeMap[STATE.mode]} ${spawnHint}`.trim();
+  const action =
+    main === 'fracture' ? 'crack' :
+    main === 'repair' ? 'stabilize' :
+    main === 'bloom' ? 'spread' :
+    main === 'signal' ? 'broadcast' :
+    main === 'pressure' ? 'strain' :
+    'hum';
+  return { fragment, therefore: thereforeMap[STATE.mode], spawnHint, gtext, action, source };
+}
+
+function recompileNodeGText(node, output, motifs) {
+  node.gtext = {
+    compiled: output.gtext,
+    motifs,
+    action: output.action
+  };
+}
+
+function appendGallery(node, output, zoneIndex, color, uv) {
+  const bucket = assetBucket(node);
+  const imageUrl = proceduralImage(output.fragment, color, output.gtext ? output.gtext.split(/\s+/).slice(0, 2) : []);
+  const item = {
+    label: `LINE ${String(bucket.gallery.length + 1).padStart(2, '0')}`,
+    text: output.fragment,
+    therefore: output.therefore,
+    prompt: output.gtext,
+    imageUrl,
+    zoneIndex
+  };
+  bucket.gallery.unshift(item);
+  bucket.gallery = bucket.gallery.slice(0, 8);
+  bucket.index = 0;
+  bucket.stamps.unshift({
+    zoneIndex,
+    u: uv ? uv.x : 0.5,
+    v: uv ? uv.y : 0.5,
+    imageUrl,
+    color,
+    caption: output.fragment
+  });
+  bucket.stamps = bucket.stamps.slice(0, 12);
+  const mesh = nodeMeshes.get(node.id);
+  if (mesh) {
+    mesh.redraw();
+    mesh.addRing(output.fragment, color);
+  }
+}
+
+function addLayer(node, label, emphatic = false) {
+  node.layers.unshift({ label, emphatic, tick: STATE.tick });
+  node.layers = node.layers.slice(0, 8);
+}
+
+function addEvent(type, node, text, meta = {}) {
+  STATE.events.unshift({
+    type,
+    nodeId: node ? node.id : null,
+    nodeName: node ? node.name : 'SYSTEM',
+    tick: STATE.tick,
+    text,
+    meta
+  });
+  STATE.events = STATE.events.slice(0, 80);
+  renderTimeline();
+  renderLog();
+}
+
+function renderTimeline() {
+  DOM.timelineEvents.innerHTML = '';
+  STATE.events.slice(0, 18).reverse().forEach((event, index) => {
+    const chip = document.createElement('button');
+    chip.className = 'tl-chip';
+    chip.textContent = `${event.type}:${event.nodeName}`;
+    chip.addEventListener('click', () => {
+      if (event.nodeId) selectNode(event.nodeId);
+      if (STATE.history.length) {
+        const idx = clamp(STATE.history.length - 1 - index, 0, STATE.history.length - 1);
+        DOM.timeline.value = String(idx);
+      }
+    });
+    DOM.timelineEvents.appendChild(chip);
+  });
+  DOM.timeline.disabled = STATE.history.length <= 1;
+  DOM.timeline.max = String(Math.max(0, STATE.history.length - 1));
+  DOM.timeline.value = String(Math.max(0, STATE.history.length - 1));
+  DOM.tickReadout.textContent = `TICK:${STATE.tick}`;
+}
+
+function renderLog() {
+  DOM.logList.innerHTML = '';
+  STATE.events.forEach(event => {
+    const color =
+      event.type === 'STONE' ? MODE_INFO[STATE.mode].color :
+      event.type === 'THEREFORE' ? '#ffb000' :
+      event.type === 'SPAWN' ? '#00ff88' :
+      event.type === 'ECO' ? '#bd6dff' :
+      '#00e5ff';
+    const card = document.createElement('div');
+    card.className = 'log-card';
+    card.style.borderColor = color;
+    card.innerHTML = `
+      <div class="log-head">
+        <span style="color:${color}">${event.type}</span>
+        <span>T${event.tick}</span>
+        <span>${event.nodeName}</span>
+      </div>
+      <div class="log-text">${event.text}</div>`;
+    DOM.logList.appendChild(card);
+  });
+}
+
+function snapshotState() {
+  const snapshot = {
+    tick: STATE.tick,
+    simTime: STATE.simTime,
+    selectedNodeId: STATE.selectedNodeId,
+    nodes: STATE.nodes.map(node => ({
+      id: node.id,
+      name: node.name,
+      type: node.type,
+      gx: node.gx,
+      gz: node.gz,
+      phase: node.phase,
+      physics: { ...node.physics },
+      dynamic: { ...node.dynamic },
+      sediment: { ...node.sediment },
+      gtext: { ...node.gtext, motifs: [...node.gtext.motifs] },
+      localHistory: [...node.localHistory],
+      resonance: node.resonance,
+      branchCount: node.branchCount,
+      speakingCooldownUntil: node.speakingCooldownUntil,
+      lastFragment: node.lastFragment,
+      lastWorldtext: node.lastWorldtext,
+      layers: node.layers.map(layer => ({ ...layer }))
+    })),
+    edges: STATE.edges.map(edge => ({ ...edge })),
+    events: STATE.events.slice(0, 30).map(event => ({ ...event }))
+  };
+  STATE.history.push(snapshot);
+  if (STATE.history.length > CONFIG.historyMax) STATE.history.shift();
+  STATE.historyIndex = STATE.history.length - 1;
+}
+
+function restoreSnapshot(index) {
+  const snapshot = STATE.history[index];
+  if (!snapshot) return;
+  STATE.packets.forEach(packet => {
+    if (packet.sprite) {
+      scene.remove(packet.sprite);
+      packet.sprite.material.dispose();
+    }
+  });
+  STATE.packets = [];
+  STATE.nodes = snapshot.nodes.map(saved => ({
+    id: saved.id,
+    name: saved.name,
+    gx: saved.gx,
+    gz: saved.gz,
+    x: saved.gx * CONFIG.worldScale,
+    z: saved.gz * CONFIG.worldScale,
+    type: saved.type,
+    phase: saved.phase,
+    physics: { ...saved.physics },
+    dynamic: { ...saved.dynamic },
+    sediment: { ...saved.sediment },
+    gtext: { ...saved.gtext, motifs: [...saved.gtext.motifs] },
+    localHistory: [...saved.localHistory],
+    resonance: saved.resonance,
+    branchCount: saved.branchCount,
+    speakingCooldownUntil: saved.speakingCooldownUntil,
+    lastFragment: saved.lastFragment,
+    lastWorldtext: saved.lastWorldtext,
+    layers: saved.layers.map(layer => ({ ...layer }))
+  }));
+  STATE.edges = snapshot.edges.map(edge => ({ ...edge }));
+  STATE.events = snapshot.events.map(event => ({ ...event }));
+  STATE.tick = snapshot.tick;
+  STATE.simTime = snapshot.simTime;
+  STATE.selectedNodeId = snapshot.selectedNodeId;
+  STATE.hoveredNodeId = null;
+  STATE.hoveredShard = null;
+  clearHoverTip();
+  syncScene(false);
+  renderAll();
+}
+
+class ShieldNodeMesh {
+  constructor(node) {
+    this.node = node;
+    this.group = new THREE.Group();
+    this.group.position.set(node.x, 0, node.z);
+    this.canvas = document.createElement('canvas');
+    this.canvas.width = 1024;
+    this.canvas.height = 1024;
+    this.ctx = this.canvas.getContext('2d');
+    this.texture = new THREE.CanvasTexture(this.canvas);
+    this.texture.wrapS = THREE.RepeatWrapping;
+    this.texture.wrapT = THREE.ClampToEdgeWrapping;
+    const material = new THREE.MeshStandardMaterial({
+      map: this.texture,
+      color: 0xffffff,
+      roughness: 0.48,
+      metalness: 0.45,
+      emissive: new THREE.Color(0x113344),
+      emissiveIntensity: 0.14
+    });
+    const geometry = new THREE.SphereGeometry(CONFIG.radius, 40, 28, 0, Math.PI * 2, 0, Math.PI / 2.05);
+    this.shield = new THREE.Mesh(geometry, material);
+    this.shield.userData = { nodeId: node.id };
+    this.group.add(this.shield);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.18, side: THREE.DoubleSide });
+    this.baseRing = new THREE.Mesh(new THREE.RingGeometry(CONFIG.radius + 1.2, CONFIG.radius + 2.6, 60), ringMat);
+    this.baseRing.rotation.x = -Math.PI / 2;
+    this.group.add(this.baseRing);
+    this.core = new THREE.Mesh(
+      new THREE.SphereGeometry(CONFIG.radius * 0.24, 20, 14),
+      new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.75 })
+    );
+    this.core.position.y = CONFIG.radius * 0.28;
+    this.group.add(this.core);
+    this.rings = [];
+    this.label = document.createElement('div');
+    this.label.className = 'node-label';
+    this.label.textContent = node.name;
+    DOM.labelLayer.appendChild(this.label);
+    scene.add(this.group);
+    this.redraw();
+  }
+
+  redraw() {
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    ZONES.forEach((zone, index) => {
+      const y0 = index * (this.canvas.height / ZONES.length);
+      const bandH = this.canvas.height / ZONES.length;
+      ctx.fillStyle = zone.color;
+      ctx.globalAlpha = index === 0 ? 0.92 : 0.32 + (index * 0.08);
+      ctx.fillRect(0, y0, this.canvas.width, bandH);
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = '#000';
+      for (let i = 0; i < 6; i++) ctx.fillRect(i * 170, y0, 18, bandH);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = index === 0 ? '#000' : '#fff';
+      ctx.font = `${index === 0 ? 'bold ' : ''}36px "Share Tech Mono"`;
+      const line = `${zone.id} // ${zone.words.slice(0, 24).join(' ')} `;
+      for (let x = -160; x < this.canvas.width + 160; x += 430) {
+        ctx.fillText(line, x, y0 + 64);
+        ctx.fillText(line, x - 80, y0 + 128);
+      }
+    });
+    const bucket = assetBucket(this.node);
+    bucket.stamps.forEach((stamp, index) => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 220 - index * 8;
+        const x = stamp.u * this.canvas.width - size / 2;
+        const zoneTop = stamp.zoneIndex * (this.canvas.height / ZONES.length);
+        const zoneBottom = zoneTop + (this.canvas.height / ZONES.length);
+        const y = clamp((1 - stamp.v) * this.canvas.height - size / 2, zoneTop + 18, zoneBottom - size - 18);
+        ctx.globalAlpha = 0.95;
+        ctx.drawImage(img, x, y, size, size);
+        ctx.strokeStyle = stamp.color;
+        ctx.lineWidth = 5;
+        ctx.strokeRect(x, y, size, size);
+        this.texture.needsUpdate = true;
+      };
+      img.src = stamp.imageUrl;
+    });
+    this.texture.needsUpdate = true;
+  }
+
+  addRing(text, color) {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(CONFIG.radius + 1.4 + this.rings.length * 0.44, 0.07, 10, 72),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(color), transparent: true, opacity: 0.82 })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 1.1 + this.rings.length * 0.55;
+    ring.userData.speed = (this.rings.length % 2 ? -1 : 1) * 0.005;
+    this.group.add(ring);
+    this.rings.unshift(ring);
+    if (this.rings.length > 6) {
+      const old = this.rings.pop();
+      this.group.remove(old);
+      old.geometry.dispose();
+      old.material.dispose();
+    }
+  }
+
+  update(dt, time, selected) {
+    this.group.position.x = this.node.x;
+    this.group.position.z = this.node.z;
+    this.group.position.y = Math.sin(time * 1.8 + this.node.gx * 0.6 + this.node.gz * 0.6) * (0.45 + this.node.physics.kinetic_energy * 1.8);
+    this.shield.rotation.y += 0.002 + this.node.physics.kinetic_energy * 0.012;
+    this.shield.material.emissiveIntensity = 0.12 + this.node.physics.coherence * 0.28;
+    const selectedColor = selected ? 0xffb000 : 0x00e5ff;
+    this.baseRing.material.color.setHex(selectedColor);
+    this.baseRing.material.opacity = selected ? 0.58 : 0.16 + this.node.resonance * 0.18;
+    this.core.scale.setScalar(0.55 + this.node.physics.coherence * 1.2);
+    this.core.material.opacity = 0.32 + this.node.physics.coherence * 0.6;
+    this.rings.forEach(ring => {
+      ring.rotation.z += ring.userData.speed + this.node.physics.kinetic_energy * 0.006;
+      ring.material.opacity = 0.28 + this.node.physics.coherence * 0.42;
+    });
+  }
+
+  syncLabel() {
+    const pos = this.group.position.clone();
+    pos.y += CONFIG.radius + 2;
+    pos.project(camera);
+    if (pos.z > 1) {
+      this.label.style.display = 'none';
+      return;
+    }
+    this.label.style.display = 'block';
+    this.label.classList.toggle('active', STATE.selectedNodeId === this.node.id);
+    this.label.style.left = `${(pos.x * 0.5 + 0.5) * window.innerWidth}px`;
+    this.label.style.top = `${(pos.y * -0.5 + 0.5) * window.innerHeight}px`;
+  }
+
+  dispose() {
+    DOM.labelLayer.removeChild(this.label);
+    scene.remove(this.group);
+    this.shield.geometry.dispose();
+    this.shield.material.dispose();
+    this.baseRing.geometry.dispose();
+    this.baseRing.material.dispose();
+    this.core.geometry.dispose();
+    this.core.material.dispose();
+    this.rings.forEach(ring => {
+      ring.geometry.dispose();
+      ring.material.dispose();
+    });
+  }
+}
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(DOM.threeWrap.clientWidth, DOM.threeWrap.clientHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.18;
+DOM.threeWrap.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x020408, 0.01);
+const camera = new THREE.PerspectiveCamera(42, DOM.threeWrap.clientWidth / DOM.threeWrap.clientHeight, 0.1, 400);
+camera.position.set(0, 32, 72);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI / 2.15;
+controls.minDistance = 18;
+controls.maxDistance = 120;
+scene.add(new THREE.AmbientLight(0x334455, 1.4));
+const light = new THREE.DirectionalLight(0xffffff, 2.2);
+light.position.set(24, 50, 18);
+scene.add(light);
+
+function syncScene(fullReset = false) {
+  const activeIds = new Set(STATE.nodes.map(node => node.id));
+  [...nodeMeshes.entries()].forEach(([id, mesh]) => {
+    if (!activeIds.has(id)) {
+      mesh.dispose();
+      nodeMeshes.delete(id);
+    }
+  });
+  [...edgeMeshes.entries()].forEach(([key, line]) => {
+    const exists = STATE.edges.some(edge => edge.id === key);
+    if (!exists) {
+      scene.remove(line);
+      line.geometry.dispose();
+      line.material.dispose();
+      edgeMeshes.delete(key);
+    }
+  });
+  STATE.nodes.forEach(node => {
+    if (!nodeMeshes.has(node.id)) nodeMeshes.set(node.id, new ShieldNodeMesh(node));
+  });
+  STATE.edges.forEach(edge => {
+    const source = nodeById(edge.source);
+    const target = nodeById(edge.target);
+    if (!source || !target) return;
+    if (!edgeMeshes.has(edge.id)) {
+      const geometry = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(source.x, 0, source.z),
+        new THREE.Vector3(target.x, 0, target.z)
+      ]);
+      const material = new THREE.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.16 });
+      const line = new THREE.Line(geometry, material);
+      edgeMeshes.set(edge.id, line);
+      scene.add(line);
+    }
+  });
+  if (fullReset) {
+    STATE.packets = [];
+    controls.target.set(0, 0, 0);
+    camera.position.set(0, 32, 72);
+  }
+}
+
+function updateEdges() {
+  STATE.edges.forEach(edge => {
+    const line = edgeMeshes.get(edge.id);
+    const source = nodeMeshes.get(edge.source);
+    const target = nodeMeshes.get(edge.target);
+    if (!line || !source || !target) return;
+    const positions = line.geometry.attributes.position;
+    positions.setXYZ(0, source.group.position.x, source.group.position.y, source.group.position.z);
+    positions.setXYZ(1, target.group.position.x, target.group.position.y, target.group.position.z);
+    positions.needsUpdate = true;
+    line.material.opacity = 0.08 + edge.weight * 0.08;
+  });
+}
+
+function selectNode(id) {
+  STATE.selectedNodeId = id;
+  if (window.innerWidth <= 1024) {
+    STATE.mobileLeft = true;
+    DOM.body.classList.add('mobile-left');
+  }
+  renderAll();
+}
+
+function currentNode() {
+  return nodeById(STATE.selectedNodeId) || STATE.nodes[0] || null;
+}
+
+function shardSnippet(node, zoneIndex, uv) {
+  const words = ZONES[zoneIndex].words;
+  const seed = Math.floor((uv.x * (words.length - 8)) + ((node.branchCount + 1) * 3)) % Math.max(1, words.length - 8);
+  return words.slice(seed, seed + 8).join(' ');
+}
+
+function queuePacket(source, target, text, motifs, color, intensity = 0.4) {
+  STATE.packets.push({
+    sourceId: source.id,
+    targetId: target.id,
+    text,
+    motifs,
+    color,
+    intensity,
+    progress: 0,
+    speed: 0.02 + intensity * 0.035
+  });
+}
+
+function spawnNeighbor(source, text, color) {
+  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]];
+  for (const [dx, dz] of dirs) {
+    const gx = source.gx + dx;
+    const gz = source.gz + dz;
+    const exists = STATE.nodes.some(node => node.gx === gx && node.gz === gz);
+    if (exists) continue;
+    const name = pick(themeNames(STATE.worldConcept));
+    const node = makeNode(`N${STATE.nodes.length + 1}`, name, gx, gz, 'spawn');
+    node.branchCount = source.branchCount + 1;
+    node.dynamic.signal += 0.12;
+    node.localHistory.unshift(`[T${STATE.tick}] Spawned from ${source.name}`);
+    STATE.nodes.push(node);
+    STATE.edges.push({ id: `E${STATE.edges.length + 1}`, source: source.id, target: node.id, weight: rand(0.75, 1.15) });
+    assetBucket(node);
+    syncScene(false);
+    const mesh = nodeMeshes.get(node.id);
+    if (mesh) {
+      mesh.addRing(text, color);
+      mesh.redraw();
+    }
+    addEvent('SPAWN', node, `${name} opens as a fresh boundary from ${source.name}.`);
+    source.branchCount += 1;
+    return node;
+  }
+  return null;
+}
+
+function processNarrative(node, text, source, zoneIndex = 0, uv = null) {
+  const color = MODE_INFO[STATE.mode].color;
+  const encoding = encodeStone(node, text, source);
+  const output = buildNarrative(node, text, encoding.motifs, zoneIndex, source);
+  addLayer(node, output.fragment, true);
+  recompileNodeGText(node, output, encoding.motifs);
+  node.lastFragment = output.fragment;
+  node.lastWorldtext = output.therefore;
+  appendGallery(node, output, zoneIndex, color, uv);
+  node.speakingCooldownUntil = STATE.tick + 10;
+  addEvent(source === 'stone' ? 'STONE' : source === 'shard' ? 'SHARD' : 'NODE', node, source === 'stone' || source === 'shard' ? text : output.fragment);
+  addEvent('THEREFORE', node, output.therefore);
+  STATE.sourceTrace = `${node.name} received ${source}: "${text.slice(0, 68)}"`;
+  const neighbors = neighborsOf(node).sort((a, b) => b.resonance - a.resonance);
+  const limit = STATE.mode === 'GOAL' ? 1 : STATE.mode === 'OBSTACLE' ? 2 : 2;
+  neighbors.slice(0, limit).forEach(target => {
+    queuePacket(node, target, output.fragment, encoding.motifs, color, 0.32 + Math.random() * 0.25);
+  });
+  if (output.spawnHint && Math.random() > 0.3) spawnNeighbor(node, output.spawnHint, color);
+}
+
+function processStone(raw, opts = {}) {
+  const text = raw.trim();
+  if (!text) return;
+  const target = opts.node || currentNode();
+  if (!target) return;
+  if ((opts.source || 'stone') === 'stone') DOM.stoneInput.value = '';
+  selectNode(target.id);
+  processNarrative(target, text, opts.source || 'stone', opts.zoneIndex || 0, opts.uv || null);
+  snapshotState();
+  renderAll();
+}
+
+function packetResponse(target, packet) {
+  const motif = packet.motifs[0] || 'signal';
+  const textMap = {
+    signal: `${target.name} receives the signal and turns it inward.`,
+    archive: `${target.name} stores the rumor as a record.`,
+    fracture: `${target.name} carries the crack into its frame.`,
+    bloom: `${target.name} lets the growth travel further.`,
+    pressure: `${target.name} answers with another pressure wave.`,
+    ritual: `${target.name} joins the ritual cadence.`,
+    repair: `${target.name} absorbs the repair instruction.`
+  };
+  return textMap[motif] || `${target.name} answers the incoming packet.`;
+}
+
+function deliverPackets() {
+  for (let i = STATE.packets.length - 1; i >= 0; i -= 1) {
+    const packet = STATE.packets[i];
+    if (packet.progress < 1) continue;
+    const target = nodeById(packet.targetId);
+    if (target) {
+      packet.motifs.forEach(motif => {
+        target.dynamic[motif] = (target.dynamic[motif] || 0) + packet.intensity * 0.7;
+      });
+      target.physics.kinetic_energy = clamp(target.physics.kinetic_energy + packet.intensity * 0.4, 0, 1);
+      target.resonance = clamp(target.resonance + packet.intensity * 0.6, 0, 1);
+      addLayer(target, packet.text, false);
+      if (STATE.tick >= target.speakingCooldownUntil && Math.random() > 0.35) {
+        const reply = packetResponse(target, packet);
+        processNarrative(target, reply, 'node', Math.floor(Math.random() * ZONES.length));
+      }
+    }
+    if (packet.sprite) {
+      scene.remove(packet.sprite);
+      packet.sprite.material.dispose();
+    }
+    STATE.packets.splice(i, 1);
+  }
+}
+
+function applyGTextMotor(node) {
+  const motifs = node.gtext.motifs || [];
+  motifs.forEach(motif => {
+    if (motif === 'signal') node.dynamic.signal = (node.dynamic.signal || 0) + 0.02;
+    if (motif === 'archive') node.dynamic.memory = (node.dynamic.memory || 0) + 0.018;
+    if (motif === 'pressure') node.dynamic.pressure = (node.dynamic.pressure || 0) + 0.024;
+    if (motif === 'bloom') node.dynamic.bloom = (node.dynamic.bloom || 0) + 0.018;
+    if (motif === 'fracture') node.dynamic.fracture = (node.dynamic.fracture || 0) + 0.02;
+    if (motif === 'repair') node.dynamic.repair = (node.dynamic.repair || 0) + 0.02;
+  });
+  if (node.gtext.action === 'broadcast') node.resonance = clamp(node.resonance + 0.015, 0, 1);
+  if (node.gtext.action === 'stabilize') node.physics.coherence = clamp(node.physics.coherence + 0.01, 0, 1);
+  if (node.gtext.action === 'crack') node.physics.entropy = clamp(node.physics.entropy + 0.014, 0, 1);
+}
+
+function physicsTick() {
+  const transfers = [];
+  STATE.edges.forEach(edge => {
+    const source = nodeById(edge.source);
+    const target = nodeById(edge.target);
+    if (!source || !target) return;
+    Object.entries(source.dynamic).forEach(([key, value]) => {
+      if (value <= 0.01) return;
+      const amount = value * CONFIG.diffusion * edge.weight;
+      if (amount <= 0.001) return;
+      transfers.push({ source, target, key, amount });
+      STATE.frontierTrace = `${source.name} is leaning toward ${target.name}.`;
+    });
+  });
+  transfers.forEach(transfer => {
+    transfer.source.dynamic[transfer.key] = Math.max(0, transfer.source.dynamic[transfer.key] - transfer.amount);
+    transfer.target.dynamic[transfer.key] = (transfer.target.dynamic[transfer.key] || 0) + transfer.amount * 0.78;
+  });
+  STATE.nodes.forEach(node => {
+    applyGTextMotor(node);
+    Object.entries(node.dynamic).forEach(([key, value]) => {
+      const decay = value * CONFIG.decay;
+      node.dynamic[key] = Math.max(0, value - decay);
+      if (node.dynamic[key] < 0.01) delete node.dynamic[key];
+      node.sediment[key] = clamp((node.sediment[key] || 0) + decay * CONFIG.sediment, 0, 1);
+    });
+    const pressure = node.dynamic.pressure || 0;
+    const fracture = node.dynamic.fracture || 0;
+    const repair = node.dynamic.repair || 0;
+    const signal = node.dynamic.signal || 0;
+    const bloom = node.dynamic.bloom || 0;
+    node.physics.entropy = clamp(node.physics.entropy + fracture * 0.018 + pressure * 0.012 - repair * 0.014, 0, 1);
+    node.physics.kinetic_energy = clamp(node.physics.kinetic_energy + signal * 0.012 + pressure * 0.01 - 0.012, 0, 1);
+    node.physics.coherence = clamp(node.physics.coherence + repair * 0.016 + bloom * 0.008 - fracture * 0.01, 0, 1);
+    node.physics.structural_integrity = clamp(node.physics.structural_integrity + repair * 0.008 - fracture * 0.016 - node.physics.entropy * 0.003, 0.08, 1);
+    node.resonance = clamp(node.resonance + signal * 0.01 + bloom * 0.006 - 0.01, 0, 1);
+  });
+  deliverPackets();
+  STATE.tick += 1;
+  STATE.simTime += CONFIG.physicsMs / 1000;
+  snapshotState();
+}
+
+function topActiveNodes(limit) {
+  return [...STATE.nodes]
+    .sort((a, b) => {
+      const av = a.resonance + a.physics.kinetic_energy + (a.dynamic.signal || 0) + (a.dynamic.pressure || 0);
+      const bv = b.resonance + b.physics.kinetic_energy + (b.dynamic.signal || 0) + (b.dynamic.pressure || 0);
+      return bv - av;
+    })
+    .slice(0, limit);
+}
+
+function runNodeSweep() {
+  setStatus(DOM.statusMinds, DOM.statusMindsLabel, 'busy', 'MINDS');
+  const frontier = topActiveNodes(3);
+  if (!frontier.length) {
+    setStatus(DOM.statusMinds, DOM.statusMindsLabel, '', 'MINDS');
+    return;
+  }
+  STATE.frontierTrace = frontier.map(node => node.name).join(' / ');
+  frontier.forEach(node => {
+    if (STATE.tick < node.speakingCooldownUntil) return;
+    const motifs = Object.entries(node.dynamic)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 2)
+      .map(entry => entry[0]);
+    const line = motifs.length
+      ? `${node.name} keeps answering through ${motifs.join(' and ')}.`
+      : `${node.name} murmurs at the edge of audibility.`;
+    processNarrative(node, line, 'node', Math.floor(Math.random() * ZONES.length));
+  });
+  setStatus(DOM.statusMinds, DOM.statusMindsLabel, 'ok', 'MINDS');
+}
+
+function runEcologist() {
+  setStatus(DOM.statusEco, DOM.statusEcoLabel, 'busy', 'ECO');
+  const top = topActiveNodes(2);
+  if (top.length < 2) {
+    STATE.ecologist = { mode: 'STILL', text: 'The field is quiet.' };
+    setStatus(DOM.statusEco, DOM.statusEcoLabel, '', 'ECO');
+    renderEcologist();
+    return;
+  }
+  const a = top[0];
+  const b = top[1];
+  const shared = a.gtext.motifs.filter(motif => b.gtext.motifs.includes(motif));
+  if (shared.length) {
+    STATE.ecologist = {
+      mode: 'HARMONIC',
+      text: `${a.name} and ${b.name} are harmonizing around ${shared[0]}; the field wants another bridge.`
+    };
+    queuePacket(a, b, `${a.name} harmonizes with ${b.name}.`, shared, '#00ff88', 0.34);
+  } else {
+    STATE.ecologist = {
+      mode: 'DISSONANT',
+      text: `${a.name} and ${b.name} disagree; their difference is becoming the next route.`
+    };
+    const edge = STATE.edges.find(item =>
+      (item.source === a.id && item.target === b.id) || (item.source === b.id && item.target === a.id)
+    );
+    if (edge) edge.weight = clamp(edge.weight + 0.06, 0.4, 1.6);
+    else STATE.edges.push({ id: `E${STATE.edges.length + 1}`, source: a.id, target: b.id, weight: 0.78 });
+  }
+  addEvent('ECO', null, STATE.ecologist.text);
+  setStatus(DOM.statusEco, DOM.statusEcoLabel, 'ok', 'ECO');
+  renderEcologist();
+}
+
+function renderEcologist() {
+  DOM.ecoMode.textContent = STATE.ecologist.mode;
+  DOM.ecoText.textContent = STATE.ecologist.text;
+  DOM.overlayEco.textContent = STATE.ecologist.text;
+}
+
+function renderInspector() {
+  const node = currentNode();
+  if (!node) {
+    DOM.inspector.innerHTML = '<div class="section"><div class="gallery-text">No node selected.</div></div>';
+    return;
+  }
+  const bucket = assetBucket(node);
+  const gallery = bucket.gallery;
+  const active = gallery[bucket.index] || null;
+  DOM.selectedReadout.textContent = node.name;
+  DOM.headerReadout.textContent = `${node.id} · ${node.gtext.action}`;
+  DOM.inspector.innerHTML = `
+    <div class="section">
+      <div class="section-label">Selected Site</div>
+      <div class="metric-row"><span class="metric-label">ID</span><span class="metric-value">${node.id}</span></div>
+      <div class="metric-row"><span class="metric-label">GRID</span><span class="metric-value">[${node.gx}, ${node.gz}]</span></div>
+      <div class="metric-row"><span class="metric-label">PHASE</span><span class="metric-value">${node.phase}</span></div>
+      <div class="metric-row"><span class="metric-label">RESONANCE</span><span class="metric-value">${node.resonance.toFixed(2)}</span></div>
+    </div>
+    <div class="section">
+      <div class="section-label">Shield Gallery</div>
+      <div class="gallery-tabs">
+        ${gallery.map((item, index) => `<button class="gallery-tab ${index === bucket.index ? 'active' : ''}" data-gallery-index="${index}">${item.label}</button>`).join('') || '<span class="metric-label">Awaiting first line.</span>'}
+      </div>
+      <div class="image-frame">
+        ${active ? `<img src="${active.imageUrl}" alt="">` : ''}
+        <div class="image-overlay">${active ? ZONES[active.zoneIndex].id : 'NO STAMP'}</div>
+      </div>
+      <div class="gallery-text">${active ? active.text : 'The site has not spoken yet.'}</div>
+    </div>
+    <div class="section">
+      <div class="section-label">Universal Mechanics</div>
+      ${renderBar('Entropy', node.physics.entropy, '#ff4d5d')}
+      ${renderBar('Kinetic', node.physics.kinetic_energy, '#ffb000')}
+      ${renderBar('Integrity', node.physics.structural_integrity, '#00ff88')}
+      ${renderBar('Coherence', node.physics.coherence, '#00e5ff')}
+    </div>
+    <div class="section">
+      <div class="section-label">Dynamic Scalars</div>
+      ${renderScalarGroup(node.dynamic, '#00e5ff')}
+    </div>
+    <div class="section">
+      <div class="section-label">Sediment</div>
+      ${renderScalarGroup(node.sediment, '#ffb000')}
+    </div>
+    <div class="section">
+      <div class="section-label">GText Motor</div>
+      <div class="stack-list">
+        <div class="stack-item"><strong>Compiled</strong><br>${node.gtext.compiled}</div>
+        <div class="stack-item"><strong>Motifs</strong><br>${node.gtext.motifs.join(', ')}</div>
+        <div class="stack-item"><strong>Action</strong><br>${node.gtext.action}</div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-label">Visible Layers</div>
+      <div class="stack-list">
+        ${node.layers.map(layer => `<div class="stack-item">${layer.label}</div>`).join('') || '<div class="stack-item">No layers yet.</div>'}
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-label">Actions</div>
+      <div class="action-row">
+        <button data-action="forge-hovered">Forge Hovered</button>
+        <button data-action="spawn-branch">Spawn Branch</button>
+        <button data-action="export-node">Export Image</button>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-label">Local History</div>
+      <div class="stack-list">
+        ${node.localHistory.map(line => `<div class="stack-item">${line}</div>`).join('') || '<div class="stack-item">No records yet.</div>'}
+      </div>
+    </div>
+  `;
+}
+
+function renderBar(label, value, color) {
+  return `
+    <div class="metric-row"><span class="metric-label">${label}</span><span class="metric-value">${value.toFixed(2)}</span></div>
+    <div class="bar"><div class="bar-fill" style="width:${clamp(value, 0, 1) * 100}%;background:${color}"></div></div>
+  `;
+}
+
+function renderScalarGroup(obj, color) {
+  const entries = Object.entries(obj).sort((a, b) => b[1] - a[1]);
+  if (!entries.length) return '<div class="metric-label">No active layers.</div>';
+  return entries.map(([key, value]) => `
+    <div class="metric-row"><span class="metric-label">${key}</span><span class="metric-value">${value.toFixed(2)}</span></div>
+    <div class="bar"><div class="bar-fill" style="width:${clamp(value, 0, 1) * 100}%;background:${color}"></div></div>
+  `).join('');
+}
+
+function renderOverlay() {
+  DOM.overlaySource.textContent = STATE.sourceTrace;
+  DOM.overlayFrontier.textContent = STATE.frontierTrace;
+  DOM.overlayEco.textContent = STATE.ecologist.text;
+}
+
+function renderAll() {
+  renderInspector();
+  renderLog();
+  renderEcologist();
+  renderOverlay();
+  renderTimeline();
+  DOM.modeCycle.textContent = MODE_INFO[STATE.mode].label;
+  DOM.modeCycle.style.color = MODE_INFO[STATE.mode].color;
+  setStatus(DOM.statusSim, DOM.statusSimLabel, STATE.paused ? '' : 'ok', STATE.paused ? 'PAUSED' : 'LIVE');
+}
+
+function exportCollage() {
+  const canvas = document.createElement('canvas');
+  const available = STATE.nodes.map(node => ({ node, bucket: assetBucket(node) })).filter(item => item.bucket.gallery[0]);
+  if (!available.length) return;
+  const cols = Math.ceil(Math.sqrt(available.length));
+  const rows = Math.ceil(available.length / cols);
+  canvas.width = cols * 420;
+  canvas.height = rows * 520;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#020408';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  let loaded = 0;
+  available.forEach((item, index) => {
+    const col = index % cols;
+    const row = Math.floor(index / cols);
+    const x = col * 420 + 20;
+    const y = row * 520 + 20;
+    ctx.fillStyle = '#0b1018';
+    ctx.fillRect(x, y, 380, 480);
+    ctx.strokeStyle = '#00e5ff';
+    ctx.strokeRect(x, y, 380, 380);
+    const img = new Image();
+    img.onload = () => {
+      ctx.drawImage(img, x, y, 380, 380);
+      ctx.fillStyle = '#f6d272';
+      ctx.font = 'bold 22px "Share Tech Mono"';
+      ctx.fillText(item.node.name.toUpperCase(), x, y + 406);
+      ctx.fillStyle = '#d2dfef';
+      ctx.font = 'italic 24px "EB Garamond"';
+      wrapText(ctx, item.bucket.gallery[0].text, x, y + 438, 380, 26);
+      loaded += 1;
+      if (loaded === available.length) {
+        const link = document.createElement('a');
+        link.download = `rcc-eco-shieldfield-${Date.now()}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      }
+    };
+    img.onerror = () => {
+      loaded += 1;
+      if (loaded === available.length) {
+        const link = document.createElement('a');
+        link.download = `rcc-eco-shieldfield-${Date.now()}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      }
+    };
+    img.src = item.bucket.gallery[0].imageUrl;
+  });
+}
+
+function updateHoverTip(clientX, clientY, zoneIndex, snippet) {
+  DOM.hoverTip.style.display = 'block';
+  DOM.hoverTip.style.left = `${Math.min(clientX + 18, window.innerWidth - 290)}px`;
+  DOM.hoverTip.style.top = `${Math.min(clientY + 18, window.innerHeight - 140)}px`;
+  DOM.hoverTip.querySelector('.tip-zone').textContent = `${ZONES[zoneIndex].id} shard`;
+  DOM.hoverTip.querySelector('.tip-text').textContent = snippet;
+  DOM.hoverTip.querySelector('.tip-help').textContent = 'Tap once to select this site. Tap the same hovered shard again to forge it.';
+}
+
+function clearHoverTip() {
+  DOM.hoverTip.style.display = 'none';
+}
+
+const pointer = new THREE.Vector2();
+const raycaster = new THREE.Raycaster();
+
+renderer.domElement.addEventListener('pointermove', event => {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects([...nodeMeshes.values()].map(mesh => mesh.shield));
+  if (!hits.length) {
+    STATE.hoveredNodeId = null;
+    STATE.hoveredShard = null;
+    clearHoverTip();
+    return;
+  }
+  const hit = hits[0];
+  const node = nodeById(hit.object.userData.nodeId);
+  if (!node) return;
+  const zoneIndex = zoneByUv(hit.uv);
+  const snippet = shardSnippet(node, zoneIndex, hit.uv);
+  STATE.hoveredNodeId = node.id;
+  STATE.hoveredShard = { nodeId: node.id, zoneIndex, uv: { x: hit.uv.x, y: hit.uv.y }, snippet };
+  updateHoverTip(event.clientX, event.clientY, zoneIndex, snippet);
+});
+
+renderer.domElement.addEventListener('pointerleave', () => {
+  STATE.hoveredNodeId = null;
+  STATE.hoveredShard = null;
+  clearHoverTip();
+});
+
+renderer.domElement.addEventListener('click', () => {
+  if (!STATE.hoveredShard) return;
+  const node = nodeById(STATE.hoveredShard.nodeId);
+  if (!node) return;
+  if (STATE.selectedNodeId !== node.id) {
+    selectNode(node.id);
+    return;
+  }
+  processStone(STATE.hoveredShard.snippet, {
+    node,
+    source: 'shard',
+    zoneIndex: STATE.hoveredShard.zoneIndex,
+    uv: STATE.hoveredShard.uv
+  });
+});
+
+DOM.inspector.addEventListener('click', event => {
+  const node = currentNode();
+  if (!node) return;
+  const bucket = assetBucket(node);
+  const tab = event.target.closest('[data-gallery-index]');
+  if (tab) {
+    bucket.index = Number(tab.dataset.galleryIndex);
+    renderInspector();
+    return;
+  }
+  const action = event.target.closest('[data-action]');
+  if (!action) return;
+  const which = action.dataset.action;
+  if (which === 'forge-hovered' && STATE.hoveredShard && STATE.hoveredShard.nodeId === node.id) {
+    processStone(STATE.hoveredShard.snippet, {
+      node,
+      source: 'shard',
+      zoneIndex: STATE.hoveredShard.zoneIndex,
+      uv: STATE.hoveredShard.uv
+    });
+  } else if (which === 'spawn-branch') {
+    spawnNeighbor(node, `${node.name} extends a new branch.`, MODE_INFO[STATE.mode].color);
+    snapshotState();
+    renderAll();
+  } else if (which === 'export-node') {
+    const item = bucket.gallery[bucket.index];
+    if (!item) return;
+    const link = document.createElement('a');
+    link.download = `${node.name.replace(/\s+/g, '-').toLowerCase()}-${Date.now()}.png`;
+    link.href = item.imageUrl;
+    link.click();
+  }
+});
+
+document.getElementById('btn-generate').addEventListener('click', () => {
+  const value = DOM.conceptInput.value.trim() || 'A village of signal wells and archive cloth';
+  generateWorld(value);
+});
+
+document.getElementById('btn-demo').addEventListener('click', () => {
+  DOM.conceptInput.value = 'A village of signal wells and archive cloth';
+  generateWorld(DOM.conceptInput.value);
+  processStone('a donkey astronaut is humanity\'s last hope', { node: currentNode(), source: 'stone', zoneIndex: 1 });
+});
+
+document.getElementById('btn-pause').addEventListener('click', () => {
+  STATE.paused = !STATE.paused;
+  document.getElementById('btn-pause').textContent = STATE.paused ? 'Resume' : 'Pause';
+  renderAll();
+});
+
+document.getElementById('btn-export').addEventListener('click', exportCollage);
+
+document.getElementById('btn-inspector').addEventListener('click', () => {
+  STATE.mobileLeft = !STATE.mobileLeft;
+  DOM.body.classList.toggle('mobile-left', STATE.mobileLeft);
+});
+
+document.getElementById('btn-log').addEventListener('click', () => {
+  STATE.mobileRight = !STATE.mobileRight;
+  DOM.body.classList.toggle('mobile-right', STATE.mobileRight);
+});
+
+DOM.modeCycle.addEventListener('click', () => {
+  const index = MODE_ORDER.indexOf(STATE.mode);
+  STATE.mode = MODE_ORDER[(index + 1) % MODE_ORDER.length];
+  renderAll();
+});
+
+document.getElementById('stone-submit').addEventListener('click', () => processStone(DOM.stoneInput.value, { source: 'stone' }));
+DOM.stoneInput.addEventListener('keydown', event => {
+  if (event.key === 'Enter') processStone(DOM.stoneInput.value, { source: 'stone' });
+});
+DOM.conjureInput.addEventListener('keydown', event => {
+  if (event.key === 'Enter') document.getElementById('btn-conjure').click();
+});
+
+document.getElementById('btn-conjure').addEventListener('click', () => {
+  const text = DOM.conjureInput.value.trim();
+  if (!text) return;
+  const source = currentNode();
+  if (!source) return;
+  const node = spawnNeighbor(source, text, '#00ff88');
+  DOM.conjureInput.value = '';
+  if (!node) return;
+  processNarrative(node, text, 'stone', Math.floor(Math.random() * ZONES.length));
+  snapshotState();
+  renderAll();
+});
+
+DOM.timeline.addEventListener('input', () => {
+  STATE.paused = true;
+  document.getElementById('btn-pause').textContent = 'Resume';
+  restoreSnapshot(Number(DOM.timeline.value));
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = DOM.threeWrap.clientWidth / DOM.threeWrap.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(DOM.threeWrap.clientWidth, DOM.threeWrap.clientHeight);
+  drawTerrain();
+});
+
+window.addEventListener('keydown', event => {
+  if (event.key === 'Tab') {
+    event.preventDefault();
+    if (window.innerWidth <= 1024) {
+      STATE.mobileLeft = !STATE.mobileLeft;
+      DOM.body.classList.toggle('mobile-left', STATE.mobileLeft);
+    }
+  }
+});
+
+function animatePackets() {
+  for (let i = STATE.packets.length - 1; i >= 0; i -= 1) {
+    const packet = STATE.packets[i];
+    const source = nodeMeshes.get(packet.sourceId);
+    const target = nodeMeshes.get(packet.targetId);
+    if (!source || !target) {
+      if (packet.sprite) {
+        scene.remove(packet.sprite);
+        packet.sprite.material.dispose();
+      }
+      STATE.packets.splice(i, 1);
+      continue;
+    }
+    packet.progress = Math.min(1.04, packet.progress + packet.speed * 0.18);
+    if (!packet.sprite) {
+      const material = new THREE.SpriteMaterial({
+        color: new THREE.Color(packet.color),
+        transparent: true,
+        opacity: 0.9
+      });
+      packet.sprite = new THREE.Sprite(material);
+      packet.sprite.scale.set(2.6, 2.6, 1);
+      scene.add(packet.sprite);
+    }
+    const t = clamp(packet.progress, 0, 1);
+    const sx = source.group.position.x;
+    const sy = source.group.position.y + CONFIG.radius * 0.65;
+    const sz = source.group.position.z;
+    const tx = target.group.position.x;
+    const ty = target.group.position.y + CONFIG.radius * 0.65;
+    const tz = target.group.position.z;
+    packet.sprite.position.set(
+      THREE.MathUtils.lerp(sx, tx, t),
+      THREE.MathUtils.lerp(sy, ty, t) + Math.sin(t * Math.PI) * 9,
+      THREE.MathUtils.lerp(sz, tz, t)
+    );
+    packet.sprite.material.opacity = Math.sin(t * Math.PI);
+  }
+}
+
+function step(ts) {
+  requestAnimationFrame(step);
+  if (!STATE.lastPhysicsAt) {
+    STATE.lastPhysicsAt = ts;
+    STATE.lastMindAt = ts;
+    STATE.lastEcoAt = ts;
+  }
+  if (!STATE.paused && ts - STATE.lastPhysicsAt >= CONFIG.physicsMs) {
+    STATE.lastPhysicsAt = ts;
+    physicsTick();
+  }
+  if (!STATE.paused && ts - STATE.lastMindAt >= CONFIG.mindsMs) {
+    STATE.lastMindAt = ts;
+    runNodeSweep();
+  }
+  if (!STATE.paused && ts - STATE.lastEcoAt >= CONFIG.ecoMs) {
+    STATE.lastEcoAt = ts;
+    runEcologist();
+  }
+  const time = ts / 1000;
+  STATE.nodes.forEach(node => {
+    const mesh = nodeMeshes.get(node.id);
+    if (mesh) {
+      mesh.update(0.016, time, node.id === STATE.selectedNodeId);
+      mesh.syncLabel();
+    }
+  });
+  updateEdges();
+  animatePackets();
+  if (currentNode()) {
+    controls.target.lerp(new THREE.Vector3(currentNode().x, 0, currentNode().z), 0.05);
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+generateWorld(STATE.worldConcept);
+drawTerrain();
+renderAll();
+requestAnimationFrame(step);
+</script>
+</body>
+</html>

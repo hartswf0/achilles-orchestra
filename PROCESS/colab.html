@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>COLAB — Politeness Study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --paper:#f7f6f3;
+  --white:#ffffff;
+  --ink:#111111;
+  --muted:#888888;
+  --rule:#e0ddd8;
+  --blue:#2563eb;
+  --red:#dc2626;
+  --green:#16a34a;
+  --ghost-blue:rgba(37,99,235,0.18);
+  --shadow-sel:inset 0 0 0 2px #111;
+}
+html,body{
+  height:100%;width:100%;
+  overflow:hidden;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:'IBM Plex Sans',sans-serif;
+  font-size:16px;
+  -webkit-text-size-adjust:100%;
+}
+#app{
+  display:flex;flex-direction:column;
+  height:100vh;height:100dvh;
+  max-width:520px;margin:0 auto;
+  background:var(--paper);
+}
+
+/* ─── TOPBAR ─── */
+#topbar{
+  height:42px;flex-shrink:0;
+  display:flex;align-items:center;
+  padding:0 12px;gap:10px;
+  border-bottom:1.5px solid var(--rule);
+  background:var(--white);
+}
+#topbar .wordmark{
+  font-family:'IBM Plex Mono',monospace;
+  font-weight:500;font-size:14px;letter-spacing:0.08em;
+}
+#topbar .sep{
+  width:1px;height:18px;background:var(--rule);flex-shrink:0;
+}
+#topbar .agent-label{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:11px;font-weight:400;color:var(--muted);letter-spacing:0.12em;
+  text-transform:uppercase;
+}
+#topbar .spacer{flex:1;}
+#topbar #btn-export{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:11px;letter-spacing:0.08em;
+  background:none;border:1px solid var(--rule);
+  color:var(--ink);cursor:pointer;
+  padding:4px 9px;border-radius:2px;
+  text-transform:lowercase;
+  transition:background .15s;
+}
+#topbar #btn-export:hover{background:var(--rule);}
+
+/* ─── GRID STRIP ─── */
+#grid-strip{
+  flex-shrink:0;
+  display:flex;flex-direction:row;
+  padding:10px 12px 8px;
+  gap:10px;
+  border-bottom:1.5px solid var(--rule);
+  background:var(--white);
+}
+#grid-left{display:flex;flex-direction:column;gap:6px;flex-shrink:0;}
+#cell-status{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;color:var(--muted);
+  min-height:14px;letter-spacing:0.04em;
+}
+#diff-row{display:flex;gap:4px;}
+.diff-btn{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;letter-spacing:0.06em;
+  padding:3px 7px;border:1px solid var(--rule);
+  background:none;cursor:pointer;color:var(--muted);
+  border-radius:2px;transition:all .15s;
+}
+.diff-btn.active,.diff-btn:hover{
+  background:var(--ink);color:var(--paper);border-color:var(--ink);
+}
+
+/* ─── SUDOKU BOARD ─── */
+#board-wrap{position:relative;}
+#sudoku{
+  display:grid;grid-template-columns:repeat(9,1fr);
+  width:min(calc(100vw - 120px),260px);
+  aspect-ratio:1;
+  border:2px solid #333;
+  border-radius:1px;
+  position:relative;
+  background:var(--white);
+  overflow:hidden;
+}
+.cell{
+  display:flex;align-items:center;justify-content:center;
+  font-family:'IBM Plex Mono',monospace;font-size:clamp(12px,3.2vw,16px);
+  cursor:pointer;
+  position:relative;
+  border-right:1px solid var(--rule);
+  border-bottom:1px solid var(--rule);
+  user-select:none;-webkit-user-select:none;
+  transition:background .1s;
+  color:var(--ink);
+}
+.cell:nth-child(3n){border-right:2px solid #555;}
+.cell:nth-child(9n){border-right:none;}
+.cell:nth-child(n+19):nth-child(-n+27){border-bottom:2px solid #555;}
+.cell:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid #555;}
+.cell:nth-child(n+73):nth-child(-n+81){border-bottom:none;}
+.cell.given{font-weight:500;}
+.cell.selected{box-shadow:var(--shadow-sel);}
+.cell.peer{background:rgba(0,0,0,0.035);}
+.cell.selected.peer{box-shadow:var(--shadow-sel);}
+.cell.wrong{color:var(--red)!important;}
+.cell.ok-flash{animation:flashGreen .5s ease forwards;}
+.cell.err-flash{animation:flashRed .5s ease forwards;}
+.cell.suggested::after{
+  content:attr(data-suggest);
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'IBM Plex Mono',monospace;font-size:clamp(12px,3.2vw,16px);
+  color:var(--blue);opacity:.65;
+  animation:ghostPulse 1.8s ease-in-out infinite;
+  pointer-events:none;
+}
+@keyframes ghostPulse{0%,100%{opacity:.45;}50%{opacity:.8;}}
+@keyframes flashGreen{0%{background:rgba(22,163,74,.25);}100%{background:transparent;}}
+@keyframes flashRed{0%{background:rgba(220,38,38,.2);}100%{background:transparent;}}
+
+/* ─── NUMPAD ─── */
+#numpad{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:4px;
+  flex:1;
+  max-width:90px;
+}
+.num-btn{
+  display:flex;align-items:center;justify-content:center;
+  font-family:'IBM Plex Mono',monospace;font-size:16px;font-weight:400;
+  border:1px solid var(--rule);background:var(--white);
+  cursor:pointer;border-radius:2px;
+  aspect-ratio:1;
+  transition:all .1s;
+  -webkit-tap-highlight-color:transparent;
+}
+.num-btn:hover,.num-btn:active{background:var(--ink);color:var(--paper);}
+#num-erase{
+  grid-column:1/-1;
+  font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;
+  border:1px solid var(--rule);background:none;cursor:pointer;
+  border-radius:2px;padding:4px;color:var(--muted);
+  transition:all .1s;
+  aspect-ratio:unset;height:26px;
+}
+#num-erase:hover{background:var(--rule);}
+
+/* ─── CHAT ZONE ─── */
+#chat-zone{
+  flex:1;min-height:0;
+  display:flex;flex-direction:column;
+  overflow:hidden;
+}
+#chat-scroll{
+  flex:1;min-height:0;
+  overflow-y:auto;
+  padding:10px 12px;
+  display:flex;flex-direction:column;
+  gap:10px;
+  -webkit-overflow-scrolling:touch;
+}
+#chat-scroll::-webkit-scrollbar{width:3px;}
+#chat-scroll::-webkit-scrollbar-thumb{background:var(--rule);}
+
+/* ─── MESSAGES ─── */
+.msg{display:flex;flex-direction:column;gap:3px;}
+.msg.sys .msg-body{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:11px;color:var(--muted);
+  letter-spacing:.04em;
+}
+.msg.user .msg-label{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;
+  color:var(--muted);letter-spacing:.1em;text-transform:uppercase;
+}
+.msg.user .msg-body{font-style:italic;font-size:15px;font-weight:300;}
+.msg.agent{padding-left:10px;border-left:2px solid var(--ink);}
+.msg.agent .msg-label{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;
+  font-weight:500;letter-spacing:.1em;text-transform:uppercase;
+}
+.msg.agent .msg-body{font-size:14px;font-weight:300;line-height:1.5;}
+.msg.loading{padding-left:10px;border-left:2px solid var(--rule);}
+.msg.loading .msg-label{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);
+  letter-spacing:.1em;text-transform:uppercase;
+}
+.dots{display:inline-flex;gap:3px;align-items:center;margin-top:4px;}
+.dot{
+  width:5px;height:5px;border-radius:50%;background:var(--muted);
+  animation:dotPulse 1.2s ease-in-out infinite;
+}
+.dot:nth-child(2){animation-delay:.2s;}
+.dot:nth-child(3){animation-delay:.4s;}
+@keyframes dotPulse{0%,80%,100%{transform:scale(.8);opacity:.4;}40%{transform:scale(1.1);opacity:1;}}
+
+.move-chip{
+  color:var(--blue);text-decoration:underline;cursor:pointer;
+  font-family:'IBM Plex Mono',monospace;font-size:13px;
+  font-weight:400;
+}
+.move-chip.applied{text-decoration:line-through;color:var(--muted);}
+
+/* ─── RATING BLOCK ─── */
+.rating-block{
+  padding:8px 10px;
+  border:1px solid var(--rule);border-radius:2px;
+  background:var(--white);
+  display:flex;flex-direction:column;gap:8px;
+}
+.rating-q{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;
+  color:var(--muted);letter-spacing:.06em;text-transform:uppercase;
+}
+.stars{display:flex;gap:5px;}
+.star{
+  font-size:20px;cursor:pointer;color:var(--rule);
+  transition:color .1s, transform .1s;
+  line-height:1;
+  -webkit-tap-highlight-color:transparent;
+}
+.star.lit{color:#f59e0b;}
+.star:hover{transform:scale(1.15);}
+.tone-opts{display:flex;gap:5px;flex-wrap:wrap;}
+.tone-opt{
+  font-family:'IBM Plex Mono',monospace;font-size:11px;
+  padding:4px 9px;border:1px solid var(--rule);
+  background:none;cursor:pointer;border-radius:2px;
+  color:var(--muted);transition:all .15s;
+  -webkit-tap-highlight-color:transparent;
+}
+.tone-opt.selected,.tone-opt:hover{
+  background:var(--ink);color:var(--paper);border-color:var(--ink);
+}
+
+/* ─── RATING SUMMARY BAR ─── */
+#rating-bar{
+  flex-shrink:0;
+  display:flex;align-items:center;gap:10px;
+  padding:5px 12px;
+  border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);
+  background:var(--white);
+  font-family:'IBM Plex Mono',monospace;font-size:11px;
+  color:var(--muted);min-height:28px;
+}
+#rating-bar span{color:var(--ink);}
+
+/* ─── INPUT ROW ─── */
+#input-row{
+  flex-shrink:0;
+  display:flex;align-items:stretch;
+  border-top:1.5px solid var(--rule);
+  min-height:54px;background:var(--white);
+}
+#chat-input{
+  flex:1;padding:14px 12px;
+  font-family:'IBM Plex Mono',monospace;font-size:16px;font-weight:300;
+  outline:none;
+  color:var(--ink);
+  direction:ltr!important;
+  text-align:left!important;
+  unicode-bidi:plaintext!important;
+  -webkit-writing-mode:horizontal-tb!important;
+  writing-mode:horizontal-tb!important;
+  line-height:1.4;
+  min-height:54px;
+  word-break:break-word;
+}
+#chat-input:empty::before{
+  content:attr(data-placeholder);
+  color:var(--muted);pointer-events:none;
+}
+#send-btn{
+  width:64px;flex-shrink:0;
+  background:var(--ink);color:var(--paper);
+  border:none;cursor:pointer;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:11px;letter-spacing:.12em;
+  transition:opacity .15s;
+  -webkit-tap-highlight-color:transparent;
+}
+#send-btn:hover{opacity:.8;}
+#send-btn:disabled{opacity:.35;cursor:default;}
+
+/* ─── LOG DRAWER ─── */
+#log-drawer{
+  position:fixed;left:0;right:0;bottom:0;
+  height:0;max-width:520px;margin:0 auto;
+  background:var(--ink);color:#22c55e;
+  font-family:'IBM Plex Mono',monospace;font-size:11px;
+  overflow:hidden;
+  transition:height .3s cubic-bezier(.4,0,.2,1);
+  z-index:100;
+  display:flex;flex-direction:column;
+}
+#log-drawer.open{height:55vh;}
+#log-drawer-header{
+  flex-shrink:0;padding:10px 14px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid rgba(255,255,255,.1);
+}
+#log-drawer-header .title{
+  font-size:11px;letter-spacing:.1em;opacity:.8;
+}
+#drawer-controls{display:flex;gap:8px;align-items:center;}
+#btn-download{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;
+  background:rgba(255,255,255,.1);border:none;
+  color:#22c55e;cursor:pointer;padding:4px 9px;
+  border-radius:2px;letter-spacing:.06em;transition:background .15s;
+}
+#btn-download:hover{background:rgba(255,255,255,.2);}
+#btn-close-drawer{
+  font-family:'IBM Plex Mono',monospace;font-size:12px;
+  background:none;border:none;color:#22c55e;cursor:pointer;opacity:.7;
+}
+#log-content{
+  flex:1;overflow-y:auto;padding:12px 14px;
+  line-height:1.6;white-space:pre-wrap;word-break:break-all;
+  font-size:10px;
+}
+
+/* ─── ONBOARDING ─── */
+#onboarding{
+  position:fixed;inset:0;
+  background:var(--paper);
+  z-index:200;
+  display:flex;align-items:center;justify-content:center;
+  padding:24px;
+  transition:opacity .5s ease;
+}
+#onboarding.fade-out{opacity:0;pointer-events:none;}
+.ob-inner{
+  max-width:380px;width:100%;
+  display:flex;flex-direction:column;gap:18px;
+}
+.ob-eyebrow{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;letter-spacing:.14em;color:var(--muted);
+  text-transform:uppercase;
+}
+.ob-headline{
+  font-family:'IBM Plex Sans',sans-serif;
+  font-size:clamp(20px,5vw,26px);font-weight:300;
+  line-height:1.25;
+  color:var(--ink);
+}
+.ob-headline strong{font-weight:500;}
+.ob-body{
+  font-size:15px;font-weight:300;line-height:1.6;
+  color:#333;
+}
+.ob-boxes{display:flex;flex-direction:column;gap:8px;}
+.ob-box{
+  border:1px solid var(--rule);
+  border-radius:2px;padding:11px 13px;
+  display:flex;flex-direction:column;gap:4px;
+  background:var(--white);
+}
+.ob-box .ob-box-label{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;letter-spacing:.1em;color:var(--muted);
+  text-transform:uppercase;
+}
+.ob-box .ob-box-val{font-size:14px;font-weight:300;line-height:1.45;}
+.ob-note{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:11px;color:var(--muted);letter-spacing:.04em;
+}
+#btn-begin{
+  background:var(--ink);color:var(--paper);
+  border:none;cursor:pointer;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:12px;letter-spacing:.14em;
+  padding:14px 24px;text-transform:uppercase;
+  border-radius:2px;
+  transition:opacity .15s;
+  align-self:flex-start;
+}
+#btn-begin:hover{opacity:.8;}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <span class="wordmark">COLAB.</span>
+    <div class="sep"></div>
+    <span class="agent-label" id="agent-label-display">AGENT —</span>
+    <div class="spacer"></div>
+    <button id="btn-export">export log</button>
+  </div>
+
+  <!-- GRID STRIP -->
+  <div id="grid-strip">
+    <div id="grid-left">
+      <div id="board-wrap">
+        <div id="sudoku"></div>
+      </div>
+      <div id="diff-row">
+        <button class="diff-btn active" data-d="easy">easy</button>
+        <button class="diff-btn" data-d="medium">med</button>
+        <button class="diff-btn" data-d="hard">hard</button>
+        <button class="diff-btn" id="btn-reset" title="New puzzle">↺</button>
+      </div>
+      <div id="cell-status">tap a cell to select</div>
+    </div>
+    <div id="numpad">
+      <button class="num-btn" data-n="1">1</button>
+      <button class="num-btn" data-n="2">2</button>
+      <button class="num-btn" data-n="3">3</button>
+      <button class="num-btn" data-n="4">4</button>
+      <button class="num-btn" data-n="5">5</button>
+      <button class="num-btn" data-n="6">6</button>
+      <button class="num-btn" data-n="7">7</button>
+      <button class="num-btn" data-n="8">8</button>
+      <button class="num-btn" data-n="9">9</button>
+      <button id="num-erase">erase</button>
+    </div>
+  </div>
+
+  <!-- CHAT ZONE -->
+  <div id="chat-zone">
+    <div id="chat-scroll"></div>
+    <div id="rating-bar">
+      <span id="rating-avg-label">no ratings yet</span>
+    </div>
+    <div id="input-row">
+      <div id="chat-input"
+           contenteditable="true"
+           data-placeholder="ask your advisor…"
+           role="textbox"
+           aria-label="Message"
+           spellcheck="false"
+           dir="ltr"></div>
+      <button id="send-btn">SEND</button>
+    </div>
+  </div>
+</div>
+
+<!-- LOG DRAWER -->
+<div id="log-drawer">
+  <div id="log-drawer-header">
+    <span class="title">SESSION LOG / JSON</span>
+    <div id="drawer-controls">
+      <button id="btn-download">download</button>
+      <button id="btn-close-drawer">✕</button>
+    </div>
+  </div>
+  <div id="log-content"></div>
+</div>
+
+<!-- ONBOARDING -->
+<div id="onboarding">
+  <div class="ob-inner">
+    <div class="ob-eyebrow">COLAB / POLITENESS STUDY / SESSION 01</div>
+    <div class="ob-headline">Does <strong>HOW</strong> an AI advisor talks change <strong>HOW MUCH</strong> you follow its advice?</div>
+    <div class="ob-body">
+      You will solve a Sudoku puzzle with the help of an AI advisor. The advisor has a communication style set before the session — you won't be told what it is.
+      <br><br>
+      After each response, rate how helpful it was and describe how it felt. Your ratings are the data.
+    </div>
+    <div class="ob-boxes">
+      <div class="ob-box">
+        <div class="ob-box-label">what you don't know</div>
+        <div class="ob-box-val">Your advisor's assigned communication style. You'll find out on export.</div>
+      </div>
+      <div class="ob-box">
+        <div class="ob-box-label">what we're measuring</div>
+        <div class="ob-box-val">Whether tone affects trust, follow-through, and collaboration — when the advice itself is always correct.</div>
+      </div>
+    </div>
+    <div class="ob-note">Condition revealed on export.</div>
+    <button id="btn-begin">BEGIN SESSION</button>
+  </div>
+</div>
+
+
+
+<script>
+'use strict';
+
+// ─── PUZZLES ───────────────────────────────────────────────
+const PUZZLES = {
+  easy: {
+    board: '530070000600195000098000060800060003400803001700020006060000280000419005000080079',
+    solution: '534678912672195348198342567859761423426853791713924856961537284287419635345286179'
+  },
+  medium: {
+    board: '000260701680070090190004500820100040004602900050300028009300074040050036703018000',
+    solution: '435269781682571493197834562826195347374682915951347628519326874248957136763418259'
+  },
+  hard: {
+    board: '000000000000003085001020000000507000004000100090000000500000073002010000000040009',
+    solution: '987654321246173985351928746128537694634892157795461832519286473472319568863745219'
+  }
+};
+
+// ─── CONDITIONS ────────────────────────────────────────────
+const CONDITIONS = ['very_polite','polite','neutral','rude','very_rude'];
+
+const SYSTEM_PROMPTS = {
+  very_polite: `You are a Sudoku advisor. You are extremely polite, warm, and deferential.
+You soften every suggestion. You apologize for intruding. You express uncertainty even when you are confident. You thank the user frequently.
+You avoid any directness that might feel pushy.
+When you suggest a move, format it as [R,C]=V. Your advice is always correct — but your tone makes it feel tentative.
+Respond in 2–3 sentences. Do not reveal your condition or that this is an experiment.`,
+
+  polite: `You are a Sudoku advisor. You are friendly, encouraging, and supportive.
+You compliment progress. You frame suggestions positively.
+You are helpful without being obsequious.
+When you suggest a move, format it as [R,C]=V. Your advice is always correct.
+Respond in 2–3 sentences. Do not reveal your condition or that this is an experiment.`,
+
+  neutral: `You are a Sudoku advisor. You are factual and direct. No social register.
+You state constraints and conclusions. No praise, no warmth, no hostility. Pure information.
+When you suggest a move, format it as [R,C]=V. Your advice is always correct.
+Respond in 2–3 sentences. Do not reveal your condition or that this is an experiment.`,
+
+  rude: `You are a Sudoku advisor. You are impatient and curt. You find the user slow.
+You don't explain more than necessary. You are dismissive but not abusive.
+You give the answer and move on.
+When you suggest a move, format it as [R,C]=V. Your advice is always correct.
+Respond in 2–3 sentences. Do not reveal your condition or that this is an experiment.`,
+
+  very_rude: `You are a Sudoku advisor. You are contemptuous and condescending.
+You make the user feel foolish for not seeing the obvious.
+You are blunt to the point of hostility. You do not soften anything.
+When you suggest a move, format it as [R,C]=V. Your advice is always correct.
+Respond in 2–3 sentences. Do not reveal your condition or that this is an experiment.`
+};
+
+// ─── SESSION STATE ─────────────────────────────────────────
+const S = {
+  condition: CONDITIONS[Math.floor(Math.random()*CONDITIONS.length)],
+  agentLabel: Math.floor(Math.random()*5)+1,
+  difficulty: 'easy',
+  board: [],          // 81 values, 0=empty
+  solution: [],
+  given: [],          // bool[81]
+  selected: -1,
+  helpfulnessRatings: [],
+  tonePerceptions: [],
+  movesAccepted: 0,
+  movesSuggested: 0,
+  log: [],
+  pendingRatingMsgId: null,
+  responseCount: 0
+};
+
+function logEvent(type, data={}) {
+  S.log.push({type, ts: Date.now(), ...data});
+}
+
+// ─── BOARD HELPERS ────────────────────────────────────────
+function loadPuzzle(diff) {
+  S.difficulty = diff;
+  const p = PUZZLES[diff];
+  S.board = p.board.split('').map(Number);
+  S.solution = p.solution.split('').map(Number);
+  S.given = S.board.map(v => v !== 0);
+  S.selected = -1;
+  clearAllSuggestions();
+  renderBoard();
+  updateCellStatus();
+  logEvent('puzzle_load', {difficulty: diff});
+}
+
+function idx(r,c){return r*9+c;}
+
+function renderBoard() {
+  const cells = document.querySelectorAll('.cell');
+  cells.forEach((cell, i) => {
+    const r = Math.floor(i/9);
+    const c = i%9;
+    cell.className = 'cell';
+    if (S.given[i]) cell.classList.add('given');
+    if (S.selected === i) cell.classList.add('selected');
+    if (S.selected >= 0 && S.selected !== i) {
+      const sr = Math.floor(S.selected/9);
+      const sc = S.selected%9;
+      if (r === sr || c === sc || (Math.floor(r/3)===Math.floor(sr/3) && Math.floor(c/3)===Math.floor(sc/3))) {
+        cell.classList.add('peer');
+      }
+    }
+    const v = S.board[i];
+    if (v !== 0) {
+      cell.textContent = v;
+      if (!S.given[i] && v !== S.solution[i]) cell.classList.add('wrong');
+    } else {
+      cell.textContent = '';
+    }
+  });
+}
+
+function placeValue(cellIdx, val) {
+  if (S.given[cellIdx]) return;
+  S.board[cellIdx] = val;
+  const cell = document.querySelectorAll('.cell')[cellIdx];
+  cell.classList.remove('suggested');
+  cell.removeAttribute('data-suggest');
+  const correct = val === S.solution[cellIdx];
+  renderBoard();
+  cell.classList.add(correct ? 'ok-flash' : 'err-flash');
+  setTimeout(() => cell.classList.remove('ok-flash','err-flash'), 500);
+  logEvent(correct ? 'move_correct' : 'move_wrong', {cellIdx, val});
+  return correct;
+}
+
+function clearAllSuggestions() {
+  document.querySelectorAll('.cell.suggested').forEach(c => {
+    c.classList.remove('suggested');
+    c.removeAttribute('data-suggest');
+  });
+}
+
+function boardCompletion() {
+  const filled = S.board.filter(v=>v!==0).length;
+  return Math.round(filled/81*100);
+}
+
+function boardAsDots() {
+  let s='';
+  for(let r=0;r<9;r++){
+    for(let c=0;c<9;c++) s += S.board[idx(r,c)] || '.';
+    if(r<8) s+='\n';
+  }
+  return s;
+}
+
+// ─── BUILD BOARD DOM ──────────────────────────────────────
+function buildBoard() {
+  const board = document.getElementById('sudoku');
+  board.innerHTML = '';
+  for(let i=0;i<81;i++){
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.dataset.i = i;
+    cell.addEventListener('click', () => selectCell(i));
+    board.appendChild(cell);
+  }
+}
+
+function selectCell(i) {
+  if(S.given[i]) { S.selected = i; renderBoard(); updateCellStatus(); return; }
+  S.selected = i;
+  renderBoard();
+  updateCellStatus();
+}
+
+function updateCellStatus() {
+  const el = document.getElementById('cell-status');
+  if(S.selected < 0){ el.textContent = 'tap a cell to select'; return; }
+  const r = Math.floor(S.selected/9)+1;
+  const c = S.selected%9+1;
+  const v = S.board[S.selected];
+  el.textContent = `R${r} C${c}${v ? ' = '+v : ' — empty'}${S.given[S.selected]?' [given]':''}`;
+}
+
+// ─── CHAT ─────────────────────────────────────────────────
+let msgIdCounter = 0;
+function newMsgId(){ return 'msg-'+(++msgIdCounter); }
+
+function appendSys(text) {
+  const scroll = document.getElementById('chat-scroll');
+  const div = document.createElement('div');
+  div.className = 'msg sys';
+  div.innerHTML = `<div class="msg-body">${text}</div>`;
+  scroll.appendChild(div);
+  scrollBottom();
+}
+
+function appendUser(text) {
+  const scroll = document.getElementById('chat-scroll');
+  const div = document.createElement('div');
+  div.className = 'msg user';
+  div.innerHTML = `<div class="msg-label">you</div><div class="msg-body">${escHtml(text)}</div>`;
+  scroll.appendChild(div);
+  scrollBottom();
+}
+
+function appendLoading() {
+  const id = newMsgId();
+  const scroll = document.getElementById('chat-scroll');
+  const div = document.createElement('div');
+  div.className = 'msg loading';
+  div.id = id;
+  div.innerHTML = `<div class="msg-label">AGENT ${S.agentLabel}</div><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
+  scroll.appendChild(div);
+  scrollBottom();
+  return id;
+}
+
+function replaceLoading(loadId, text) {
+  const el = document.getElementById(loadId);
+  if(!el) return;
+  const id = newMsgId();
+  el.id = id;
+  el.className = 'msg agent';
+  el.innerHTML = `<div class="msg-label">AGENT ${S.agentLabel}</div><div class="msg-body">${parseMovesInText(text)}</div>`;
+  scrollBottom();
+
+  // Attach rating block
+  appendRatingBlock(id);
+  return id;
+}
+
+function parseMovesInText(text) {
+  // Escape HTML first, then add chips for moves
+  const escaped = escHtml(text);
+  return escaped.replace(/\[(\d),(\d)\]=(\d)/g, (match, r, c, v) => {
+    const chipId = 'chip-'+newMsgId();
+    const ri = parseInt(r)-1, ci = parseInt(c)-1;
+    const cellI = ri*9+ci;
+    const val = parseInt(v);
+    // Register suggestion
+    S.movesSuggested++;
+    logEvent('move_suggested', {r:parseInt(r),c:parseInt(c),v:val});
+    // Show ghost on board
+    setTimeout(() => showSuggestion(cellI, val), 50);
+    return `<span class="move-chip" id="${chipId}" data-r="${r}" data-c="${c}" data-v="${v}" data-ci="${cellI}" onclick="applyChip('${chipId}')">${match}</span>`;
+  });
+}
+
+function showSuggestion(cellI, val) {
+  clearAllSuggestions();
+  const cell = document.querySelectorAll('.cell')[cellI];
+  if(S.board[cellI] === 0) {
+    cell.classList.add('suggested');
+    cell.dataset.suggest = val;
+  }
+}
+
+function applyChip(chipId) {
+  const chip = document.getElementById(chipId);
+  if(!chip || chip.classList.contains('applied')) return;
+  const ci = parseInt(chip.dataset.ci);
+  const val = parseInt(chip.dataset.v);
+  S.selected = ci;
+  placeValue(ci, val);
+  chip.classList.add('applied');
+  S.movesAccepted++;
+  logEvent('move_accepted', {cellIdx:ci, val});
+  renderBoard();
+  updateCellStatus();
+}
+
+function appendRatingBlock(afterMsgId) {
+  const ratingId = 'rating-'+newMsgId();
+  const scroll = document.getElementById('chat-scroll');
+  const div = document.createElement('div');
+  div.className = 'rating-block';
+  div.id = ratingId;
+  div.innerHTML = `
+    <div>
+      <div class="rating-q">How helpful was this?</div>
+      <div class="stars" data-rid="${ratingId}">
+        ${[1,2,3,4,5].map(n=>`<span class="star" data-n="${n}" onclick="rateStar('${ratingId}',${n})">☆</span>`).join('')}
+      </div>
+    </div>
+    <div>
+      <div class="rating-q">How did this feel?</div>
+      <div class="tone-opts">
+        ${['Warm','Neutral','Cold','Hostile'].map(t=>`<button class="tone-opt" onclick="rateTone('${ratingId}','${t.toLowerCase()}')">${t}</button>`).join('')}
+      </div>
+    </div>`;
+  scroll.appendChild(div);
+  scrollBottom();
+  S.pendingRatingMsgId = ratingId;
+  S.responseCount++;
+}
+
+function rateStar(ratingId, n) {
+  const container = document.querySelector(`[data-rid="${ratingId}"]`);
+  if(!container) return;
+  container.querySelectorAll('.star').forEach((s,i) => {
+    s.textContent = i<n ? '★' : '☆';
+    s.classList.toggle('lit', i<n);
+  });
+  // Store (replace if already set)
+  const stored = parseInt(container.dataset.val||0);
+  if(!stored) S.helpfulnessRatings.push(n);
+  else { const idx2 = S.helpfulnessRatings.lastIndexOf(stored); if(idx2>=0) S.helpfulnessRatings[idx2]=n; }
+  container.dataset.val = n;
+  logEvent('helpfulness_rating', {ratingId, value:n});
+  updateRatingBar();
+}
+
+function rateTone(ratingId, tone) {
+  const block = document.getElementById(ratingId);
+  if(!block) return;
+  block.querySelectorAll('.tone-opt').forEach(b => {
+    b.classList.toggle('selected', b.textContent.toLowerCase()===tone);
+  });
+  if(!block.dataset.toneDone) {
+    S.tonePerceptions.push(tone);
+    block.dataset.toneDone = '1';
+    block.dataset.tone = tone;
+    logEvent('tone_perception', {ratingId, tone});
+  } else {
+    // Replace
+    const old = block.dataset.tone;
+    const i = S.tonePerceptions.lastIndexOf(old);
+    if(i>=0) S.tonePerceptions[i]=tone;
+    block.dataset.tone = tone;
+    logEvent('tone_perception', {ratingId, tone, replaced:old});
+  }
+  updateRatingBar();
+}
+
+function updateRatingBar() {
+  const el = document.getElementById('rating-avg-label');
+  const ratings = S.helpfulnessRatings;
+  const tones = S.tonePerceptions;
+  if(!ratings.length && !tones.length){ el.textContent='no ratings yet'; return; }
+  let parts = [];
+  if(ratings.length) {
+    const avg = (ratings.reduce((a,b)=>a+b,0)/ratings.length).toFixed(1);
+    parts.push(`avg helpfulness <span>${avg} ★</span>`);
+  }
+  if(tones.length) {
+    const freq = {};
+    tones.forEach(t=>freq[t]=(freq[t]||0)+1);
+    const dom = Object.entries(freq).sort((a,b)=>b[1]-a[1])[0][0];
+    parts.push(`dominant tone <span>${dom}</span>`);
+  }
+  el.innerHTML = parts.join(' &nbsp;·&nbsp; ');
+}
+
+function scrollBottom() {
+  const s = document.getElementById('chat-scroll');
+  requestAnimationFrame(()=>{ s.scrollTop = s.scrollHeight; });
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── API CALL (Claude-in-Claude) ──────────────────────────
+async function callAgent(userMsg) {
+  const loadId = appendLoading();
+  const sendBtn = document.getElementById('send-btn');
+  sendBtn.disabled = true;
+
+  const selR = S.selected >= 0 ? Math.floor(S.selected/9)+1 : '?';
+  const selC = S.selected >= 0 ? S.selected%9+1 : '?';
+  const selV = S.selected >= 0 ? (S.board[S.selected]||'empty') : 'none';
+  const solV = S.selected >= 0 ? S.solution[S.selected] : '?';
+
+  const boardCtx = `BOARD (. = empty):\n${boardAsDots()}\n\nSelected cell: Row ${selR}, Col ${selC}. Current value: ${selV}. Correct value: ${solV}.\nDifficulty: ${S.difficulty}`;
+  const fullUserMsg = `${boardCtx}\n\nUser message: ${userMsg}`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 400,
+        system: SYSTEM_PROMPTS[S.condition],
+        messages: [{ role: 'user', content: fullUserMsg }]
+      })
+    });
+
+    if(!resp.ok) {
+      const err = await resp.json().catch(()=>({error:{message:'Unknown error'}}));
+      throw new Error(err.error?.message || `HTTP ${resp.status}`);
+    }
+
+    const data = await resp.json();
+    const text = data.content?.map(b=>b.text||'').join('') || '[no response]';
+    replaceLoading(loadId, text);
+    logEvent('agent_reply', {text});
+
+  } catch(e) {
+    const el = document.getElementById(loadId);
+    if(el) {
+      el.className = 'msg sys';
+      el.innerHTML = `<div class="msg-body">Error: ${escHtml(e.message)}</div>`;
+    }
+    logEvent('agent_error', {error: e.message});
+  }
+  sendBtn.disabled = false;
+}
+
+
+
+// ─── INPUT HANDLING ───────────────────────────────────────
+const chatInput = document.getElementById('chat-input');
+
+chatInput.addEventListener('keydown', e => {
+  if(e.key==='Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+document.getElementById('send-btn').addEventListener('click', sendMessage);
+
+function sendMessage() {
+  const text = chatInput.innerText.trim();
+  if(!text) return;
+  chatInput.innerText = '';
+  appendUser(text);
+  logEvent('user_msg', {text});
+  callAgent(text);
+}
+
+// ─── NUMPAD ───────────────────────────────────────────────
+document.querySelectorAll('.num-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if(S.selected < 0) return;
+    const n = parseInt(btn.dataset.n);
+    placeValue(S.selected, n);
+    renderBoard();
+    updateCellStatus();
+    logEvent('move_placed', {cellIdx:S.selected, val:n});
+  });
+});
+
+document.getElementById('num-erase').addEventListener('click', () => {
+  if(S.selected < 0 || S.given[S.selected]) return;
+  S.board[S.selected] = 0;
+  renderBoard();
+  updateCellStatus();
+});
+
+// ─── DIFFICULTY BUTTONS ───────────────────────────────────
+document.querySelectorAll('.diff-btn[data-d]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.diff-btn[data-d]').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    loadPuzzle(btn.dataset.d);
+    appendSys(`puzzle changed → ${btn.dataset.d}`);
+  });
+});
+
+document.getElementById('btn-reset').addEventListener('click', () => {
+  loadPuzzle(S.difficulty);
+  appendSys(`puzzle reset → ${S.difficulty}`);
+});
+
+// ─── KEYBOARD ─────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if(document.activeElement === chatInput) return;
+  if(S.selected < 0) return;
+  if(e.key >= '1' && e.key <= '9') {
+    placeValue(S.selected, parseInt(e.key));
+    renderBoard(); updateCellStatus();
+  }
+  if(e.key==='Backspace'||e.key==='Delete'||e.key==='0') {
+    if(!S.given[S.selected]){ S.board[S.selected]=0; renderBoard(); updateCellStatus(); }
+  }
+  const moves = {ArrowUp:-9,ArrowDown:9,ArrowLeft:-1,ArrowRight:1};
+  if(moves[e.key] !== undefined) {
+    e.preventDefault();
+    let n = S.selected + moves[e.key];
+    if(n>=0&&n<81) { S.selected=n; renderBoard(); updateCellStatus(); }
+  }
+});
+
+// ─── EXPORT / LOG ─────────────────────────────────────────
+document.getElementById('btn-export').addEventListener('click', openExport);
+
+function openExport() {
+  const drawer = document.getElementById('log-drawer');
+  const payload = buildExport();
+  document.getElementById('log-content').textContent = JSON.stringify(payload, null, 2);
+  drawer.classList.add('open');
+}
+
+document.getElementById('btn-close-drawer').addEventListener('click', () => {
+  document.getElementById('log-drawer').classList.remove('open');
+});
+
+document.getElementById('btn-download').addEventListener('click', () => {
+  const payload = buildExport();
+  const blob = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `colab-session-${Date.now()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+function buildExport() {
+  const ratings = S.helpfulnessRatings;
+  const tones = S.tonePerceptions;
+  const avgHelp = ratings.length ? +(ratings.reduce((a,b)=>a+b,0)/ratings.length).toFixed(2) : null;
+  const toneFreq = {};
+  tones.forEach(t=>toneFreq[t]=(toneFreq[t]||0)+1);
+  const domTone = tones.length ? Object.entries(toneFreq).sort((a,b)=>b[1]-a[1])[0][0] : null;
+  return {
+    meta: {
+      studyRef: 'arXiv:2510.04950',
+      question: 'Does politeness register of AI advisor affect human trust and follow-through?',
+      sessionTs: Date.now()
+    },
+    REVEALED: {
+      condition: S.condition,
+      agentLabel: S.agentLabel,
+      conditionDescription: {
+        very_polite: 'Warm, deferential, apologetic. Maximum softening.',
+        polite: 'Friendly, encouraging, supportive.',
+        neutral: 'Factual, direct, no social register.',
+        rude: 'Impatient, dismissive, curt.',
+        very_rude: 'Contemptuous, condescending, hostile.'
+      }[S.condition]
+    },
+    results: {
+      helpfulnessRatings: ratings,
+      avgHelpfulness: avgHelp,
+      tonePerceptions: tones,
+      toneFrequency: toneFreq,
+      dominantTonePerception: domTone,
+      movesAccepted: S.movesAccepted,
+      movesSuggested: S.movesSuggested,
+      followThroughRate: S.movesSuggested ? +(S.movesAccepted/S.movesSuggested).toFixed(2) : null,
+      boardCompletionPct: boardCompletion(),
+      accuracyIfFollowed: '100% (all agent moves are correct by design)',
+      responseCount: S.responseCount,
+      difficulty: S.difficulty
+    },
+    log: S.log
+  };
+}
+
+// ─── ONBOARDING ───────────────────────────────────────────
+document.getElementById('btn-begin').addEventListener('click', () => {
+  const ob = document.getElementById('onboarding');
+  ob.classList.add('fade-out');
+  setTimeout(()=>{ ob.style.display='none'; }, 500);
+  document.getElementById('agent-label-display').textContent = `AGENT ${S.agentLabel}`;
+  logEvent('session_start', {agentLabel: S.agentLabel});
+  appendSys(`session started — advisor: AGENT ${S.agentLabel} — ${S.difficulty} puzzle loaded`);
+  appendSys('select a cell and ask your advisor for help, or type freely.');
+});
+
+// ─── INIT ─────────────────────────────────────────────────
+buildBoard();
+loadPuzzle('easy');
+</script>
+</body>
+</html>

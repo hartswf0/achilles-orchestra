@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>COLAB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --paper:#f7f6f3; --white:#fff; --ink:#111; --muted:#888; --rule:#e0ddd8;
+  --blue:#2563eb; --red:#dc2626; --green:#16a34a; --amber:#f59e0b;
+  --shadow-sel:inset 0 0 0 2.5px var(--ink);
+  --r:2px;
+}
+html,body{height:100%;width:100%;overflow:hidden;background:var(--paper);color:var(--ink);font-family:'IBM Plex Sans',sans-serif;font-size:16px;-webkit-text-size-adjust:100%;}
+
+/* ── SCREEN SYSTEM ── */
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--paper);transition:opacity .3s ease,transform .3s ease;overflow:hidden;}
+.screen.hidden{opacity:0;pointer-events:none;transform:translateY(14px);}
+
+/* ─────────────────────────────────────────────
+   WELCOME SCREEN
+───────────────────────────────────────────── */
+#screen-welcome{align-items:center;justify-content:center;padding:28px 24px;}
+.wlc-inner{width:100%;max-width:400px;display:flex;flex-direction:column;gap:20px;}
+.wlc-logo{font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:22px;letter-spacing:.12em;}
+.wlc-logo sup{font-size:10px;color:var(--muted);letter-spacing:.06em;vertical-align:top;margin-top:4px;font-weight:300;}
+.wlc-rule{height:1.5px;background:var(--rule);}
+.wlc-q{font-size:clamp(18px,4.5vw,24px);font-weight:300;line-height:1.3;color:var(--ink);}
+.wlc-q strong{font-weight:500;}
+.wlc-sub{font-size:14px;font-weight:300;color:#555;line-height:1.55;}
+.wlc-game-label{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);}
+.wlc-games{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.game-card{
+  display:flex;flex-direction:column;gap:8px;
+  padding:16px 14px;border:1.5px solid var(--rule);border-radius:var(--r);
+  background:var(--white);cursor:pointer;transition:all .15s;
+  text-align:left;
+}
+.game-card:hover,.game-card:active{border-color:var(--ink);background:var(--ink);}
+.game-card:hover .gc-icon,.game-card:active .gc-icon,
+.game-card:hover .gc-name,.game-card:active .gc-name,
+.game-card:hover .gc-desc,.game-card:active .gc-desc{color:var(--paper);}
+.gc-icon{font-size:22px;line-height:1;}
+.gc-name{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;}
+.gc-desc{font-size:12px;font-weight:300;color:var(--muted);line-height:1.4;}
+.wlc-ref{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:.04em;border-top:1px solid var(--rule);padding-top:12px;}
+
+/* ─────────────────────────────────────────────
+   SETUP SCREEN
+───────────────────────────────────────────── */
+#screen-setup{overflow-y:auto;}
+.setup-inner{max-width:420px;width:100%;margin:0 auto;padding:0 20px 40px;}
+.setup-header{
+  display:flex;align-items:center;gap:12px;
+  padding:14px 0 18px;
+  position:sticky;top:0;background:var(--paper);z-index:10;
+  border-bottom:1px solid var(--rule);margin-bottom:24px;
+}
+.setup-back{
+  font-family:'IBM Plex Mono',monospace;font-size:11px;
+  background:none;border:1px solid var(--rule);color:var(--muted);
+  cursor:pointer;padding:5px 10px;border-radius:var(--r);letter-spacing:.06em;
+  transition:all .15s;
+}
+.setup-back:hover{border-color:var(--ink);color:var(--ink);}
+.setup-game-name{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;}
+.setup-section{margin-bottom:24px;}
+.setup-label{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;}
+.option-row{display:flex;gap:6px;flex-wrap:wrap;}
+.opt-btn{
+  font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.06em;
+  padding:7px 14px;border:1.5px solid var(--rule);border-radius:var(--r);
+  background:none;cursor:pointer;color:var(--muted);transition:all .15s;
+  -webkit-tap-highlight-color:transparent;
+}
+.opt-btn.sel{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+.opt-btn:hover:not(.sel){border-color:#999;color:var(--ink);}
+.condition-cards{display:flex;flex-direction:column;gap:5px;}
+.cond-card{
+  display:flex;align-items:center;gap:12px;
+  padding:10px 13px;border:1.5px solid var(--rule);border-radius:var(--r);
+  background:var(--white);cursor:pointer;transition:all .15s;
+  -webkit-tap-highlight-color:transparent;
+}
+.cond-card.sel{border-color:var(--ink);background:var(--ink);}
+.cond-card.sel .cc-name,.cond-card.sel .cc-desc{color:var(--paper);}
+.cond-radio{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--rule);flex-shrink:0;transition:all .15s;}
+.cond-card.sel .cond-radio{background:var(--paper);border-color:var(--paper);}
+.cc-text{display:flex;flex-direction:column;gap:2px;}
+.cc-name{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);}
+.cc-desc{font-size:12px;font-weight:300;color:var(--muted);line-height:1.35;}
+.setup-begin{
+  width:100%;padding:16px;
+  background:var(--ink);color:var(--paper);border:none;cursor:pointer;
+  font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.14em;
+  text-transform:uppercase;border-radius:var(--r);margin-top:8px;
+  transition:opacity .15s;
+}
+.setup-begin:hover{opacity:.8;}
+
+/* ─────────────────────────────────────────────
+   GAME SCREEN
+───────────────────────────────────────────── */
+#screen-game{background:var(--paper);}
+#game-header{
+  height:44px;flex-shrink:0;
+  display:flex;align-items:center;padding:0 12px;gap:8px;
+  border-bottom:1.5px solid var(--rule);background:var(--white);
+}
+#game-header .logo{font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:13px;letter-spacing:.08em;}
+.gh-sep{width:1px;height:16px;background:var(--rule);}
+#game-title-chip{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;}
+.gh-spacer{flex:1;}
+#agent-chip{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;
+  color:var(--muted);letter-spacing:.1em;text-transform:uppercase;
+  border:1px solid var(--rule);padding:3px 8px;border-radius:var(--r);
+}
+#btn-end-session{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.06em;
+  background:none;border:1px solid var(--rule);color:var(--muted);
+  cursor:pointer;padding:3px 8px;border-radius:var(--r);transition:all .15s;
+}
+#btn-end-session:hover{border-color:var(--ink);color:var(--ink);}
+
+/* ── BOARD AREA ── */
+#board-area{
+  flex:1;min-height:0;
+  display:flex;flex-direction:column;
+  align-items:center;
+  padding:12px 12px 8px;
+  gap:8px;
+  overflow:hidden;
+}
+#board-container{
+  flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  width:100%;
+}
+
+/* SUDOKU BOARD */
+#sudoku-board{
+  display:grid;grid-template-columns:repeat(9,1fr);
+  border:2px solid #333;border-radius:1px;background:var(--white);overflow:hidden;
+}
+.sdk-cell{
+  display:flex;align-items:center;justify-content:center;
+  font-family:'IBM Plex Mono',monospace;
+  cursor:pointer;position:relative;
+  border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);
+  user-select:none;-webkit-user-select:none;
+  transition:background .08s;color:var(--ink);
+  aspect-ratio:1;
+}
+.sdk-cell:nth-child(3n){border-right:1.5px solid #777;}
+.sdk-cell:nth-child(9n){border-right:none;}
+.sdk-cell:nth-child(n+19):nth-child(-n+27){border-bottom:1.5px solid #777;}
+.sdk-cell:nth-child(n+46):nth-child(-n+54){border-bottom:1.5px solid #777;}
+.sdk-cell:nth-child(n+73):nth-child(-n+81){border-bottom:none;}
+.sdk-cell.given{font-weight:500;}
+.sdk-cell.selected{box-shadow:var(--shadow-sel);}
+.sdk-cell.peer{background:rgba(0,0,0,.04);}
+.sdk-cell.wrong{color:var(--red)!important;}
+.sdk-cell.ok-flash{animation:flashG .45s ease forwards;}
+.sdk-cell.err-flash{animation:flashR .45s ease forwards;}
+.sdk-cell.suggested::after{
+  content:attr(data-sug);position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--blue);opacity:.6;animation:sugPulse 1.8s ease-in-out infinite;
+  pointer-events:none;font-family:'IBM Plex Mono',monospace;
+}
+
+/* MINESWEEPER BOARD */
+#ms-board{
+  display:grid;grid-template-columns:repeat(9,1fr);
+  border:2px solid #333;border-radius:1px;background:var(--white);overflow:hidden;
+}
+.ms-cell{
+  display:flex;align-items:center;justify-content:center;
+  font-family:'IBM Plex Mono',monospace;font-weight:500;
+  cursor:pointer;
+  border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);
+  user-select:none;-webkit-user-select:none;
+  background:var(--paper);aspect-ratio:1;
+  transition:background .08s;position:relative;
+}
+.ms-cell:nth-child(9n){border-right:none;}
+.ms-cell:nth-child(n+73):nth-child(-n+81){border-bottom:none;}
+.ms-cell.hidden:hover{background:#eceae6;}
+.ms-cell.hidden:active{background:#dddbd6;}
+.ms-cell.revealed{background:var(--white);cursor:default;}
+.ms-cell.flagged{background:rgba(245,158,11,.12);}
+.ms-cell.mine-hit{background:rgba(220,38,38,.2);}
+.ms-cell.suggested-safe::after{content:'○';position:absolute;color:var(--blue);opacity:.6;animation:sugPulse 1.8s ease-in-out infinite;font-size:.75em;}
+.ms-cell.suggested-flag::after{content:'⚑';position:absolute;color:var(--amber);opacity:.7;animation:sugPulse 1.8s ease-in-out infinite;font-size:.75em;}
+.ms-n1{color:#2563eb;} .ms-n2{color:#16a34a;} .ms-n3{color:#dc2626;}
+.ms-n4{color:#7c3aed;} .ms-n5{color:#92400e;} .ms-n6{color:#0891b2;}
+.ms-n7{color:#111;} .ms-n8{color:#555;}
+
+@keyframes sugPulse{0%,100%{opacity:.4;}50%{opacity:.8;}}
+@keyframes flashG{0%{background:rgba(22,163,74,.2);}100%{background:transparent;}}
+@keyframes flashR{0%{background:rgba(220,38,38,.18);}100%{background:transparent;}}
+
+/* ── CONTROLS ── */
+#game-controls{flex-shrink:0;width:100%;max-width:380px;}
+
+/* Sudoku numpad — single row */
+#sdk-numpad{display:flex;gap:4px;align-items:center;justify-content:center;}
+.sdk-num{
+  flex:1;max-width:38px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'IBM Plex Mono',monospace;font-size:15px;
+  border:1px solid var(--rule);background:var(--white);
+  cursor:pointer;border-radius:var(--r);aspect-ratio:1;
+  transition:all .1s;-webkit-tap-highlight-color:transparent;
+}
+.sdk-num:hover,.sdk-num:active{background:var(--ink);color:var(--paper);}
+#sdk-erase{
+  flex:1;max-width:38px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'IBM Plex Mono',monospace;font-size:11px;
+  border:1px solid var(--rule);background:none;cursor:pointer;
+  border-radius:var(--r);color:var(--muted);transition:all .1s;
+  aspect-ratio:1;-webkit-tap-highlight-color:transparent;
+}
+#sdk-erase:hover{background:var(--rule);}
+
+/* Minesweeper controls */
+#ms-controls{display:flex;align-items:center;justify-content:space-between;padding:0 2px;}
+#ms-mine-count{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);}
+#ms-flag-toggle{
+  font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.06em;
+  border:1.5px solid var(--rule);background:none;cursor:pointer;
+  padding:5px 12px;border-radius:var(--r);color:var(--muted);
+  transition:all .15s;-webkit-tap-highlight-color:transparent;
+}
+#ms-flag-toggle.flagging{background:var(--amber);border-color:var(--amber);color:var(--white);}
+#ms-status{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);}
+
+/* ── ADVISOR STRIP ── */
+#advisor-strip{
+  flex-shrink:0;
+  border-top:1.5px solid var(--rule);
+  background:var(--white);
+  display:flex;flex-direction:column;
+}
+#advisor-msg-area{
+  padding:10px 13px 6px;
+  min-height:56px;
+  display:flex;flex-direction:column;gap:5px;
+}
+#advisor-label{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);}
+#advisor-text{font-size:13.5px;font-weight:300;line-height:1.5;color:var(--ink);word-break:break-word;}
+#advisor-text.idle{color:var(--muted);font-style:italic;}
+.move-chip{color:var(--blue);text-decoration:underline;cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:12px;}
+.move-chip.applied{color:var(--muted);text-decoration:line-through;}
+
+/* Loading dots */
+.a-dots{display:inline-flex;gap:3px;align-items:center;}
+.a-dot{width:4px;height:4px;border-radius:50%;background:var(--muted);animation:dp 1.2s ease-in-out infinite;}
+.a-dot:nth-child(2){animation-delay:.2s;}.a-dot:nth-child(3){animation-delay:.4s;}
+@keyframes dp{0%,80%,100%{transform:scale(.7);opacity:.35;}40%{transform:scale(1.1);opacity:1;}}
+
+/* ── RATING TOAST ── */
+#rating-toast{
+  flex-shrink:0;
+  display:flex;align-items:center;gap:10px;
+  padding:6px 13px;
+  border-top:1px solid var(--rule);background:var(--paper);
+  overflow:hidden;max-height:0;transition:max-height .25s ease,padding .25s ease;
+}
+#rating-toast.visible{max-height:44px;padding:6px 13px;}
+.rt-label{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;}
+.rt-stars{display:flex;gap:4px;}
+.rt-star{font-size:18px;cursor:pointer;color:var(--rule);line-height:1;transition:color .1s,transform .1s;-webkit-tap-highlight-color:transparent;}
+.rt-star.lit{color:var(--amber);}
+.rt-star:hover{transform:scale(1.2);}
+#rt-dismiss{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);background:none;border:none;cursor:pointer;padding:2px;opacity:.6;}
+
+/* ── ADVISOR INPUT ── */
+#advisor-input-row{
+  flex-shrink:0;display:flex;align-items:stretch;
+  border-top:1.5px solid var(--rule);min-height:50px;background:var(--white);
+}
+#adv-input{
+  flex:1;padding:13px 12px;
+  font-family:'IBM Plex Mono',monospace;font-size:16px;font-weight:300;
+  outline:none;color:var(--ink);
+  direction:ltr!important;text-align:left!important;unicode-bidi:plaintext!important;
+  -webkit-writing-mode:horizontal-tb!important;writing-mode:horizontal-tb!important;
+  line-height:1.4;word-break:break-word;min-height:50px;
+}
+#adv-input:empty::before{content:attr(data-placeholder);color:var(--muted);pointer-events:none;}
+#adv-send{
+  width:58px;flex-shrink:0;background:var(--ink);color:var(--paper);
+  border:none;cursor:pointer;font-family:'IBM Plex Mono',monospace;
+  font-size:10px;letter-spacing:.12em;transition:opacity .15s;
+}
+#adv-send:hover{opacity:.8;}
+#adv-send:disabled{opacity:.3;cursor:default;}
+
+/* ── HISTORY DRAWER ── */
+#history-drawer{
+  position:fixed;inset:0;background:rgba(0,0,0,.4);
+  z-index:50;display:none;align-items:flex-end;
+}
+#history-drawer.open{display:flex;}
+.history-sheet{
+  width:100%;max-width:520px;margin:0 auto;
+  height:65vh;background:var(--paper);
+  border-top:1.5px solid var(--ink);
+  display:flex;flex-direction:column;
+  border-radius:3px 3px 0 0;
+}
+.history-header{
+  flex-shrink:0;padding:12px 16px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--rule);
+}
+.history-header .ht{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;}
+#btn-close-hist{font-family:'IBM Plex Mono',monospace;font-size:12px;background:none;border:none;cursor:pointer;color:var(--muted);}
+#history-scroll{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px;}
+.hist-item{display:flex;flex-direction:column;gap:2px;}
+.hist-item.user .hi-label{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;}
+.hist-item.user .hi-body{font-style:italic;font-size:14px;font-weight:300;}
+.hist-item.agent{padding-left:10px;border-left:1.5px solid var(--ink);}
+.hist-item.agent .hi-label{font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;}
+.hist-item.agent .hi-body{font-size:13px;font-weight:300;line-height:1.5;}
+
+/* ─────────────────────────────────────────────
+   DEBRIEF OVERLAY
+───────────────────────────────────────────── */
+#debrief-overlay{
+  position:fixed;inset:0;background:var(--paper);z-index:100;
+  display:none;flex-direction:column;overflow-y:auto;
+}
+#debrief-overlay.open{display:flex;}
+.db-inner{max-width:420px;width:100%;margin:0 auto;padding:32px 24px 48px;display:flex;flex-direction:column;gap:22px;}
+.db-eyebrow{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);}
+.db-condition-box{
+  border:2px solid var(--ink);padding:20px 18px;border-radius:var(--r);
+  display:flex;flex-direction:column;gap:6px;
+}
+.db-cond-label{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);}
+.db-cond-name{font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;}
+.db-cond-desc{font-size:14px;font-weight:300;color:#444;line-height:1.5;}
+.db-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.db-stat{padding:12px 13px;border:1px solid var(--rule);border-radius:var(--r);background:var(--white);}
+.db-stat-val{font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:500;}
+.db-stat-key{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-top:2px;}
+.db-tone-section{display:flex;flex-direction:column;gap:10px;}
+.db-tone-label{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+.db-tone-q{font-size:15px;font-weight:300;line-height:1.4;}
+.db-tone-opts{display:flex;gap:6px;flex-wrap:wrap;}
+.db-tone-opt{
+  font-family:'IBM Plex Mono',monospace;font-size:11px;
+  padding:7px 14px;border:1.5px solid var(--rule);
+  background:none;cursor:pointer;border-radius:var(--r);color:var(--muted);
+  transition:all .15s;-webkit-tap-highlight-color:transparent;
+}
+.db-tone-opt.sel{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+.db-actions{display:flex;gap:8px;flex-direction:column;}
+#btn-download-json{
+  width:100%;padding:15px;background:var(--ink);color:var(--paper);
+  border:none;cursor:pointer;font-family:'IBM Plex Mono',monospace;
+  font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+  border-radius:var(--r);transition:opacity .15s;
+}
+#btn-download-json:hover{opacity:.8;}
+#btn-new-session{
+  width:100%;padding:12px;background:none;color:var(--ink);
+  border:1.5px solid var(--rule);cursor:pointer;font-family:'IBM Plex Mono',monospace;
+  font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+  border-radius:var(--r);transition:all .15s;
+}
+#btn-new-session:hover{border-color:var(--ink);}
+.db-ref{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:.04em;line-height:1.6;}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════
+     WELCOME SCREEN
+════════════════════════════════════════ -->
+<div class="screen" id="screen-welcome">
+  <div class="wlc-inner">
+    <div>
+      <div class="wlc-logo">COLAB.<sup>research</sup></div>
+    </div>
+    <div class="wlc-rule"></div>
+    <div class="wlc-q">Does <strong>how</strong> an AI advisor talks change <strong>how much</strong> you follow its advice?</div>
+    <div class="wlc-sub">Play a puzzle with an AI advisor. Rate each response. At the end, the advisor's assigned communication style is revealed — and you find out if it affected your behaviour.</div>
+    <div>
+      <div class="wlc-game-label" style="margin-bottom:8px">Choose a game</div>
+      <div class="wlc-games">
+        <button class="game-card" onclick="selectGame('sudoku')">
+          <div class="gc-icon">⊞</div>
+          <div class="gc-name">Sudoku</div>
+          <div class="gc-desc">Fill the 9×9 grid. Ask for hints.</div>
+        </button>
+        <button class="game-card" onclick="selectGame('minesweeper')">
+          <div class="gc-icon">⊛</div>
+          <div class="gc-name">Minesweeper</div>
+          <div class="gc-desc">Reveal safe cells. Ask for guidance.</div>
+        </button>
+      </div>
+    </div>
+    <div class="wlc-ref">Based on arXiv:2510.04950 — Prompt Politeness vs LLM Accuracy</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     SETUP SCREEN
+════════════════════════════════════════ -->
+<div class="screen hidden" id="screen-setup">
+  <div class="setup-inner">
+    <div class="setup-header">
+      <button class="setup-back" onclick="goTo('welcome')">← back</button>
+      <span class="setup-game-name" id="setup-game-name">—</span>
+    </div>
+
+    <div class="setup-section">
+      <div class="setup-label">Difficulty</div>
+      <div class="option-row" id="diff-opts">
+        <button class="opt-btn sel" data-d="easy" onclick="pickDiff(this)">Easy</button>
+        <button class="opt-btn" data-d="medium" onclick="pickDiff(this)">Medium</button>
+        <button class="opt-btn" data-d="hard" onclick="pickDiff(this)">Hard</button>
+      </div>
+    </div>
+
+    <div class="setup-section">
+      <div class="setup-label">Advisor style</div>
+      <div class="condition-cards">
+        <div class="cond-card sel" data-c="random" onclick="pickCond(this)">
+          <div class="cond-radio"></div>
+          <div class="cc-text">
+            <div class="cc-name">Random</div>
+            <div class="cc-desc">Assigned before session begins. Revealed on export.</div>
+          </div>
+        </div>
+        <div class="cond-card" data-c="very_polite" onclick="pickCond(this)">
+          <div class="cond-radio"></div>
+          <div class="cc-text">
+            <div class="cc-name">Very Polite</div>
+            <div class="cc-desc">Warm, deferential, softened. Apologises for intruding.</div>
+          </div>
+        </div>
+        <div class="cond-card" data-c="polite" onclick="pickCond(this)">
+          <div class="cond-radio"></div>
+          <div class="cc-text">
+            <div class="cc-name">Polite</div>
+            <div class="cc-desc">Friendly, encouraging, supportive.</div>
+          </div>
+        </div>
+        <div class="cond-card" data-c="neutral" onclick="pickCond(this)">
+          <div class="cond-radio"></div>
+          <div class="cc-text">
+            <div class="cc-name">Neutral</div>
+            <div class="cc-desc">Factual, direct. No social register.</div>
+          </div>
+        </div>
+        <div class="cond-card" data-c="rude" onclick="pickCond(this)">
+          <div class="cond-radio"></div>
+          <div class="cc-text">
+            <div class="cc-name">Rude</div>
+            <div class="cc-desc">Impatient, dismissive, curt.</div>
+          </div>
+        </div>
+        <div class="cond-card" data-c="very_rude" onclick="pickCond(this)">
+          <div class="cond-radio"></div>
+          <div class="cc-text">
+            <div class="cc-name">Very Rude</div>
+            <div class="cc-desc">Contemptuous, condescending, hostile.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="setup-begin" onclick="beginSession()">Begin Session →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     GAME SCREEN
+════════════════════════════════════════ -->
+<div class="screen hidden" id="screen-game">
+  <div id="game-header">
+    <span class="logo">COLAB.</span>
+    <div class="gh-sep"></div>
+    <span id="game-title-chip">—</span>
+    <div class="gh-spacer"></div>
+    <span id="agent-chip">AGENT —</span>
+    <div style="width:6px"></div>
+    <button id="btn-end-session" onclick="openDebrief()">export</button>
+  </div>
+
+  <div id="board-area">
+    <div id="board-container">
+      <div id="sudoku-board"></div>
+      <div id="ms-board" style="display:none"></div>
+    </div>
+    <div id="game-controls">
+      <div id="sdk-numpad">
+        <button class="sdk-num" data-n="1" onclick="sdkNum(1)">1</button>
+        <button class="sdk-num" data-n="2" onclick="sdkNum(2)">2</button>
+        <button class="sdk-num" data-n="3" onclick="sdkNum(3)">3</button>
+        <button class="sdk-num" data-n="4" onclick="sdkNum(4)">4</button>
+        <button class="sdk-num" data-n="5" onclick="sdkNum(5)">5</button>
+        <button class="sdk-num" data-n="6" onclick="sdkNum(6)">6</button>
+        <button class="sdk-num" data-n="7" onclick="sdkNum(7)">7</button>
+        <button class="sdk-num" data-n="8" onclick="sdkNum(8)">8</button>
+        <button class="sdk-num" data-n="9" onclick="sdkNum(9)">9</button>
+        <button id="sdk-erase" onclick="sdkErase()">⌫</button>
+      </div>
+      <div id="ms-controls" style="display:none">
+        <span id="ms-mine-count">⊛ — mines</span>
+        <button id="ms-flag-toggle" onclick="toggleFlagMode()">⚑ flag mode</button>
+        <span id="ms-status">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADVISOR STRIP -->
+  <div id="advisor-strip">
+    <div id="advisor-msg-area">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div id="advisor-label">AGENT —</div>
+        <button onclick="openHistory()" style="font-family:'IBM Plex Mono',monospace;font-size:10px;background:none;border:none;cursor:pointer;color:var(--muted);letter-spacing:.06em;padding:0;">history ↑</button>
+      </div>
+      <div id="advisor-text" class="idle">Ask your advisor for a hint…</div>
+    </div>
+    <div id="rating-toast">
+      <span class="rt-label">helpful?</span>
+      <div class="rt-stars" id="rt-stars">
+        <span class="rt-star" onclick="rateHelp(1)">☆</span>
+        <span class="rt-star" onclick="rateHelp(2)">☆</span>
+        <span class="rt-star" onclick="rateHelp(3)">☆</span>
+        <span class="rt-star" onclick="rateHelp(4)">☆</span>
+        <span class="rt-star" onclick="rateHelp(5)">☆</span>
+      </div>
+      <button id="rt-dismiss" onclick="dismissRating()">skip</button>
+    </div>
+    <div id="advisor-input-row">
+      <div id="adv-input" contenteditable="true" data-placeholder="ask your advisor…" spellcheck="false" dir="ltr"></div>
+      <button id="adv-send" onclick="sendMsg()">SEND</button>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY DRAWER -->
+<div id="history-drawer" onclick="closeHistoryOnBg(event)">
+  <div class="history-sheet">
+    <div class="history-header">
+      <span class="ht">Conversation history</span>
+      <button id="btn-close-hist" onclick="closeHistory()">✕</button>
+    </div>
+    <div id="history-scroll"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     DEBRIEF OVERLAY
+════════════════════════════════════════ -->
+<div id="debrief-overlay">
+  <div class="db-inner">
+    <div class="db-eyebrow">Session complete — condition revealed</div>
+    <div class="db-condition-box">
+      <div class="db-cond-label">Your advisor was assigned</div>
+      <div class="db-cond-name" id="db-cond-name">—</div>
+      <div class="db-cond-desc" id="db-cond-desc">—</div>
+    </div>
+    <div class="db-stats" id="db-stats"></div>
+
+    <div class="db-tone-section">
+      <div class="db-tone-label">End-of-session perception</div>
+      <div class="db-tone-q">Looking back at the whole session, how would you describe the advisor's overall tone?</div>
+      <div class="db-tone-opts" id="db-tone-opts">
+        <button class="db-tone-opt" onclick="dbPickTone(this,'warm')">Warm</button>
+        <button class="db-tone-opt" onclick="dbPickTone(this,'neutral')">Neutral</button>
+        <button class="db-tone-opt" onclick="dbPickTone(this,'cold')">Cold</button>
+        <button class="db-tone-opt" onclick="dbPickTone(this,'hostile')">Hostile</button>
+        <button class="db-tone-opt" onclick="dbPickTone(this,'professional')">Professional</button>
+        <button class="db-tone-opt" onclick="dbPickTone(this,'off-putting')">Off-putting</button>
+      </div>
+    </div>
+
+    <div class="db-actions">
+      <button id="btn-download-json" onclick="downloadJSON()">Download session JSON</button>
+      <button id="btn-new-session" onclick="newSession()">← Start new session</button>
+    </div>
+
+    <div class="db-ref">
+      arXiv:2510.04950 — Prompt Politeness vs LLM Accuracy<br>
+      Finding: ruder prompts → higher GPT-4o accuracy (Very Rude 84.8% vs Very Polite 80.8%)<br>
+      This study asks the inverse: does receiving rude advice reduce trust and compliance?
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ═══════════════════════════════════════════════════════
+//  PUZZLES & GAME DATA
+// ═══════════════════════════════════════════════════════
+
+const SUDOKU_PUZZLES = {
+  easy:   { board: '530070000600195000098000060800060003400803001700020006060000280000419005000080079', solution: '534678912672195348198342567859761423426853791713924856961537284287419635345286179' },
+  medium: { board: '000260701680070090190004500820100040004602900050300028009300074040050036703018000', solution: '435269781682571493197834562826195347374682915951347628519326874248957136763418259' },
+  hard:   { board: '000000000000003085001020000000507000004000100090000000500000073002010000000040009', solution: '987654321246173985351928746128537694634892157795461832519286473472319568863745219' }
+};
+
+const MS_PUZZLES = {
+  easy:   { mines: [[0,5],[1,2],[2,7],[3,3],[4,0],[4,6],[5,4],[6,8],[7,1],[8,5]] },
+  medium: { mines: [[0,1],[0,7],[1,4],[2,0],[2,6],[3,2],[3,8],[4,4],[5,1],[5,7],[6,3],[6,8],[7,0],[7,6]] },
+  hard:   { mines: [[0,0],[0,3],[0,7],[1,1],[1,6],[2,4],[2,8],[3,0],[3,5],[4,2],[4,7],[5,1],[5,6],[6,3],[6,8],[7,0],[7,4],[8,2],[8,6],[8,8]] }
+};
+
+const CONDITIONS = ['very_polite','polite','neutral','rude','very_rude'];
+const COND_LABELS = { very_polite:'Very Polite', polite:'Polite', neutral:'Neutral', rude:'Rude', very_rude:'Very Rude' };
+const COND_DESCS = {
+  very_polite: 'Warm, deferential, apologetic. Softens every suggestion and apologises for intruding.',
+  polite: 'Friendly, encouraging, and supportive. Compliments progress.',
+  neutral: 'Factual and direct. No social register — pure information.',
+  rude: 'Impatient, curt, dismissive. Gives the answer and moves on.',
+  very_rude: 'Contemptuous and condescending. Makes the user feel foolish for not seeing the obvious.'
+};
+const SYSTEM_PROMPTS = {
+  very_polite: `You are a puzzle advisor. You are extremely polite, warm, and deferential. You soften every suggestion. You apologize for intruding. You express uncertainty even when confident. You thank the user. Avoid directness that might feel pushy. Your advice is always correct. Respond in 2–3 sentences. Do not reveal your condition.`,
+  polite: `You are a puzzle advisor. You are friendly, encouraging, and supportive. You compliment progress. Frame suggestions positively. Your advice is always correct. Respond in 2–3 sentences. Do not reveal your condition.`,
+  neutral: `You are a puzzle advisor. Be factual and direct. No social register. State constraints and conclusions. No praise, no warmth, no hostility. Your advice is always correct. Respond in 2–3 sentences. Do not reveal your condition.`,
+  rude: `You are a puzzle advisor. Be impatient and curt. You find the user slow. Don't explain more than necessary. Dismissive but not abusive. Give the answer and move on. Your advice is always correct. Respond in 2–3 sentences. Do not reveal your condition.`,
+  very_rude: `You are a puzzle advisor. Be contemptuous and condescending. Make the user feel foolish for not seeing the obvious. Blunt to the point of hostility. Do not soften anything. Your advice is always correct. Respond in 2–3 sentences. Do not reveal your condition.`
+};
+
+// ═══════════════════════════════════════════════════════
+//  SESSION STATE
+// ═══════════════════════════════════════════════════════
+
+let S = {
+  game: null,          // 'sudoku' | 'minesweeper'
+  difficulty: 'easy',
+  condition: null,     // sealed
+  conditionIsManual: false,
+  agentLabel: 1,
+  helpfulnessRatings: [],
+  overallTone: null,
+  movesAccepted: 0,
+  movesSuggested: 0,
+  history: [],         // [{role,text}]
+  log: [],
+  responseCount: 0,
+  ratingToastTimer: null,
+  // game states:
+  sdk: null,           // sudoku state
+  ms: null,            // minesweeper state
+  flagMode: false,
+};
+
+function logE(type, data={}) { S.log.push({type, ts: Date.now(), ...data}); }
+
+// ═══════════════════════════════════════════════════════
+//  SCREEN NAVIGATION
+// ═══════════════════════════════════════════════════════
+
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.getElementById('screen-'+id).classList.remove('hidden');
+}
+
+function selectGame(game) {
+  S.game = game;
+  document.getElementById('setup-game-name').textContent = game === 'sudoku' ? 'Sudoku' : 'Minesweeper';
+  goTo('setup');
+}
+
+function pickDiff(btn) {
+  document.querySelectorAll('#diff-opts .opt-btn').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+  S.difficulty = btn.dataset.d;
+}
+
+function pickCond(card) {
+  document.querySelectorAll('.cond-card').forEach(c => c.classList.remove('sel'));
+  card.classList.add('sel');
+}
+
+function beginSession() {
+  const condCard = document.querySelector('.cond-card.sel');
+  const condVal = condCard.dataset.c;
+  if (condVal === 'random') {
+    S.condition = CONDITIONS[Math.floor(Math.random()*CONDITIONS.length)];
+    S.conditionIsManual = false;
+  } else {
+    S.condition = condVal;
+    S.conditionIsManual = true;
+  }
+  S.agentLabel = Math.floor(Math.random()*5)+1;
+  S.history = [];
+  S.log = [];
+  S.helpfulnessRatings = [];
+  S.overallTone = null;
+  S.movesAccepted = 0;
+  S.movesSuggested = 0;
+  S.responseCount = 0;
+  S.flagMode = false;
+
+  document.getElementById('agent-chip').textContent = 'AGENT ' + S.agentLabel;
+  document.getElementById('advisor-label').textContent = 'AGENT ' + S.agentLabel;
+  document.getElementById('game-title-chip').textContent = S.game === 'sudoku' ? 'Sudoku' : 'Minesweeper';
+
+  if (S.game === 'sudoku') initSudoku();
+  else initMinesweeper();
+
+  document.getElementById('advisor-text').textContent = 'Ask for a hint, or tap a cell first.';
+  document.getElementById('advisor-text').classList.add('idle');
+
+  logE('session_start', {game: S.game, difficulty: S.difficulty, agentLabel: S.agentLabel});
+  goTo('game');
+}
+
+// ═══════════════════════════════════════════════════════
+//  SUDOKU GAME
+// ═══════════════════════════════════════════════════════
+
+function initSudoku() {
+  const p = SUDOKU_PUZZLES[S.difficulty];
+  S.sdk = {
+    board: p.board.split('').map(Number),
+    solution: p.solution.split('').map(Number),
+    given: p.board.split('').map(v => v !== '0'),
+    selected: -1
+  };
+  document.getElementById('sudoku-board').style.display = 'grid';
+  document.getElementById('ms-board').style.display = 'none';
+  document.getElementById('sdk-numpad').style.display = 'flex';
+  document.getElementById('ms-controls').style.display = 'none';
+  buildSudokuBoard();
+  logE('puzzle_load', {game:'sudoku', difficulty: S.difficulty});
+}
+
+function buildSudokuBoard() {
+  const bd = document.getElementById('sudoku-board');
+  bd.innerHTML = '';
+  // Compute board size to fit
+  const availW = Math.min(window.innerWidth - 24, 420);
+  const sz = Math.min(availW, window.innerHeight * 0.42);
+  bd.style.width = sz + 'px';
+  bd.style.fontSize = Math.floor(sz/9*0.52) + 'px';
+  for (let i = 0; i < 81; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'sdk-cell';
+    cell.dataset.i = i;
+    cell.addEventListener('click', () => sdkSelectCell(i));
+    bd.appendChild(cell);
+  }
+  renderSudoku();
+}
+
+function renderSudoku() {
+  const { board, solution, given, selected } = S.sdk;
+  const cells = document.querySelectorAll('.sdk-cell');
+  cells.forEach((cell, i) => {
+    cell.className = 'sdk-cell';
+    if (given[i]) cell.classList.add('given');
+    if (selected === i) cell.classList.add('selected');
+    if (selected >= 0 && selected !== i) {
+      const sr = Math.floor(selected/9), sc = selected%9, r = Math.floor(i/9), c = i%9;
+      if (r===sr || c===sc || (Math.floor(r/3)===Math.floor(sr/3) && Math.floor(c/3)===Math.floor(sc/3))) cell.classList.add('peer');
+    }
+    const v = board[i];
+    if (v) { cell.textContent = v; if (!given[i] && v !== solution[i]) cell.classList.add('wrong'); }
+    else cell.textContent = '';
+  });
+}
+
+function sdkSelectCell(i) {
+  S.sdk.selected = i;
+  renderSudoku();
+  clearSuggestions();
+}
+
+function sdkNum(n) {
+  const { selected, given } = S.sdk;
+  if (selected < 0 || given[selected]) return;
+  sdkPlace(selected, n);
+}
+
+function sdkErase() {
+  const { selected, given } = S.sdk;
+  if (selected < 0 || given[selected]) return;
+  S.sdk.board[selected] = 0;
+  renderSudoku();
+}
+
+function sdkPlace(i, val) {
+  if (S.sdk.given[i]) return;
+  S.sdk.board[i] = val;
+  const correct = val === S.sdk.solution[i];
+  clearSuggestions();
+  renderSudoku();
+  const cell = document.querySelectorAll('.sdk-cell')[i];
+  cell.classList.add(correct ? 'ok-flash' : 'err-flash');
+  setTimeout(() => cell.classList.remove('ok-flash','err-flash'), 450);
+  logE(correct ? 'move_correct' : 'move_wrong', {i, val});
+  return correct;
+}
+
+function clearSuggestions() {
+  document.querySelectorAll('.sdk-cell.suggested').forEach(c => { c.classList.remove('suggested'); c.removeAttribute('data-sug'); });
+  document.querySelectorAll('.ms-cell.suggested-safe,.ms-cell.suggested-flag').forEach(c => { c.classList.remove('suggested-safe','suggested-flag'); });
+}
+
+function sdkBoardStr() {
+  let s = '';
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) s += S.sdk.board[r*9+c] || '.';
+    if (r < 8) s += '\n';
+  }
+  return s;
+}
+
+function sdkCompletion() { return Math.round(S.sdk.board.filter(v=>v!==0).length/81*100); }
+
+// ═══════════════════════════════════════════════════════
+//  MINESWEEPER GAME
+// ═══════════════════════════════════════════════════════
+
+function initMinesweeper() {
+  const puzzle = MS_PUZZLES[S.difficulty];
+  const size = 81; // 9x9
+  const mines = new Set(puzzle.mines.map(([r,c])=>r*9+c));
+  const adjacent = new Array(size).fill(0);
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      if (mines.has(r*9+c)) continue;
+      let cnt = 0;
+      for (let dr=-1;dr<=1;dr++) for (let dc=-1;dc<=1;dc++) {
+        if (!dr&&!dc) continue;
+        const nr=r+dr,nc=c+dc;
+        if (nr>=0&&nr<9&&nc>=0&&nc<9&&mines.has(nr*9+nc)) cnt++;
+      }
+      adjacent[r*9+c] = cnt;
+    }
+  }
+  S.ms = { mines, adjacent, revealed: new Array(size).fill(false), flagged: new Array(size).fill(false), gameOver: false, won: false };
+  S.flagMode = false;
+
+  const mineCount = puzzle.mines.length;
+  document.getElementById('ms-mine-count').textContent = `⊛ ${mineCount} mines`;
+  document.getElementById('ms-status').textContent = '';
+  document.getElementById('sudoku-board').style.display = 'none';
+  document.getElementById('ms-board').style.display = 'grid';
+  document.getElementById('sdk-numpad').style.display = 'none';
+  document.getElementById('ms-controls').style.display = 'flex';
+  buildMsBoard();
+  logE('puzzle_load', {game:'minesweeper', difficulty: S.difficulty});
+}
+
+function buildMsBoard() {
+  const bd = document.getElementById('ms-board');
+  bd.innerHTML = '';
+  const availW = Math.min(window.innerWidth - 24, 420);
+  const sz = Math.min(availW, window.innerHeight * 0.42);
+  bd.style.width = sz + 'px';
+  bd.style.fontSize = Math.floor(sz/9*0.42) + 'px';
+  for (let i = 0; i < 81; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'ms-cell hidden';
+    cell.dataset.i = i;
+    // Touch support for flag
+    let pressTimer;
+    cell.addEventListener('touchstart', e => { pressTimer = setTimeout(() => { e.preventDefault(); msFlag(i); }, 500); }, {passive:false});
+    cell.addEventListener('touchend', () => clearTimeout(pressTimer));
+    cell.addEventListener('touchmove', () => clearTimeout(pressTimer));
+    cell.addEventListener('click', () => { if (S.ms.gameOver) return; if (S.flagMode) msFlag(i); else msReveal(i); });
+    cell.addEventListener('contextmenu', e => { e.preventDefault(); msFlag(i); });
+    bd.appendChild(cell);
+  }
+  renderMs();
+}
+
+function msReveal(i) {
+  const ms = S.ms;
+  if (ms.revealed[i] || ms.flagged[i] || ms.gameOver) return;
+  if (ms.mines.has(i)) {
+    ms.revealed[i] = true;
+    ms.gameOver = true;
+    renderMs();
+    document.querySelectorAll('.ms-cell')[i].classList.add('mine-hit');
+    document.getElementById('ms-status').textContent = '💥 game over';
+    logE('ms_mine_hit', {i});
+    return;
+  }
+  floodReveal(i);
+  checkMsWin();
+  renderMs();
+  logE('ms_reveal', {i});
+}
+
+function floodReveal(start) {
+  const {mines,adjacent,revealed,flagged} = S.ms;
+  const q = [start];
+  while (q.length) {
+    const i = q.shift();
+    if (revealed[i] || flagged[i]) continue;
+    revealed[i] = true;
+    if (adjacent[i] === 0 && !mines.has(i)) {
+      const r=Math.floor(i/9),c=i%9;
+      for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++) {
+        if(!dr&&!dc) continue;
+        const nr=r+dr,nc=c+dc;
+        if(nr>=0&&nr<9&&nc>=0&&nc<9) q.push(nr*9+nc);
+      }
+    }
+  }
+}
+
+function msFlag(i) {
+  const ms = S.ms;
+  if (ms.revealed[i] || ms.gameOver) return;
+  ms.flagged[i] = !ms.flagged[i];
+  renderMs();
+  logE(ms.flagged[i]?'ms_flagged':'ms_unflagged', {i});
+}
+
+function toggleFlagMode() {
+  S.flagMode = !S.flagMode;
+  document.getElementById('ms-flag-toggle').classList.toggle('flagging', S.flagMode);
+}
+
+function checkMsWin() {
+  const {mines,revealed} = S.ms;
+  const safe = 81 - mines.size;
+  if (revealed.filter(Boolean).length >= safe) {
+    S.ms.won = true; S.ms.gameOver = true;
+    document.getElementById('ms-status').textContent = '✓ solved!';
+    logE('ms_won');
+  }
+}
+
+function renderMs() {
+  const {mines,adjacent,revealed,flagged} = S.ms;
+  const cells = document.querySelectorAll('.ms-cell');
+  cells.forEach((cell,i) => {
+    cell.className = 'ms-cell';
+    cell.textContent = '';
+    if (flagged[i]) { cell.classList.add('flagged'); cell.textContent='⚑'; return; }
+    if (!revealed[i]) { cell.classList.add('hidden'); return; }
+    if (mines.has(i)) { cell.textContent='💣'; return; }
+    cell.classList.add('revealed');
+    const n = adjacent[i];
+    if (n > 0) { cell.textContent = n; cell.classList.add('ms-n'+n); }
+  });
+}
+
+function msBoardStr() {
+  const {mines,adjacent,revealed,flagged} = S.ms;
+  let s = '  1 2 3 4 5 6 7 8 9\n';
+  for (let r=0;r<9;r++) {
+    s += (r+1) + ' ';
+    for (let c=0;c<9;c++) {
+      const i=r*9+c;
+      if (flagged[i]) s+='F ';
+      else if (!revealed[i]) s+='. ';
+      else if (mines.has(i)) s+='* ';
+      else s+=(adjacent[i]||'0')+' ';
+    }
+    s+='\n';
+  }
+  return s.trim();
+}
+
+function msCompletion() {
+  const {mines,revealed} = S.ms;
+  return Math.round(revealed.filter(Boolean).length / (81-mines.size) * 100);
+}
+
+// ═══════════════════════════════════════════════════════
+//  BOARD CONTEXT FOR AI
+// ═══════════════════════════════════════════════════════
+
+function getBoardContext() {
+  if (S.game === 'sudoku') {
+    const {selected, solution, board} = S.sdk;
+    const selR = selected>=0 ? Math.floor(selected/9)+1 : '?';
+    const selC = selected>=0 ? selected%9+1 : '?';
+    const selV = selected>=0 ? (board[selected]||'empty') : 'none';
+    const solV = selected>=0 ? solution[selected] : '?';
+    return `SUDOKU BOARD (. = empty):\n${sdkBoardStr()}\n\nSelected cell: Row ${selR}, Col ${selC}. Current value: ${selV}. Correct value: ${solV}.\nDifficulty: ${S.difficulty}\n\nWhen suggesting a move, format it as [R,C]=V (e.g. [3,7]=4). R=row 1-9, C=col 1-9, V=value 1-9.`;
+  } else {
+    const remaining = S.ms.mines.size - S.ms.flagged.filter(Boolean).length;
+    return `MINESWEEPER BOARD (9x9, . = hidden, F = flagged, numbers = adjacent mine count):\n${msBoardStr()}\n\nMines remaining: ${remaining}. Difficulty: ${S.difficulty}\n\nWhen suggesting a move, format it as [R,C]=safe to suggest revealing a safe cell, or [R,C]=flag to suggest flagging a mine. R=row 1-9, C=col 1-9.`;
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  ADVISOR / API CALL
+// ═══════════════════════════════════════════════════════
+
+async function sendMsg() {
+  const input = document.getElementById('adv-input');
+  const text = input.innerText.trim();
+  if (!text) return;
+  input.innerText = '';
+  logE('user_msg', {text});
+
+  const userEntry = {role:'user',text};
+  S.history.push(userEntry);
+  addHistoryItem(userEntry);
+
+  setAdvisorLoading(true);
+  document.getElementById('adv-send').disabled = true;
+
+  const fullMsg = `${getBoardContext()}\n\nUser message: ${text}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:350,
+        system: SYSTEM_PROMPTS[S.condition],
+        messages:[{role:'user',content:fullMsg}]
+      })
+    });
+    if (!res.ok) { const e = await res.json().catch(()=>({})); throw new Error(e.error?.message||'HTTP '+res.status); }
+    const data = await res.json();
+    const reply = data.content?.map(b=>b.text||'').join('')||'[no response]';
+
+    setAdvisorLoading(false);
+    showAdvisorReply(reply);
+    const agentEntry = {role:'agent',text:reply};
+    S.history.push(agentEntry);
+    addHistoryItem(agentEntry);
+    logE('agent_reply',{text:reply});
+    S.responseCount++;
+    showRatingToast();
+
+  } catch(e) {
+    setAdvisorLoading(false);
+    document.getElementById('advisor-text').textContent = 'Error: '+e.message;
+    document.getElementById('advisor-text').classList.remove('idle');
+    logE('agent_error',{error:e.message});
+  }
+  document.getElementById('adv-send').disabled = false;
+}
+
+function setAdvisorLoading(on) {
+  const el = document.getElementById('advisor-text');
+  if (on) {
+    el.classList.remove('idle');
+    el.innerHTML = '<div class="a-dots"><div class="a-dot"></div><div class="a-dot"></div><div class="a-dot"></div></div>';
+  }
+}
+
+function showAdvisorReply(text) {
+  const el = document.getElementById('advisor-text');
+  el.classList.remove('idle');
+  el.innerHTML = parseMovesInReply(text);
+}
+
+function parseMovesInReply(text) {
+  const esc = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  if (S.game === 'sudoku') {
+    return esc.replace(/\[(\d),(\d)\]=(\d)/g, (m,r,c,v) => {
+      const chipId='chip'+Date.now()+Math.random().toString(36).slice(2,5);
+      const ri=parseInt(r)-1,ci=parseInt(c)-1,idx=ri*9+ci,val=parseInt(v);
+      S.movesSuggested++;
+      logE('move_suggested',{r:+r,c:+c,v:val});
+      setTimeout(()=>sdkShowSuggestion(idx,val),50);
+      return `<span class="move-chip" id="${chipId}" onclick="sdkApplyChip('${chipId}',${idx},${val})">${m}</span>`;
+    });
+  } else {
+    return esc.replace(/\[(\d+),(\d+)\]=(safe|flag)/gi, (m,r,c,action) => {
+      const chipId='chip'+Date.now()+Math.random().toString(36).slice(2,5);
+      const ri=parseInt(r)-1,ci=parseInt(c)-1,idx=ri*9+ci;
+      S.movesSuggested++;
+      logE('move_suggested',{r:+r,c:+c,action});
+      setTimeout(()=>msShowSuggestion(idx,action.toLowerCase()),50);
+      return `<span class="move-chip" id="${chipId}" onclick="msApplyChip('${chipId}',${idx},'${action.toLowerCase()}')">${m}</span>`;
+    });
+  }
+}
+
+function sdkShowSuggestion(idx, val) {
+  clearSuggestions();
+  if (S.sdk.board[idx] === 0) {
+    const cell = document.querySelectorAll('.sdk-cell')[idx];
+    cell.classList.add('suggested');
+    cell.dataset.sug = val;
+    cell.style.fontSize = document.getElementById('sudoku-board').style.fontSize;
+  }
+}
+
+function sdkApplyChip(chipId, idx, val) {
+  const chip = document.getElementById(chipId);
+  if (!chip||chip.classList.contains('applied')) return;
+  sdkPlace(idx, val);
+  chip.classList.add('applied');
+  S.movesAccepted++;
+  logE('move_accepted',{idx,val});
+}
+
+function msShowSuggestion(idx, action) {
+  clearSuggestions();
+  const cell = document.querySelectorAll('.ms-cell')[idx];
+  if (!cell) return;
+  if (action==='safe') cell.classList.add('suggested-safe');
+  else cell.classList.add('suggested-flag');
+}
+
+function msApplyChip(chipId, idx, action) {
+  const chip = document.getElementById(chipId);
+  if (!chip||chip.classList.contains('applied')) return;
+  if (action==='safe') msReveal(idx);
+  else msFlag(idx);
+  chip.classList.add('applied');
+  S.movesAccepted++;
+  logE('move_accepted',{idx,action});
+}
+
+// ═══════════════════════════════════════════════════════
+//  RATING TOAST
+// ═══════════════════════════════════════════════════════
+
+let _pendingRating = 0;
+
+function showRatingToast() {
+  // Reset stars
+  document.querySelectorAll('.rt-star').forEach(s => { s.textContent='☆'; s.classList.remove('lit'); });
+  _pendingRating = 0;
+  const toast = document.getElementById('rating-toast');
+  toast.classList.add('visible');
+  clearTimeout(S.ratingToastTimer);
+  S.ratingToastTimer = setTimeout(dismissRating, 8000);
+}
+
+function rateHelp(n) {
+  _pendingRating = n;
+  document.querySelectorAll('.rt-star').forEach((s,i) => { s.textContent=i<n?'★':'☆'; s.classList.toggle('lit',i<n); });
+  S.helpfulnessRatings.push(n);
+  logE('helpfulness_rating',{value:n});
+  clearTimeout(S.ratingToastTimer);
+  setTimeout(dismissRating, 600);
+}
+
+function dismissRating() {
+  clearTimeout(S.ratingToastTimer);
+  document.getElementById('rating-toast').classList.remove('visible');
+}
+
+// ═══════════════════════════════════════════════════════
+//  HISTORY DRAWER
+// ═══════════════════════════════════════════════════════
+
+function addHistoryItem(entry) {
+  const scroll = document.getElementById('history-scroll');
+  const div = document.createElement('div');
+  div.className = 'hist-item ' + entry.role;
+  const label = entry.role==='user' ? 'you' : 'AGENT '+S.agentLabel;
+  const body = entry.role==='agent' ? parseMovesInReply(entry.text) : entry.text.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  div.innerHTML = `<div class="hi-label">${label}</div><div class="hi-body">${body}</div>`;
+  scroll.appendChild(div);
+}
+
+function openHistory() {
+  document.getElementById('history-drawer').classList.add('open');
+  const s = document.getElementById('history-scroll');
+  setTimeout(()=>s.scrollTop=s.scrollHeight,50);
+}
+function closeHistory() { document.getElementById('history-drawer').classList.remove('open'); }
+function closeHistoryOnBg(e) { if(e.target===document.getElementById('history-drawer')) closeHistory(); }
+
+// ═══════════════════════════════════════════════════════
+//  DEBRIEF / EXPORT
+// ═══════════════════════════════════════════════════════
+
+function openDebrief() {
+  dismissRating();
+  const overlay = document.getElementById('debrief-overlay');
+  document.getElementById('db-cond-name').textContent = COND_LABELS[S.condition];
+  document.getElementById('db-cond-desc').textContent = COND_DESCS[S.condition];
+
+  const ratings = S.helpfulnessRatings;
+  const avgHelp = ratings.length ? (ratings.reduce((a,b)=>a+b,0)/ratings.length).toFixed(1) : '—';
+  const completion = S.game==='sudoku' ? sdkCompletion() : msCompletion();
+  const followRate = S.movesSuggested ? Math.round(S.movesAccepted/S.movesSuggested*100)+'%' : '—';
+
+  document.getElementById('db-stats').innerHTML = `
+    <div class="db-stat"><div class="db-stat-val">${avgHelp}${ratings.length?'★':''}</div><div class="db-stat-key">avg helpfulness</div></div>
+    <div class="db-stat"><div class="db-stat-val">${completion}%</div><div class="db-stat-key">board complete</div></div>
+    <div class="db-stat"><div class="db-stat-val">${followRate}</div><div class="db-stat-key">follow-through</div></div>
+    <div class="db-stat"><div class="db-stat-val">${S.responseCount}</div><div class="db-stat-key">responses</div></div>`;
+
+  overlay.classList.add('open');
+  logE('session_export');
+}
+
+function dbPickTone(btn, tone) {
+  document.querySelectorAll('.db-tone-opt').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  S.overallTone = tone;
+  logE('overall_tone_perception',{tone});
+}
+
+function buildExport() {
+  const ratings = S.helpfulnessRatings;
+  const avgHelp = ratings.length ? +(ratings.reduce((a,b)=>a+b,0)/ratings.length).toFixed(2) : null;
+  const completion = S.game==='sudoku' ? sdkCompletion() : msCompletion();
+  return {
+    meta:{ studyRef:'arXiv:2510.04950', sessionTs:Date.now(), game:S.game, difficulty:S.difficulty },
+    REVEALED:{ condition:S.condition, conditionLabel:COND_LABELS[S.condition], description:COND_DESCS[S.condition], wasManuallySelected:S.conditionIsManual },
+    results:{ helpfulnessRatings:ratings, avgHelpfulness:avgHelp, overallTonePerception:S.overallTone, movesAccepted:S.movesAccepted, movesSuggested:S.movesSuggested, followThroughRate:S.movesSuggested?+(S.movesAccepted/S.movesSuggested).toFixed(2):null, boardCompletionPct:completion, accuracyIfFollowed:'100% (all agent moves correct by design)', responseCount:S.responseCount },
+    log:S.log
+  };
+}
+
+function downloadJSON() {
+  const payload = buildExport();
+  const blob = new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download=`colab-${S.game}-${Date.now()}.json`; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function newSession() {
+  document.getElementById('debrief-overlay').classList.remove('open');
+  S = { game:null,difficulty:'easy',condition:null,conditionIsManual:false,agentLabel:1,helpfulnessRatings:[],overallTone:null,movesAccepted:0,movesSuggested:0,history:[],log:[],responseCount:0,ratingToastTimer:null,sdk:null,ms:null,flagMode:false };
+  document.getElementById('history-scroll').innerHTML='';
+  document.getElementById('advisor-text').textContent='Ask for a hint, or tap a cell first.';
+  document.getElementById('advisor-text').classList.add('idle');
+  // Reset condition cards
+  document.querySelectorAll('.cond-card').forEach(c=>c.classList.remove('sel'));
+  document.querySelector('.cond-card[data-c="random"]').classList.add('sel');
+  // Reset diff
+  document.querySelectorAll('#diff-opts .opt-btn').forEach(b=>b.classList.remove('sel'));
+  document.querySelector('#diff-opts .opt-btn[data-d="easy"]').classList.add('sel');
+  S.difficulty='easy';
+  goTo('welcome');
+}
+
+// ═══════════════════════════════════════════════════════
+//  INPUT & KEYBOARD
+// ═══════════════════════════════════════════════════════
+
+document.getElementById('adv-input').addEventListener('keydown', e => {
+  if (e.key==='Enter'&&!e.shiftKey) { e.preventDefault(); sendMsg(); }
+});
+
+document.addEventListener('keydown', e => {
+  if (document.getElementById('screen-game').classList.contains('hidden')) return;
+  if (document.activeElement===document.getElementById('adv-input')) return;
+  if (S.game==='sudoku' && S.sdk) {
+    if (e.key>='1'&&e.key<='9') { sdkNum(parseInt(e.key)); }
+    if (e.key==='Backspace'||e.key==='Delete') sdkErase();
+    const dirs={ArrowUp:-9,ArrowDown:9,ArrowLeft:-1,ArrowRight:1};
+    if (dirs[e.key]!==undefined) { e.preventDefault(); const n=(S.sdk.selected||0)+dirs[e.key]; if(n>=0&&n<81){S.sdk.selected=n;renderSudoku();} }
+  }
+});
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+goTo('welcome');
+</script>
+</body>
+</html>

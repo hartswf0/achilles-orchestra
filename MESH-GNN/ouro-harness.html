@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OUROBOROS HARNESS // Neurosymbolic Worldtext Engine</title>
+<style>
+  :root {
+    --bg: #030504;
+    --crt-green: #33ff00;
+    --crt-amber: #ffb000;
+    --crt-cyan: #00e5ff;
+    --crt-red: #ff3333;
+    --crt-dim: #1a4d1a;
+    --panel-bg: rgba(3, 10, 5, 0.85);
+    --border: 1px solid var(--crt-dim);
+    --font: 'Courier New', Courier, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    background-color: var(--bg);
+    color: var(--crt-green);
+    font-family: var(--font);
+    font-size: 12px;
+    height: 100vh;
+    display: grid;
+    grid-template-rows: 50px 1fr 60px;
+    grid-template-columns: 280px 1fr 320px;
+    grid-template-areas:
+      "header header header"
+      "left center right"
+      "bottom bottom bottom";
+    overflow: hidden;
+    text-transform: uppercase;
+  }
+
+  /* --- CRT EFFECTS --- */
+  .scanlines {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+                linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+    background-size: 100% 3px, 3px 100%;
+    pointer-events: none; z-index: 9999;
+  }
+  
+  .crt-text { text-shadow: 0 0 5px var(--crt-green); }
+
+  /* --- ZONES --- */
+  header {
+    grid-area: header; border-bottom: var(--border); background: var(--panel-bg);
+    display: flex; align-items: center; padding: 0 15px; gap: 15px; z-index: 10;
+  }
+  
+  aside#left {
+    grid-area: left; border-right: var(--border); background: var(--panel-bg);
+    padding: 15px; overflow-y: auto; z-index: 10;
+    min-height: 0;
+  }
+  
+  main {
+    grid-area: center; position: relative; background: radial-gradient(circle at center, #0a140a 0%, var(--bg) 100%);
+    min-height: 0;
+  }
+  
+  aside#right {
+    grid-area: right; border-left: var(--border); background: var(--panel-bg);
+    display: flex; flex-direction: column; z-index: 10;
+    min-height: 0;
+  }
+  
+  footer {
+    grid-area: bottom; border-top: var(--border); background: var(--panel-bg);
+    display: flex; align-items: center; padding: 0 15px; gap: 15px; z-index: 10;
+  }
+
+  /* --- UI COMPONENTS --- */
+  input[type="text"], input[type="password"] {
+    background: #000; border: 1px solid var(--crt-green); color: var(--crt-green);
+    padding: 5px 10px; font-family: var(--font); outline: none; text-transform: uppercase;
+  }
+  input[type="text"]:focus, input[type="password"]:focus { box-shadow: 0 0 8px var(--crt-green); }
+  
+  button {
+    background: #000; border: 1px solid var(--crt-green); color: var(--crt-green);
+    padding: 5px 15px; cursor: pointer; font-family: var(--font); font-weight: bold; text-transform: uppercase;
+  }
+  button:hover { background: var(--crt-green); color: #000; }
+  button:disabled { border-color: var(--crt-dim); color: var(--crt-dim); cursor: not-allowed; }
+
+  canvas { display: block; width: 100%; height: 100%; }
+
+  /* Right Log */
+  #worldtext-log { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+  .log-entry { border-left: 2px solid var(--crt-green); padding-left: 10px; line-height: 1.4; animation: fadeIn 0.3s ease-out; }
+  .log-entry.system { border-color: var(--crt-cyan); color: var(--crt-cyan); }
+  .log-entry.director { border-color: var(--crt-amber); color: var(--crt-amber); font-size: 0.9em; opacity: 0.8; }
+  .log-entry.ekphrasis { border-color: var(--crt-green); color: #fff; font-weight: bold; text-shadow: 0 0 4px var(--crt-green); }
+
+  /* Left Inspector */
+  .inspector-section { margin-bottom: 20px; }
+  .inspector-title { color: var(--crt-amber); border-bottom: 1px solid var(--crt-amber); margin-bottom: 10px; padding-bottom: 3px; }
+  .bar-container { width: 100%; background: #000; border: 1px solid var(--crt-dim); height: 12px; margin-top: 2px; margin-bottom: 8px; position: relative; }
+  .bar-fill { height: 100%; background: var(--crt-cyan); transition: width 0.1s linear; }
+  .bar-fill.entropy { background: var(--crt-red); }
+  .bar-fill.kinetic { background: var(--crt-amber); }
+  .bar-fill.integrity { background: var(--crt-green); }
+  .bar-fill.coherence { background: var(--crt-cyan); }
+  .bar-label { display: flex; justify-content: space-between; font-size: 10px; }
+
+  /* Timeline */
+  input[type="range"] { flex: 1; cursor: pointer; accent-color: var(--crt-green); }
+  #timeline-readout { min-width: 100px; text-align: right; color: var(--crt-cyan); }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateX(5px); } to { opacity: 1; transform: translateX(0); } }
+  
+  /* Utilities */
+  .flex-grow { flex: 1; }
+  .sys-badge { background: var(--crt-green); color: #000; padding: 1px 4px; font-weight: bold; margin-right: 5px; }
+
+</style>
+</head>
+<body>
+
+<div class="scanlines"></div>
+
+<header>
+  <h1 class="crt-text">OUROBOROS_HARNESS</h1>
+  <input type="text" id="genesis-input" class="flex-grow" placeholder="PIPELINE 1: DEFINE GENESIS CONCEPT (e.g., 'A cyberpunk city infected by neon rain')">
+  <button id="btn-genesis">INITIALIZE_WORLD</button>
+</header>
+
+<aside id="left">
+  <div id="inspector-content">
+    <div style="color: var(--crt-dim); text-align: center; margin-top: 50px;">NO_NODE_SELECTED</div>
+  </div>
+</aside>
+
+<main>
+  <canvas id="engine-canvas"></canvas>
+</main>
+
+<aside id="right">
+  <div style="padding: 10px; border-bottom: var(--border); color: var(--crt-cyan); font-weight: bold;">[ PIPELINE 4: WORLDTEXT_LOG ]</div>
+  <div id="worldtext-log">
+    <div class="log-entry system"><span class="sys-badge">SYS</span> SYSTEM BOOT SEQUENCE INITIATED. WAITING FOR GENESIS.</div>
+  </div>
+</aside>
+
+<footer>
+  <div style="color: var(--crt-amber);">RING_BUFFER</div>
+  <input type="range" id="timeline-scrubber" min="0" max="0" value="0" disabled>
+  <div id="timeline-readout">TICK: 0</div>
+  
+  <div style="border-left: var(--border); height: 30px; margin: 0 10px;"></div>
+  
+  <input type="text" id="stone-input" class="flex-grow" placeholder="PIPELINE 2: DROP STONE ON SELECTED NODE (e.g., 'A hacker unleashes a logic bomb')" disabled>
+  <button id="btn-stone" disabled>ENCODE_STONE</button>
+</footer>
+
+<script>
+// ==========================================
+// OUROBOROS HARNESS ENGINE (Vanilla JS)
+// ==========================================
+
+// --- CORE STATE ---
+const STATE = {
+  nodes: [],
+  edges: [],
+  graphHistory: [], // Ring Buffer (Max 2048)
+  tick: 0,
+  isSimulating: false,
+  selectedNodeId: null,
+  isScrubbing: false,
+  apiProcessing: false
+};
+
+const CONFIG = {
+  FPS: 10,
+  MAX_HISTORY: 2048,
+  DIFFUSION_RATE: 0.1,
+  DECAY_RATE: 0.05,
+  SEDIMENT_RATIO: 0.2,
+  MODEL: "gemini-2.5-flash-preview-09-2025"
+};
+
+// --- DOM ELEMENTS ---
+const DOM = {
+  canvas: document.getElementById('engine-canvas'),
+  ctx: document.getElementById('engine-canvas').getContext('2d'),
+  genInput: document.getElementById('genesis-input'),
+  btnGen: document.getElementById('btn-genesis'),
+  inspector: document.getElementById('inspector-content'),
+  log: document.getElementById('worldtext-log'),
+  scrubber: document.getElementById('timeline-scrubber'),
+  tickReadout: document.getElementById('timeline-readout'),
+  stoneInput: document.getElementById('stone-input'),
+  btnStone: document.getElementById('btn-stone')
+};
+
+// --- API WRAPPER ---
+async function askLLM(systemPrompt, userPrompt, jsonMode = false) {
+  const apiKey = ""; // Canvas execution environment injects the key automatically
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+  const payload = {
+    systemInstruction: { parts: [{ text: systemPrompt }] },
+    contents: [{ parts: [{ text: userPrompt }] }],
+    generationConfig: {
+      temperature: 0.7
+    }
+  };
+
+  if (jsonMode) {
+    payload.generationConfig.responseMimeType = "application/json";
+  }
+
+  const delays = [1000, 2000, 4000, 8000, 16000];
+  let lastError;
+
+  for (let attempt = 0; attempt < 6; attempt++) {
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        const errData = await res.text();
+        throw new Error(`API Error ${res.status}: ${errData}`);
+      }
+      
+      const data = await res.json();
+      let content = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      
+      if (jsonMode) {
+        // Strip markdown if necessary and parse
+        content = content.replace(/^```json/i, '').replace(/^```/, '').replace(/```$/, '').trim();
+        return JSON.parse(content);
+      }
+      return content;
+
+    } catch (err) {
+      lastError = err;
+      if (attempt < 5) {
+        await new Promise(r => setTimeout(r, delays[attempt]));
+      }
+    }
+  }
+  
+  throw new Error(`Connection failed after retries: ${lastError.message}`);
+}
+
+// --- LOGGING ---
+function appendLog(text, type = 'system') {
+  const div = document.createElement('div');
+  div.className = `log-entry ${type}`;
+  let prefix = '';
+  if (type === 'system') prefix = '<span class="sys-badge">SYS</span> ';
+  if (type === 'director') prefix = '<span class="sys-badge" style="background:var(--crt-amber);">DIR</span> ';
+  if (type === 'ekphrasis') prefix = '<span class="sys-badge" style="background:var(--crt-cyan);">TXT</span> ';
+  
+  div.innerHTML = `${prefix}${text}`;
+  DOM.log.appendChild(div);
+  DOM.log.scrollTop = DOM.log.scrollHeight;
+}
+
+// --- PIPELINE 1: GENESIS ARCHITECT ---
+DOM.btnGen.addEventListener('click', async () => {
+  const concept = DOM.genInput.value.trim();
+  if (!concept) return;
+  
+  try {
+    DOM.btnGen.disabled = true;
+    STATE.apiProcessing = true;
+    appendLog(`COMPILING GENESIS: "${concept}"`, 'system');
+
+    const sysPrompt = `You are the Genesis Architect. Convert the user's world concept into a neurosymbolic graph.
+Return strictly JSON matching this schema:
+{
+  "nodes": [
+    {
+      "id": "unique_string",
+      "name": "Entity Name",
+      "coord": [0.1 to 0.9, 0.1 to 0.9], // X, Y normalized spatial layout
+      "friction": 0.0 to 1.0 // Resistance to physics propagation
+    }
+  ],
+  "edges": [
+    { "source": "id1", "target": "id2" }
+  ]
+}
+Create 5 to 8 nodes with interesting thematic connections.`;
+
+    const data = await askLLM(sysPrompt, concept, true);
+    
+    // Initialize Physics State
+    STATE.nodes = data.nodes.map(n => ({
+      ...n,
+      lifecycle_state: 'ACTIVE',
+      physics: {
+        entropy: Math.random() * 0.2, // Lower initial entropy so they don't instantly die
+        kinetic_energy: Math.random() * 0.2, // Lower initial chaos
+        structural_integrity: 1.0,
+        coherence: Math.random() * 0.5 + 0.5
+      },
+      dynamic_scalars: {},
+      sediment: {}
+    }));
+    STATE.edges = data.edges || [];
+    STATE.tick = 0;
+    STATE.graphHistory = [];
+    
+    appendLog("GENESIS COMPILED. TOPOLOGY ESTABLISHED.", 'system');
+    STATE.isSimulating = true;
+    requestAnimationFrame(physicsLoop);
+    
+  } catch (err) {
+    appendLog(err.message, 'system');
+  } finally {
+    DOM.btnGen.disabled = false;
+    STATE.apiProcessing = false;
+  }
+});
+
+// --- PIPELINE 2: STONE ENCODER ---
+DOM.btnStone.addEventListener('click', async () => {
+  if (!STATE.selectedNodeId) return;
+  const stoneText = DOM.stoneInput.value.trim();
+  if (!stoneText) return;
+
+  const node = STATE.nodes.find(n => n.id === STATE.selectedNodeId);
+  if (!node || node.lifecycle_state !== 'ACTIVE') {
+    appendLog("CANNOT DROP STONE ON DEAD/LIMBO NODE.", 'system');
+    return;
+  }
+
+  try {
+    DOM.btnStone.disabled = true;
+    STATE.apiProcessing = true;
+    appendLog(`ENCODING STONE ON [${node.name}]: "${stoneText}"`, 'system');
+
+    const sysPrompt = `You are the Stone Encoder. A narrative stone is dropped into the physics engine.
+Based on the text, invent 1 to 3 'dynamic_scalars' (0.1 to 1.0) representing conceptual forces injected into the node.
+Return strictly JSON:
+{
+  "dynamic_scalars": {
+    "invented_key_1": 0.8,
+    "invented_key_2": 0.4
+  }
+}`;
+
+    const data = await askLLM(sysPrompt, stoneText, true);
+    
+    // Inject forces into node
+    for (const [key, val] of Object.entries(data.dynamic_scalars)) {
+      node.dynamic_scalars[key] = (node.dynamic_scalars[key] || 0) + val;
+    }
+    node.physics.kinetic_energy = Math.min(1.0, node.physics.kinetic_energy + 0.6); // Stone injects kinetic energy
+    node.physics.coherence -= 0.1; // Stones disrupt coherence
+
+    appendLog(`STONE ENCODED. SCALARS INJECTED: ${JSON.stringify(data.dynamic_scalars)}`, 'system');
+    DOM.stoneInput.value = '';
+
+  } catch (err) {
+    appendLog(err.message, 'system');
+  } finally {
+    DOM.btnStone.disabled = false;
+    STATE.apiProcessing = false;
+  }
+});
+
+// --- PIPELINES 3 & 4: TWO-STEP DIEGETIC EKPHRASIS ---
+async function triggerTwoStepLifecycle(node, eventType, meta = {}) {
+  // We don't block the JS engine; it keeps running while the node sits in Limbo.
+  appendLog(`[${node.name}] ENTERED LIMBO STATE: ${eventType}`, 'system');
+
+  try {
+    // PIPELINE 3: HIDDEN DIRECTOR (Math -> Stage Direction)
+    const xmlUpdate = `
+<latent_physics_update>
+  <target_node>
+    <id>${node.id}</id>
+    <name>${node.name}</name>
+    <sediment>${JSON.stringify(node.sediment)}</sediment>
+    <dynamic_scalars>${JSON.stringify(node.dynamic_scalars)}</dynamic_scalars>
+  </target_node>
+  <event>${eventType}</event>
+  <mechanical_cause>${eventType === 'PENDING_DEATH' ? 'Structural integrity reached 0.0' : 'Kinetic energy > 0.9 and Entropy > 0.8 caused Mitosis/Spawn'}</mechanical_cause>
+  <meta>${JSON.stringify(meta)}</meta>
+</latent_physics_update>`;
+
+    appendLog(`ROUTING PHYSICS TO DIRECTOR...`, 'system');
+    
+    const dirPrompt = `You are the Hidden Director of a neurosymbolic engine. Read the <latent_physics_update>.
+Output a harsh, clinical, but deeply thematic "Stage Direction" instructing the Actor LLM on how to narratively execute this lifecycle event. Do NOT output JSON. Keep it to a STRICT MAXIMUM of 2 concise sentences.`;
+
+    const stageDirection = await askLLM(dirPrompt, xmlUpdate, false);
+    appendLog(`STAGE DIRECTION: "${stageDirection}"`, 'director');
+
+    // PIPELINE 4: ACTOR DECODER (Stage Direction -> Worldtext & Execution)
+    const actorPrompt = `You are the Actor Decoder. Read the Stage Direction. 
+Write the final 'operative_ekphrasis' (diegetic Worldtext describing the event taking place). Keep it BRIEF (MAXIMUM 2 sentences).
+Also, return the 'execute_lifecycle_action'. If it's a death, return "GARBAGE_COLLECT". If it's a spawn, return "ACTIVATE_SPAWN" and invent a 'new_entity_name'.
+Return JSON:
+{
+  "operative_ekphrasis": "The neon rot finally consumes the structural supports...",
+  "execute_lifecycle_action": "GARBAGE_COLLECT" | "ACTIVATE_SPAWN",
+  "new_entity_name": "Name (only if ACTIVATE_SPAWN, else null)"
+}`;
+
+    const actorData = await askLLM(actorPrompt, stageDirection, true);
+    
+    // RENDER DIEGETIC TEXT
+    appendLog(actorData.operative_ekphrasis, 'ekphrasis');
+
+    // RESOLVE LIMBO
+    if (actorData.execute_lifecycle_action === 'GARBAGE_COLLECT') {
+      STATE.nodes = STATE.nodes.filter(n => n.id !== node.id);
+      STATE.edges = STATE.edges.filter(e => e.source !== node.id && e.target !== node.id);
+      appendLog(`ENTITY PURGED FROM ADJACENCY MATRIX.`, 'system');
+      if (STATE.selectedNodeId === node.id) STATE.selectedNodeId = null;
+    } else if (actorData.execute_lifecycle_action === 'ACTIVATE_SPAWN') {
+      node.lifecycle_state = 'ACTIVE';
+      node.name = actorData.new_entity_name || "Unknown Anomaly";
+      appendLog(`ENTITY ACTIVATED: [${node.name}].`, 'system');
+    }
+
+  } catch(err) {
+    appendLog(`LIFECYCLE RESOLUTION FAILED: ${err.message}`, 'system');
+    // On failure, revert Limbo to keep simulation stable
+    if (eventType === 'PENDING_DEATH') node.physics.structural_integrity = 0.1; 
+    node.lifecycle_state = 'ACTIVE';
+  }
+}
+
+// --- PHYSICS ENGINE ---
+let lastTickTime = 0;
+
+function physicsTick() {
+  if (STATE.nodes.length === 0) return;
+
+  // 1. DIFFUSION
+  // Calculate transfers in a separate buffer to prevent directional bias
+  const transfers = [];
+  STATE.edges.forEach(edge => {
+    const source = STATE.nodes.find(n => n.id === edge.source);
+    const target = STATE.nodes.find(n => n.id === edge.target);
+    if (!source || !target) return;
+    if (source.lifecycle_state !== 'ACTIVE' || target.lifecycle_state !== 'ACTIVE') return;
+
+    for (const [key, val] of Object.entries(source.dynamic_scalars)) {
+      if (val > 0.01) {
+        const amount = val * CONFIG.DIFFUSION_RATE * (1.0 - target.friction);
+        transfers.push({ source: source.id, target: target.id, key, amount });
+      }
+    }
+  });
+
+  transfers.forEach(t => {
+    const s = STATE.nodes.find(n => n.id === t.source);
+    const tgt = STATE.nodes.find(n => n.id === t.target);
+    s.dynamic_scalars[t.key] -= t.amount;
+    tgt.dynamic_scalars[t.key] = (tgt.dynamic_scalars[t.key] || 0) + t.amount;
+  });
+
+  // 2. DECAY, SEDIMENTATION, & MECHANICS
+  STATE.nodes.forEach(node => {
+    if (node.lifecycle_state !== 'ACTIVE') return;
+
+    // Decay dynamic scalars -> Sediment
+    for (const key of Object.keys(node.dynamic_scalars)) {
+      const decay = node.dynamic_scalars[key] * CONFIG.DECAY_RATE;
+      node.dynamic_scalars[key] -= decay;
+      node.sediment[key] = Math.min(1.0, (node.sediment[key] || 0) + (decay * CONFIG.SEDIMENT_RATIO));
+      
+      if (node.dynamic_scalars[key] < 0.01) delete node.dynamic_scalars[key];
+    }
+
+    // Baseline Mechanics drift
+    node.physics.entropy = Math.min(1.0, node.physics.entropy + 0.005);
+    node.physics.kinetic_energy = Math.max(0.0, node.physics.kinetic_energy - 0.01);
+    
+    // High entropy damages integrity
+    if (node.physics.entropy > 0.7) {
+      node.physics.structural_integrity -= 0.01;
+    }
+    // High coherence heals integrity
+    if (node.physics.coherence > 0.6) {
+      node.physics.structural_integrity = Math.min(1.0, node.physics.structural_integrity + 0.005);
+    }
+  });
+
+  // 3. TOPOLOGY EVALUATION (LIMBO TRIGGER)
+  STATE.nodes.forEach(node => {
+    if (node.lifecycle_state !== 'ACTIVE') return;
+
+    // DEATH Rule
+    if (node.physics.structural_integrity <= 0) {
+      node.lifecycle_state = 'PENDING_DEATH';
+      node.physics.kinetic_energy = 0; // Freeze physics
+      triggerTwoStepLifecycle(node, 'PENDING_DEATH');
+    }
+    
+    // SPAWN / Mitosis Rule
+    else if (node.physics.kinetic_energy > 0.9 && node.physics.entropy > 0.8) {
+      node.physics.kinetic_energy *= 0.5; // Parent loses energy
+      node.physics.entropy *= 0.5;
+      
+      const childId = `node_child_${Date.now()}_${Math.floor(Math.random()*1000)}`;
+      const child = {
+        id: childId,
+        name: "PENDING_ANOMALY",
+        coord: [
+          Math.min(0.9, Math.max(0.1, node.coord[0] + (Math.random() * 0.2 - 0.1))),
+          Math.min(0.9, Math.max(0.1, node.coord[1] + (Math.random() * 0.2 - 0.1)))
+        ],
+        friction: node.friction,
+        lifecycle_state: 'PENDING_SPAWN',
+        physics: { entropy: 0.1, kinetic_energy: 0.5, structural_integrity: 1.0, coherence: 0.9 },
+        dynamic_scalars: JSON.parse(JSON.stringify(node.dynamic_scalars)), // Inherit traits
+        sediment: {}
+      };
+      
+      STATE.nodes.push(child);
+      STATE.edges.push({ source: node.id, target: childId }); // Parent-child bond
+      
+      triggerTwoStepLifecycle(child, 'PENDING_SPAWN', { parent: node.id });
+    }
+  });
+
+  // 4. RING BUFFER SNAPSHOT
+  STATE.tick++;
+  
+  const snapshot = {
+    nodes: JSON.parse(JSON.stringify(STATE.nodes)),
+    edges: JSON.parse(JSON.stringify(STATE.edges)),
+    tick: STATE.tick
+  };
+  
+  STATE.graphHistory.push(snapshot);
+  if (STATE.graphHistory.length > CONFIG.MAX_HISTORY) {
+    STATE.graphHistory.shift();
+  }
+
+  // Update scrubber UI limits
+  DOM.scrubber.max = STATE.graphHistory.length - 1;
+  DOM.scrubber.value = STATE.graphHistory.length - 1;
+  DOM.scrubber.disabled = false;
+  DOM.tickReadout.textContent = `TICK: ${STATE.tick}`;
+}
+
+// --- RENDER & LOOP ---
+function renderCanvas() {
+  const w = DOM.canvas.width;
+  const h = DOM.canvas.height;
+  DOM.ctx.clearRect(0, 0, w, h);
+
+  // Use historical state if scrubbing
+  let renderNodes = STATE.nodes;
+  let renderEdges = STATE.edges;
+
+  if (STATE.isScrubbing && STATE.graphHistory.length > 0) {
+    const hist = STATE.graphHistory[DOM.scrubber.value];
+    if (hist) {
+      renderNodes = hist.nodes;
+      renderEdges = hist.edges;
+      DOM.tickReadout.textContent = `TICK: ${hist.tick} [SCRUB]`;
+    }
+  }
+
+  // Draw Edges
+  DOM.ctx.lineWidth = 1;
+  renderEdges.forEach(edge => {
+    const s = renderNodes.find(n => n.id === edge.source);
+    const t = renderNodes.find(n => n.id === edge.target);
+    if (s && t) {
+      DOM.ctx.beginPath();
+      DOM.ctx.moveTo(s.coord[0] * w, s.coord[1] * h);
+      DOM.ctx.lineTo(t.coord[0] * w, t.coord[1] * h);
+      DOM.ctx.strokeStyle = "rgba(0, 229, 255, 0.2)";
+      DOM.ctx.stroke();
+    }
+  });
+
+  // Draw Nodes
+  const time = Date.now();
+  renderNodes.forEach(node => {
+    const x = node.coord[0] * w;
+    const y = node.coord[1] * h;
+    const isSelected = (node.id === STATE.selectedNodeId);
+    
+    // Base radius + Throbbing based on kinetic energy
+    let radius = 8 + (node.physics.kinetic_energy * 8 * (1 + Math.sin(time / 150)));
+
+    DOM.ctx.beginPath();
+    DOM.ctx.arc(x, y, radius, 0, Math.PI * 2);
+    
+    // Limbo Styling
+    if (node.lifecycle_state === 'PENDING_DEATH') {
+      DOM.ctx.fillStyle = `rgba(255, 0, 0, ${0.3 + Math.sin(time / 100) * 0.2})`;
+      DOM.ctx.strokeStyle = "var(--crt-red)";
+      DOM.ctx.setLineDash([2, 2]);
+    } else if (node.lifecycle_state === 'PENDING_SPAWN') {
+      DOM.ctx.fillStyle = `rgba(255, 255, 255, ${0.5 + Math.sin(time / 50) * 0.5})`;
+      DOM.ctx.strokeStyle = "#fff";
+      DOM.ctx.setLineDash([1, 4]);
+    } else {
+      DOM.ctx.fillStyle = "rgba(3, 10, 5, 0.9)";
+      DOM.ctx.strokeStyle = isSelected ? "#fff" : "var(--crt-green)";
+      DOM.ctx.setLineDash([]);
+      // Color shift based on scalars
+      if (Object.keys(node.dynamic_scalars).length > 0) {
+        DOM.ctx.strokeStyle = "var(--crt-cyan)";
+      }
+    }
+
+    DOM.ctx.fill();
+    DOM.ctx.lineWidth = isSelected ? 3 : 1;
+    DOM.ctx.stroke();
+    DOM.ctx.setLineDash([]); // reset
+
+    // Label
+    DOM.ctx.fillStyle = isSelected ? "#fff" : "var(--crt-amber)";
+    DOM.ctx.font = "10px Courier New";
+    DOM.ctx.fillText(node.name, x + radius + 4, y + 3);
+  });
+}
+
+function renderInspector() {
+  let inspectNodes = STATE.nodes;
+  if (STATE.isScrubbing && STATE.graphHistory.length > 0) {
+    const hist = STATE.graphHistory[DOM.scrubber.value];
+    if (hist) inspectNodes = hist.nodes;
+  }
+
+  const node = inspectNodes.find(n => n.id === STATE.selectedNodeId);
+  
+  if (!node) {
+    DOM.inspector.innerHTML = `<div style="color: var(--crt-dim); text-align: center; margin-top: 50px;">NO_NODE_SELECTED</div>`;
+    DOM.stoneInput.disabled = true;
+    DOM.btnStone.disabled = true;
+    return;
+  }
+
+  DOM.stoneInput.disabled = false;
+  DOM.btnStone.disabled = false;
+
+  const buildBar = (label, val, className) => `
+    <div class="bar-label"><span>${label}</span><span>${(val).toFixed(2)}</span></div>
+    <div class="bar-container"><div class="bar-fill ${className}" style="width: ${Math.max(0, Math.min(100, val * 100))}%"></div></div>
+  `;
+
+  let dynamicHTML = Object.entries(node.dynamic_scalars).map(([k,v]) => buildBar(k, v, '')).join('') || '<div style="color:var(--crt-dim);font-size:10px;">[ NO_ACTIVE_SCALARS ]</div>';
+  let sedimentHTML = Object.entries(node.sediment).map(([k,v]) => buildBar(k, v, '')).join('') || '<div style="color:var(--crt-dim);font-size:10px;">[ CLEAN_BEDROCK ]</div>';
+
+  DOM.inspector.innerHTML = `
+    <div class="inspector-section">
+      <div class="inspector-title">ENTITY_DATA</div>
+      <div style="margin-bottom: 5px;">ID: ${node.id}</div>
+      <div style="margin-bottom: 5px; color: #fff;">NAME: ${node.name}</div>
+      <div style="margin-bottom: 5px;">STATE: <span style="color:${node.lifecycle_state === 'ACTIVE' ? 'var(--crt-green)' : 'var(--crt-red)'}">${node.lifecycle_state}</span></div>
+      <div style="margin-bottom: 5px;">FRICTION: ${node.friction.toFixed(2)}</div>
+    </div>
+    
+    <div class="inspector-section">
+      <div class="inspector-title">UNIVERSAL_MECHANICS</div>
+      ${buildBar('ENTROPY', node.physics.entropy, 'entropy')}
+      ${buildBar('KINETIC_ENERGY', node.physics.kinetic_energy, 'kinetic')}
+      ${buildBar('STRUCTURAL_INTEGRITY', node.physics.structural_integrity, 'integrity')}
+      ${buildBar('COHERENCE', node.physics.coherence, 'coherence')}
+    </div>
+
+    <div class="inspector-section">
+      <div class="inspector-title">DYNAMIC_SCALARS [FLUID]</div>
+      ${dynamicHTML}
+    </div>
+
+    <div class="inspector-section">
+      <div class="inspector-title">SEDIMENT [PERMANENT]</div>
+      ${sedimentHTML}
+    </div>
+  `;
+}
+
+function physicsLoop(timestamp) {
+  if (STATE.isSimulating) {
+    requestAnimationFrame(physicsLoop);
+  }
+
+  // Throttle to target FPS
+  if (timestamp - lastTickTime < (1000 / CONFIG.FPS)) return;
+  lastTickTime = timestamp;
+
+  // Resize canvas if needed
+  if (DOM.canvas.width !== DOM.canvas.clientWidth || DOM.canvas.height !== DOM.canvas.clientHeight) {
+    DOM.canvas.width = DOM.canvas.clientWidth;
+    DOM.canvas.height = DOM.canvas.clientHeight;
+  }
+
+  // Only run physics if we aren't scrubbing the timeline backward
+  if (!STATE.isScrubbing) {
+    physicsTick();
+  }
+
+  renderCanvas();
+  renderInspector();
+}
+
+// --- INTERACTION LOGIC ---
+DOM.canvas.addEventListener('mousedown', (e) => {
+  const rect = DOM.canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  const w = DOM.canvas.width;
+  const h = DOM.canvas.height;
+
+  // Search current visual nodes (supports clicking in history view)
+  let activeNodes = STATE.nodes;
+  if (STATE.isScrubbing && STATE.graphHistory.length > 0) {
+    const hist = STATE.graphHistory[DOM.scrubber.value];
+    if (hist) activeNodes = hist.nodes;
+  }
+
+  let clicked = null;
+  for (const node of activeNodes) {
+    const nx = node.coord[0] * w;
+    const ny = node.coord[1] * h;
+    const dist = Math.hypot(nx - x, ny - y);
+    if (dist < 20) {
+      clicked = node.id;
+      break;
+    }
+  }
+  STATE.selectedNodeId = clicked;
+  renderInspector();
+});
+
+// Ring Buffer Scrubbing Mechanics
+DOM.scrubber.addEventListener('mousedown', () => { STATE.isScrubbing = true; });
+DOM.scrubber.addEventListener('input', () => { 
+  // Force a render frame immediately during drag
+  renderCanvas();
+  renderInspector();
+});
+DOM.scrubber.addEventListener('mouseup', () => { 
+  STATE.isScrubbing = false; 
+  // Ouroboros Time-Bite: Revert current state to scrubber point and truncate future
+  const idx = parseInt(DOM.scrubber.value, 10);
+  if (idx < STATE.graphHistory.length - 1) {
+    const revertedState = STATE.graphHistory[idx];
+    STATE.nodes = JSON.parse(JSON.stringify(revertedState.nodes));
+    STATE.edges = JSON.parse(JSON.stringify(revertedState.edges));
+    STATE.tick = revertedState.tick;
+    STATE.graphHistory = STATE.graphHistory.slice(0, idx + 1);
+    appendLog(`TIMELINE COLLAPSED. REVERTED TO TICK ${STATE.tick}.`, 'system');
+  }
+});
+
+</script>
+</body>
+</html>

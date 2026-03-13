@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RIPPLES: Mobile Mesh-GNN</title>
+    <style>
+        /* AESTHETICS: Cassette Futurism & OLED Mobile */
+        :root {
+            --bg: #050a05;
+            --phosphor: #4af626;
+            --dim: #1e5c12;
+            --goal: #ffd700;
+            --obstacle: #ff3333;
+            --shift: #00ffff;
+            --font: 'Courier New', Courier, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg);
+            color: var(--phosphor);
+            font-family: var(--font);
+            overflow: hidden;
+            overscroll-behavior: none;
+        }
+
+        /* LAYER 0: Mesh Viewport */
+        #mesh-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        /* LAYER 1: HUD */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 20px;
+            z-index: 1;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+            text-shadow: 0 0 8px var(--phosphor);
+        }
+
+        /* LAYER 2: Action Deck */
+        #action-deck {
+            position: absolute;
+            bottom: 40vh; /* Sits above the text drawer */
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            z-index: 2;
+        }
+
+        .vector-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 30px;
+            border: 2px solid;
+            background: rgba(5, 10, 5, 0.8);
+            color: inherit;
+            font-family: var(--font);
+            font-weight: bold;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .vector-btn:active { transform: scale(0.9); }
+        
+        #btn-goal { border-color: var(--goal); color: var(--goal); box-shadow: 0 0 10px var(--goal); }
+        #btn-shift { border-color: var(--shift); color: var(--shift); box-shadow: 0 0 10px var(--shift); }
+        #btn-obstacle { border-color: var(--obstacle); color: var(--obstacle); box-shadow: 0 0 10px var(--obstacle); }
+
+        /* LAYER 3: Worldtext Drawer */
+        #worldtext-drawer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 38vh;
+            background: linear-gradient(to top, rgba(5,10,5,1) 80%, rgba(5,10,5,0));
+            z-index: 3;
+            padding: 20px;
+            padding-top: 40px;
+            display: flex;
+            flex-direction: column;
+            pointer-events: none;
+        }
+
+        #audit-log {
+            flex-grow: 1;
+            overflow-y: hidden;
+            display: flex;
+            flex-direction: column-reverse;
+            gap: 10px;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        .log-entry {
+            animation: fadeIn 0.3s ease-out;
+            text-shadow: 0 0 4px currentColor;
+        }
+
+        .log-tick { opacity: 0.5; margin-right: 8px; }
+        .c-goal { color: var(--goal); }
+        .c-shift { color: var(--shift); }
+        .c-obstacle { color: var(--obstacle); }
+
+        /* POST-PROCESSING: CRT Scanlines */
+        #scanlines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0,0,0,0.1) 0px,
+                rgba(0,0,0,0.1) 1px,
+                transparent 1px,
+                transparent 2px
+            );
+            pointer-events: none;
+            z-index: 10;
+            opacity: 0.5;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes screenShake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(0px, 0px) rotate(0deg); }
+        }
+        .shake { animation: screenShake 0.3s; }
+
+    </style>
+</head>
+<body>
+
+    <canvas id="mesh-canvas"></canvas>
+    <div id="scanlines"></div>
+
+    <div id="hud">
+        <div>SCENARIO: URBAN_JUNGLE</div>
+        <div id="fps-counter">60 FPS</div>
+    </div>
+
+    <div id="action-deck">
+        <button class="vector-btn" id="btn-goal">GOAL</button>
+        <button class="vector-btn" id="btn-shift">SHIFT</button>
+        <button class="vector-btn" id="btn-obstacle">OBSTACLE</button>
+    </div>
+
+    <div id="worldtext-drawer">
+        <div id="audit-log">
+            </div>
+    </div>
+
+<script>
+/**
+ * RIPPLES v2.0 - Semantic Mesh-GNN Physics Engine
+ */
+
+// --- 1. THE UMWELT & FLAT ONTOLOGY (Graph Setup) ---
+const canvas = document.getElementById('mesh-canvas');
+const ctx = canvas.getContext('2d');
+let width, height;
+
+function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = width;
+    canvas.height = height;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// The Latent Library (Generative Grammar Decoder)
+const grammar = {
+    'GOAL': [
+        "The #entity# initiates explicit kinematics. Velocity exceeds ambient drag.",
+        "Momentum injected. The #entity# seeks convergence with the target coordinate.",
+        "Topological drift. The #entity# abandons stillness for the gradient."
+    ],
+    'SHIFT': [
+        "Internal recalculation. The #entity# dampens energy, entering a phase shift.",
+        "Implicit topology alters. The #entity# metabolizes the ambient noise.",
+        "Structural integrity fluctuates. The #entity# becomes presence."
+    ],
+    'OBSTACLE': [
+        "IPC Protocol triggered. The #entity# impacts the barrier limit.",
+        "Kinetic energy zeroes out. The #entity# faces strict structural resistance.",
+        "Friction enforces boundary conditions. The #entity# is halted."
+    ]
+};
+
+// Flat Ontology: Nodes
+class Node {
+    constructor(id, name, type, x, y) {
+        this.id = id;
+        this.name = name;
+        this.type = type; // 'animate', 'inanimate', 'abstract'
+        this.x = x;
+        this.y = y;
+        this.vx = 0;
+        this.vy = 0;
+        this.radius = type === 'abstract' ? 20 : 8;
+        this.mass = type === 'inanimate' ? 1000 : 1;
+        this.color = type === 'animate' ? '#4af626' : (type === 'inanimate' ? '#1e5c12' : '#0a1f0a');
+        this.state = 'active'; // active, rippling
+        this.rippleRadius = 0;
+        this.target = null;
+    }
+}
+
+// Instantiate the Ecology
+const nodes = [
+    new Node(0, 'Pigeon_01', 'animate', width*0.5, height*0.4),
+    new Node(1, 'Traffic_Light', 'abstract', width*0.8, height*0.2),
+    new Node(2, 'Concrete_Barrier', 'inanimate', width*0.2, height*0.6),
+    new Node(3, 'Rat_01', 'animate', width*0.7, height*0.8),
+    new Node(4, 'Discarded_Food', 'inanimate', width*0.5, height*0.5)
+];
+
+// Adjacency Matrix (Perspectival Finitude) - Who can see whom
+const edges = [
+    [0, 1], [0, 4], // Pigeon sees Light and Food
+    [3, 4], [3, 2], // Rat sees Food and Barrier
+    [1, 2]          // Light hits Barrier
+];
+
+let selectedNode = nodes[0];
+let tick = 0;
+
+// --- 2. VECTOR DYNAMICS (IMEX Solvers) ---
+
+function triggerRipple(vectorType) {
+    if (!selectedNode) return;
+
+    // 1. Math/Physics Injection
+    if (vectorType === 'GOAL') {
+        // Forward Euler: Inject momentum toward a random point
+        selectedNode.target = { x: Math.random() * width, y: Math.random() * height };
+        selectedNode.vx = (selectedNode.target.x - selectedNode.x) * 0.05;
+        selectedNode.vy = (selectedNode.target.y - selectedNode.y) * 0.05;
+        triggerHaptic(50);
+    } 
+    else if (vectorType === 'SHIFT') {
+        // Backward Euler (Abstracted): Energy dampening and phase shift
+        selectedNode.vx *= 0.1;
+        selectedNode.vy *= 0.1;
+        selectedNode.radius = selectedNode.radius === 8 ? 12 : 8;
+        triggerHaptic([20, 50, 20]);
+    } 
+    else if (vectorType === 'OBSTACLE') {
+        // IPC Protocol: Strict boundary, halt momentum
+        selectedNode.vx = 0;
+        selectedNode.vy = 0;
+        selectedNode.target = null;
+        document.body.classList.remove('shake');
+        void document.body.offsetWidth; // trigger reflow
+        document.body.classList.add('shake');
+        triggerHaptic([50, 100, 50]);
+    }
+
+    // 2. Visual State Update
+    selectedNode.state = 'rippling';
+    selectedNode.rippleRadius = selectedNode.radius;
+    selectedNode.rippleColor = `var(--${vectorType.toLowerCase()})`;
+
+    // 3. Decoder: Generate Worldtext
+    const templates = grammar[vectorType];
+    const rawText = templates[Math.floor(Math.random() * templates.length)];
+    const decodedText = rawText.replace('#entity#', `[${selectedNode.name}]`);
+    
+    logWorldtext(vectorType, decodedText);
+    tick++;
+}
+
+// --- 3. THE PHYSICS ENGINE (Asynchronous Loop) ---
+
+let lastTime = 0;
+function physicsLoop(timestamp) {
+    const dt = timestamp - lastTime;
+    lastTime = timestamp;
+
+    ctx.clearRect(0, 0, width, height);
+
+    // Render Edges (Umwelt)
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(30, 92, 18, 0.3)';
+    edges.forEach(([i, j]) => {
+        ctx.beginPath();
+        ctx.moveTo(nodes[i].x, nodes[i].y);
+        ctx.lineTo(nodes[j].x, nodes[j].y);
+        ctx.stroke();
+    });
+
+    // Process Nodes
+    nodes.forEach(n => {
+        // Kinematics (Forward Euler integration)
+        n.x += n.vx;
+        n.y += n.vy;
+
+        // Friction / Decay
+        n.vx *= 0.95;
+        n.vy *= 0.95;
+
+        // IPC: Hard Boundaries (Screen edges)
+        if (n.x < 0 || n.x > width || n.y < 0 || n.y > height) {
+            n.vx *= -1;
+            n.vy *= -1;
+            if (n === selectedNode && (Math.abs(n.vx) > 0.1)) triggerRipple('OBSTACLE');
+        }
+
+        // Render Node
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
+        ctx.fillStyle = n === selectedNode ? '#fff' : n.color;
+        ctx.fill();
+        ctx.shadowBlur = n === selectedNode ? 15 : 0;
+        ctx.shadowColor = '#fff';
+
+        // Render Ripple Message Passing
+        if (n.state === 'rippling') {
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, n.rippleRadius, 0, Math.PI * 2);
+            ctx.strokeStyle = n.rippleColor;
+            ctx.lineWidth = 2;
+            ctx.globalAlpha = Math.max(0, 1 - (n.rippleRadius / 150));
+            ctx.stroke();
+            ctx.globalAlpha = 1.0;
+
+            n.rippleRadius += 4;
+            if (n.rippleRadius > 150) n.state = 'active';
+        }
+    });
+
+    requestAnimationFrame(physicsLoop);
+}
+
+// --- 4. HUD & UI BINDINGS ---
+
+function logWorldtext(vector, text) {
+    const log = document.getElementById('audit-log');
+    const entry = document.createElement('div');
+    entry.className = 'log-entry';
+    
+    // Virtualization/Cleanup: keep DOM light on mobile
+    if (log.children.length > 20) log.removeChild(log.lastChild);
+
+    entry.innerHTML = `<span class="log-tick">[TICK_${String(tick).padStart(3, '0')}]</span> <span class="c-${vector.toLowerCase()}">■</span> ${text}`;
+    log.prepend(entry);
+}
+
+function triggerHaptic(pattern) {
+    // Standard web vibration API for mobile devices
+    if (navigator.vibrate) navigator.vibrate(pattern);
+}
+
+// Touch controls for Mesh selection
+canvas.addEventListener('pointerdown', (e) => {
+    // Find nearest node
+    let closest = null;
+    let minDist = 50; // Touch radius
+    nodes.forEach(n => {
+        const dist = Math.hypot(n.x - e.clientX, n.y - e.clientY);
+        if (dist < minDist) {
+            minDist = dist;
+            closest = n;
+        }
+    });
+    if (closest) {
+        selectedNode = closest;
+        triggerHaptic(10);
+    }
+});
+
+// Bind Vector Deck
+document.getElementById('btn-goal').addEventListener('pointerdown', () => triggerRipple('GOAL'));
+document.getElementById('btn-shift').addEventListener('pointerdown', () => triggerRipple('SHIFT'));
+document.getElementById('btn-obstacle').addEventListener('pointerdown', () => triggerRipple('OBSTACLE'));
+
+// Init
+logWorldtext('SHIFT', "Ecology initialized. Mesh-GNN stable. Waiting for operator input.");
+requestAnimationFrame(physicsLoop);
+
+</script>
+</body>
+</html>

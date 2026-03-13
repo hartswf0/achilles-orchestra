@@ -1,0 +1,3000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#15110f">
+  <title>PROCESS / Train Yard Manifest</title>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
+
+    :root {
+      --bg: #15110f;
+      --bg-2: #231b18;
+      --panel: rgba(31, 23, 20, 0.9);
+      --panel-2: rgba(42, 31, 27, 0.86);
+      --line: rgba(234, 220, 196, 0.18);
+      --line-strong: rgba(234, 220, 196, 0.34);
+      --ink: #f1e2cb;
+      --muted: #bfae98;
+      --soft: #8c7d6f;
+      --accent-cyan: #7ad3d0;
+      --accent-ember: #d08f61;
+      --accent-moss: #8aaf87;
+      --accent-gold: #c5a76f;
+      --accent-blush: #c98d8a;
+      --accent-sand: #d9c7ab;
+      --accent-ash: #7b7b85;
+      --shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+      --radius: 20px;
+      --mono: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace;
+      --serif: "Fraunces", Georgia, serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at top left, rgba(122, 211, 208, 0.08), transparent 32%),
+        radial-gradient(circle at 85% 12%, rgba(208, 143, 97, 0.12), transparent 28%),
+        linear-gradient(180deg, #1a1412 0%, #15110f 38%, #0f0c0b 100%);
+      color: var(--ink);
+      font-family: var(--mono);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, transparent 0, transparent calc(100% - 1px), rgba(255, 255, 255, 0.03) calc(100% - 1px)),
+        linear-gradient(180deg, transparent 0, transparent calc(100% - 1px), rgba(255, 255, 255, 0.02) calc(100% - 1px));
+      background-size: 120px 120px;
+      opacity: 0.34;
+      mix-blend-mode: screen;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    button,
+    select,
+    input {
+      font: inherit;
+    }
+
+    .page {
+      position: relative;
+      width: min(1500px, calc(100vw - 32px));
+      margin: 24px auto 40px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .panel {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 32%),
+        var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+    }
+
+    .hero {
+      padding: 28px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .eyebrow,
+    .micro {
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .hero h1,
+    .section-title,
+    .inspector-title {
+      margin: 0;
+      font-family: var(--serif);
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .hero h1 {
+      font-size: clamp(32px, 5vw, 60px);
+      line-height: 0.98;
+      max-width: 16ch;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 80ch;
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--muted);
+    }
+
+    .anchor-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .anchor-card {
+      min-height: 168px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--panel-2);
+      display: grid;
+      gap: 10px;
+    }
+
+    .anchor-card strong {
+      font-size: 14px;
+    }
+
+    .anchor-card p {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .link-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .link-pill,
+    .chip,
+    .stat-pill,
+    .filter-label,
+    .badge {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .link-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      text-decoration: none;
+    }
+
+    .diagnostic {
+      padding: 24px 28px 28px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .diagnostic-grid,
+    .remarks-grid,
+    .graft-grid {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .diag-box,
+    .remark-card,
+    .graft-card {
+      min-height: 100%;
+      padding: 16px 18px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .diag-box h3,
+    .remark-card h3,
+    .graft-card h3,
+    .family-card h3 {
+      margin: 0 0 10px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+    }
+
+    .diag-list {
+      margin: 0;
+      padding-left: 18px;
+      display: grid;
+      gap: 8px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--ink);
+    }
+
+    .remark-card .remark-number {
+      display: inline-flex;
+      padding: 4px 10px;
+      margin-bottom: 10px;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .remark-card p,
+    .graft-card p,
+    .family-card p,
+    .inspector-copy,
+    .manifest-panel p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--muted);
+    }
+
+    .controls {
+      padding: 22px 24px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .filter-bar {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .filter-label {
+      display: grid;
+      gap: 8px;
+      padding: 12px 14px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+      color: var(--muted);
+    }
+
+    .filter-label select,
+    .filter-label input {
+      appearance: none;
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(11, 10, 10, 0.35);
+      color: var(--ink);
+    }
+
+    .stat-grid {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .stat-pill {
+      padding: 14px;
+      display: grid;
+      gap: 6px;
+      min-height: 88px;
+    }
+
+    .stat-pill strong {
+      font-size: 28px;
+      font-family: var(--serif);
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .workspace {
+      display: grid;
+      gap: 18px;
+      grid-template-columns: minmax(0, 1.65fr) minmax(300px, 0.9fr);
+      align-items: start;
+    }
+
+    .periodic-panel,
+    .convergence-panel,
+    .inception-panel {
+      padding: 22px 24px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .periodic-panel p,
+    .convergence-panel p,
+    .inception-panel p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--muted);
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.03);
+      font-size: 11px;
+      color: var(--ink);
+    }
+
+    .legend-chip::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: currentColor;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    .periodic-wrap {
+      overflow: auto;
+      padding-bottom: 4px;
+    }
+
+    .periodic-table {
+      min-width: 980px;
+      display: grid;
+      grid-template-columns: 180px repeat(6, minmax(0, 1fr));
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .periodic-axis,
+    .periodic-row-label,
+    .periodic-slot {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .periodic-axis {
+      padding: 12px;
+      min-height: 94px;
+      display: grid;
+      gap: 6px;
+      align-content: start;
+    }
+
+    .periodic-axis strong,
+    .periodic-row-label strong,
+    .periodic-slot strong,
+    .convergence-card strong,
+    .prompt-card strong {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .periodic-axis span {
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+
+    .periodic-row-label {
+      padding: 14px;
+      min-height: 150px;
+      display: grid;
+      gap: 8px;
+      align-content: start;
+    }
+
+    .periodic-row-label p {
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .periodic-slot {
+      min-height: 150px;
+      padding: 10px;
+      display: grid;
+      gap: 8px;
+      align-content: start;
+    }
+
+    .element-stack {
+      display: grid;
+      gap: 8px;
+    }
+
+    .element-cell {
+      position: relative;
+      overflow: hidden;
+      display: grid;
+      gap: 4px;
+      width: 100%;
+      padding: 10px 10px 9px;
+      text-align: left;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03)),
+        rgba(0, 0, 0, 0.18);
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .element-cell::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 3px;
+      background: var(--element-accent, var(--line-strong));
+    }
+
+    .element-cell:hover,
+    .element-cell.active {
+      border-color: var(--line-strong);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05)),
+        rgba(0, 0, 0, 0.18);
+    }
+
+    .element-cell .symbol {
+      font-family: var(--serif);
+      font-size: 26px;
+      line-height: 1;
+      color: var(--ink);
+    }
+
+    .element-cell .element-name {
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    .element-cell .element-stage {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+      color: var(--soft);
+    }
+
+    .convergence-grid,
+    .prompt-grid {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .convergence-card,
+    .prompt-card {
+      padding: 16px 18px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.02);
+      display: grid;
+      gap: 10px;
+      align-content: start;
+    }
+
+    .convergence-card h3,
+    .prompt-card h3 {
+      margin: 0;
+      font-size: 18px;
+      font-family: var(--serif);
+      color: var(--ink);
+    }
+
+    .convergence-card .chip-list {
+      margin-top: 2px;
+    }
+
+    .latent-block {
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.025);
+      display: grid;
+      gap: 10px;
+    }
+
+    .latent-block p {
+      font-size: 15px;
+      line-height: 1.7;
+      color: var(--ink);
+      max-width: 84ch;
+    }
+
+    .prompt-card pre {
+      min-height: 320px;
+      max-height: 420px;
+    }
+
+    .family-column {
+      display: grid;
+      gap: 16px;
+    }
+
+    .family-card {
+      padding: 20px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .family-head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: start;
+      justify-content: space-between;
+    }
+
+    .family-meta {
+      display: grid;
+      gap: 10px;
+      max-width: 88ch;
+    }
+
+    .family-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .family-title {
+      margin: 0;
+      font-size: 24px;
+      font-family: var(--serif);
+    }
+
+    .accent-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid currentColor;
+      color: inherit;
+    }
+
+    .family-signals {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .signal-box {
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .signal-box strong,
+    .chip-row strong,
+    .inspector-block strong,
+    .manifest-controls strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+      color: var(--muted);
+    }
+
+    .signal-box span {
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+
+    .entry-grid {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .entry-card {
+      display: grid;
+      gap: 10px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.025);
+      cursor: pointer;
+      transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+    }
+
+    .entry-card:hover,
+    .entry-card.active {
+      transform: translateY(-2px);
+      border-color: var(--line-strong);
+      background: rgba(255, 255, 255, 0.055);
+    }
+
+    .entry-top {
+      display: flex;
+      gap: 10px;
+      align-items: start;
+      justify-content: space-between;
+    }
+
+    .entry-title {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    .entry-file {
+      font-size: 11px;
+      color: var(--soft);
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .badge {
+      padding: 6px 10px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .entry-copy {
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--muted);
+    }
+
+    .chip-row {
+      display: grid;
+      gap: 8px;
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      padding: 6px 10px;
+      font-size: 11px;
+      color: var(--ink);
+    }
+
+    .inspector {
+      position: sticky;
+      top: 18px;
+      padding: 20px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .inspector .entry-title {
+      font-size: 24px;
+      font-family: var(--serif);
+      line-height: 1.1;
+    }
+
+    .inspector-header {
+      display: grid;
+      gap: 10px;
+    }
+
+    .inspector-block {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.02);
+      display: grid;
+      gap: 8px;
+    }
+
+    .inspector-list {
+      margin: 0;
+      padding-left: 18px;
+      display: grid;
+      gap: 8px;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .soundboard,
+    .manifest-panel {
+      padding: 22px 24px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .graft-card.active {
+      border-color: var(--line-strong);
+      background: rgba(255, 255, 255, 0.055);
+    }
+
+    .route-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .route-arrow {
+      color: var(--soft);
+    }
+
+    .manifest-head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .manifest-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .action {
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .action:hover {
+      border-color: var(--line-strong);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    pre {
+      margin: 0;
+      padding: 18px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(10, 9, 8, 0.5);
+      color: #e9dbc4;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .empty {
+      padding: 22px;
+      border: 1px dashed var(--line-strong);
+      border-radius: 16px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    @media (max-width: 1180px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .inspector {
+        position: static;
+      }
+
+      .family-signals,
+      .stat-grid,
+      .convergence-grid,
+      .prompt-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .entry-grid,
+      .diagnostic-grid,
+      .remarks-grid,
+      .graft-grid,
+      .anchor-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .page {
+        width: min(100vw - 18px, 1500px);
+        margin: 10px auto 24px;
+      }
+
+      .hero,
+      .diagnostic,
+      .controls,
+      .periodic-panel,
+      .convergence-panel,
+      .inception-panel,
+      .soundboard,
+      .manifest-panel {
+        padding: 18px;
+      }
+
+      .filter-bar,
+      .family-signals {
+        grid-template-columns: 1fr;
+      }
+
+      .hero h1 {
+        max-width: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="panel hero">
+      <div class="hero-top">
+        <div class="eyebrow">Train Yard / PROCESS / operational taxonomy</div>
+        <div class="micro" id="hero-counts"></div>
+      </div>
+      <h1>Liquid narrative families, reduced to mechanics that can be moved.</h1>
+      <p>
+        The folder does not contain one train. It contains several operational species. The decisive splits are branch logic, chat execution, instruction routing, and spatial metaphor. This index treats each file as a process specimen, not as a loose draft.
+      </p>
+      <div class="anchor-grid" id="anchor-grid"></div>
+    </section>
+
+    <section class="panel diagnostic">
+      <div>
+        <div class="eyebrow">The Mill Diagnostic</div>
+        <h2 class="section-title">The raw pile reduced to only what survives contact.</h2>
+      </div>
+      <div class="diagnostic-grid">
+        <div class="diag-box">
+          <h3>Discarded Notebook Entries</h3>
+          <ol class="diag-list" id="discard-list"></ol>
+        </div>
+        <div class="diag-box">
+          <h3>Surviving Core Signals</h3>
+          <ol class="diag-list" id="signal-list"></ol>
+        </div>
+      </div>
+      <div>
+        <div class="eyebrow">The Final Typescript</div>
+        <h2 class="section-title">Architectural remarks, not speculation.</h2>
+      </div>
+      <div class="remarks-grid" id="remark-grid"></div>
+    </section>
+
+    <section class="panel controls">
+      <div>
+        <div class="eyebrow">Taxonomy Controls</div>
+        <h2 class="section-title">Filter by the differences that actually change behavior.</h2>
+      </div>
+      <div class="filter-bar">
+        <label class="filter-label">
+          Family
+          <select id="family-filter"></select>
+        </label>
+        <label class="filter-label">
+          Instruction router
+          <select id="router-filter"></select>
+        </label>
+        <label class="filter-label">
+          Chat surface
+          <select id="chat-filter"></select>
+        </label>
+        <label class="filter-label">
+          Search
+          <input id="search-filter" type="search" placeholder="file, tone, mechanic">
+        </label>
+      </div>
+      <div class="stat-grid" id="stat-grid"></div>
+    </section>
+
+    <section class="panel periodic-panel">
+      <div>
+        <div class="eyebrow">Periodic Comparison Field</div>
+        <h2 class="section-title">Each file as an element, arranged by router authority and world scale.</h2>
+      </div>
+      <p>
+        Columns track how instructions are routed. Rows track the scale of the world each file thinks it inhabits. The point is comparison, not chronology.
+      </p>
+      <div class="legend-row" id="family-legend"></div>
+      <div class="periodic-wrap">
+        <div class="periodic-table" id="periodic-table"></div>
+      </div>
+    </section>
+
+    <section class="panel convergence-panel">
+      <div>
+        <div class="eyebrow">Best-of-All Convergence</div>
+        <h2 class="section-title">What the strongest composite system would actually look like.</h2>
+      </div>
+      <div class="latent-block">
+        <div class="eyebrow">Latent attractor</div>
+        <p id="latent-target"></p>
+      </div>
+      <div class="convergence-grid" id="convergence-grid"></div>
+    </section>
+
+    <section class="panel inception-panel">
+      <div>
+        <div class="eyebrow">Prompt Differential Inception System</div>
+        <h2 class="section-title">The prompt that generates the next prompt from the latent target, not from one family alone.</h2>
+      </div>
+      <div class="prompt-grid">
+        <article class="prompt-card">
+          <strong>System shape</strong>
+          <h3>Differential axes</h3>
+          <div id="prompt-axes"></div>
+        </article>
+        <article class="prompt-card">
+          <strong>Meta-prompt</strong>
+          <h3>Prompt that prompts the prompt</h3>
+          <pre id="meta-prompt-view"></pre>
+        </article>
+        <article class="prompt-card">
+          <strong>Evaluator prompt</strong>
+          <h3>Critique and re-difference</h3>
+          <pre id="critic-prompt-view"></pre>
+        </article>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <div class="family-column" id="family-column"></div>
+      <aside class="panel inspector" id="inspector"></aside>
+    </section>
+
+    <section class="panel soundboard">
+      <div>
+        <div class="eyebrow">Operational Sounding Board</div>
+        <h2 class="section-title">The graft routes that make a new baseline plausible.</h2>
+      </div>
+      <div class="graft-grid" id="graft-grid"></div>
+    </section>
+
+    <section class="panel manifest-panel">
+      <div class="manifest-head">
+        <div>
+          <div class="eyebrow">Manifest Snapshot</div>
+          <h2 class="section-title">Selected specimen encoded as transportable data.</h2>
+        </div>
+        <div class="manifest-controls">
+          <button class="action" id="copy-selected">Copy selected JSON</button>
+          <button class="action" id="copy-full">Copy full JSON</button>
+        </div>
+      </div>
+      <p>
+        The selected entry is shown below. The full manifest includes the family definitions, anchors, remarks, and every file in the PROCESS folder.
+      </p>
+      <pre id="manifest-view"></pre>
+    </section>
+  </div>
+
+  <script>
+    const anchors = [
+      {
+        id: "alpha-live",
+        label: "Node Alpha / live implementation",
+        status: "live anchor",
+        path: "rcc-eco.html",
+        note:
+          "This is the operative Alpha node. It is the only non-empty rcc-eco implementation in the workspace and it owns the topographic branch engine.",
+        detail:
+          "Coordinate-aware chat, timeline recording, branch-tree rendering, ecology metrics, and optional OpenAI JSON stone generation all converge here."
+      },
+      {
+        id: "alpha-root",
+        label: "Node Alpha / root stub",
+        status: "empty shell",
+        path: "../rcc-eco.html",
+        note:
+          "The root rcc-eco.html is 0 bytes as of 2026-03-12. It is not the source of truth.",
+        detail:
+          "Treat the root file as a shell mirror. The actual Alpha code lives in PROCESS/rcc-eco.html."
+      },
+      {
+        id: "omega-root",
+        label: "Node Omega / original baseline",
+        status: "missing payload",
+        path: "../train-brain-19.html",
+        note:
+          "train-brain-19.html is 0 bytes as of 2026-03-12. It can anchor the rebuild conceptually, but it cannot be inspected mechanically.",
+        detail:
+          "Omega is therefore a target condition, not an analyzable specimen. New process must be grafted into a rebuilt baseline, not recovered from this file."
+      }
+    ];
+
+    const discardedNotebookEntries = [
+      "Treating every train-shaped file as one lineage. The folder splits by execution model, not by scenery.",
+      "Pretending Node Omega contains source. It does not. The file is empty, so no structural inference can honestly come from it.",
+      "Collapsing static archive dioramas into chat systems. Their job is atmosphere and camera discipline, not conversation logic.",
+      "Assuming every chat panel is LLM-backed. Several families never leave the browser and generate chat as deterministic event residue.",
+      "Reading chronology from filenames alone. The stronger signal is the routing anatomy: prompt call, local generator, branch function, or static prop."
+    ];
+
+    const survivingCoreSignals = [
+      "The decisive split is whether chat writes the world, reports the world, or merely decorates the world.",
+      "Instruction routing divides the species more sharply than visual style: explicit remote system prompts, local semantic tables, hybrid schema calls, or none.",
+      "Spatial metaphor determines tone: topography makes chat cartographic, train loops make it ecological, single cars make it intimate, and COLAB makes it procedural.",
+      "The variants inside each family are mostly camera, framing, and discipline experiments rather than wholly new engines.",
+      "A new Omega should be assembled from grafts: Alpha memory, rail-console ecology, Express role prompts, Tchaikovsky source visibility, and COLAB tone instrumentation."
+    ];
+
+    const remarks = [
+      {
+        number: "1.0",
+        text:
+          "The decisive split is not visual. It is whether chat creates state, exposes state, or pretends state already exists."
+      },
+      {
+        number: "1.1",
+        text:
+          "Node Alpha treats chat as geology. Each utterance can become a coordinate, a timeline event, a branch trace, and a future spawn."
+      },
+      {
+        number: "1.2",
+        text:
+          "The rail-console family treats chat as evidence. Branch bundles are authored locally, and the chat panel is a readable exhaust of the event engine."
+      },
+      {
+        number: "2.0",
+        text:
+          "Instruction routing is the true taxonomic knife. Express and COLAB externalize authorship into explicit system prompts. Tchaikovsky and the serious consoles internalize authorship as rule tables, character banks, and semantic arrays."
+      },
+      {
+        number: "2.1",
+        text:
+          "Hybrid Alpha files do both. They keep a local fallback world, then allow a live model to inject JSON-shaped branch matter into it."
+      },
+      {
+        number: "3.0",
+        text:
+          "Spatial metaphor fixes narrative tone. Topography becomes cartographic command. The train loop becomes archival ecology. The single carriage becomes chamber drama. COLAB becomes a trust instrument disguised as chat."
+      },
+      {
+        number: "3.1",
+        text:
+          "The variants inside the mature families are mostly acts of camera ethics: no-spin, stable camera, mobile reset, cutaway reset, character presence mix. They alter legibility and intimacy, not ontology."
+      },
+      {
+        number: "4.0",
+        text:
+          "Node Omega is conceptual, not executable. As of 2026-03-12, train-brain-19.html is empty, so the only honest move is synthesis."
+      },
+      {
+        number: "4.1",
+        text:
+          "The next baseline should graft Alpha's branch memory, rail-console car filters, Express passenger prompt routing, Tchaikovsky source panes, and COLAB tone instrumentation into one rebuilt train."
+      }
+    ];
+
+    const familyDefs = {
+      alpha_topography: {
+        label: "A. Topographic branch engine",
+        accent: "var(--accent-cyan)",
+        thesis:
+          "The world is a coordinate field first. A stone is an addressable operation on a map, not just a line in a transcript.",
+        differentiator:
+          "Coordinates, timeline recording, ecology metrics, and branching are fused into one control surface.",
+        chatMode:
+          "Coordinate-stamped event log. Chat is recorded into timeline state and can be filtered by node.",
+        systemMode:
+          "Hybrid live prompt schema plus deterministic fallback. System instructions live inside the OpenAI JSON contract and the local demo generator.",
+        tone:
+          "Cartographic command deck. Tactical, topological, survey-oriented."
+      },
+      rail_console: {
+        label: "B. Rail console ecologies",
+        accent: "var(--accent-ember)",
+        thesis:
+          "The train loop is the memory machine. Cars, eras, and branch pressure matter more than raw dialogue volume.",
+        differentiator:
+          "Local branch bundles generate stone, fragment, therefore, spawn, and tagged events across cars without leaving the browser.",
+        chatMode:
+          "Per-car transcript or event ledger. Chat is a filtered view over branch events, not a remote dialogue session.",
+        systemMode:
+          "Local semantic arrays, branch generators, and boot messages. No external prompt routing.",
+        tone:
+          "Archival ecology. Museum train, loop pressure, legible history."
+      },
+      worldtext_carriage: {
+        label: "C. Tchaikovsky worldtext carriages",
+        accent: "var(--accent-moss)",
+        thesis:
+          "The carriage is a simulator theater where world rules, character banks, and visible source panes share the stage.",
+        differentiator:
+          "Dialogue branches, cat-triggered ripples, source tabs, and in-world rule text are all rendered as part of the fiction.",
+        chatMode:
+          "Scripted transcript plus semantic log. System, narration, and character messages are diegetic UI layers.",
+        systemMode:
+          "Embedded worldtext, rule strings, response banks, and object-model logic. No remote prompt call in the examined files.",
+        tone:
+          "Manila noir. Chamber drama under simulation glass."
+      },
+      express_llm: {
+        label: "D. Cultural Memory Express prompt routers",
+        accent: "var(--accent-gold)",
+        thesis:
+          "The carriage is a role prompt. Era and passenger selection change the system instructions more than the visuals do.",
+        differentiator:
+          "History resets on passenger or era switch, and the active speaker rewrites the system prompt before each Anthropic call.",
+        chatMode:
+          "Direct passenger DM backed by remote LLM responses.",
+        systemMode:
+          "Per-era base prompts plus per-passenger first-person prompt rewriting at send time.",
+        tone:
+          "Interview carriage. Roleplay over route."
+      },
+      advisor_lab: {
+        label: "E. Tone calibration lab",
+        accent: "var(--accent-blush)",
+        thesis:
+          "This family studies trust, compliance, and perceived tone rather than worldbuilding.",
+        differentiator:
+          "The advisor persona changes through explicit condition prompts, while the environment remains a puzzle board.",
+        chatMode:
+          "Advisor strip, history drawer, and ratings loop. Chat is the experiment.",
+        systemMode:
+          "Condition-specific Anthropic system prompts keyed to politeness levels.",
+        tone:
+          "Research apparatus. Measured social register."
+      },
+      diorama_studies: {
+        label: "F. Carriage diorama studies",
+        accent: "var(--accent-sand)",
+        thesis:
+          "These files solve atmosphere, materiality, and camera before they solve process.",
+        differentiator:
+          "The archive car is built as an object to inhabit and frame. Chat is static prop text or absent entirely.",
+        chatMode:
+          "Static panel or none. No executed conversation system.",
+        systemMode:
+          "No instruction routing layer. Behavior is scenic and camera-led.",
+        tone:
+          "Material study. Warm shell, lamp glow, silhouette discipline."
+      },
+      convergence_synthesis: {
+        label: "G. Convergence synthesis",
+        accent: "var(--violet)",
+        thesis:
+          "These files are not lineage variants. They are deliberate recombination tests aimed at the latent target.",
+        differentiator:
+          "Multiple donor families are fused on purpose, and the resulting files are judged by how well they preserve shared memory across scales.",
+        chatMode:
+          "Tri-channel surfaces or prompt-generation surfaces. Chat is either synchronized across views or abstracted into the prompt engine itself.",
+        systemMode:
+          "Composite and local-first. Hybrid routing, visible prompt stacks, and donor-aware synthesis are treated as first-class mechanics.",
+        tone:
+          "Target-seeking, synthetic, architecture-forward."
+      },
+      rogue_outlier: {
+        label: "H. Rogue label system",
+        accent: "var(--accent-ash)",
+        thesis:
+          "This is not a train species. It is a taxonomy and information design specimen that escaped into PROCESS.",
+        differentiator:
+          "The file is structured around labels, inserts, warnings, and card systems rather than branching narrative.",
+        chatMode:
+          "No chat system.",
+        systemMode:
+          "Local data taxonomy only.",
+        tone:
+          "Clinical shelf architecture. Useful as a documentation grammar, not as a train engine."
+      }
+    };
+
+    const routerLabels = {
+      all: "All routers",
+      hybrid_live_fallback: "Hybrid live plus fallback",
+      local_deterministic: "Local deterministic",
+      worldtext_scripted: "Worldtext scripted",
+      llm_per_role: "LLM per role",
+      llm_tone_condition: "LLM tone condition",
+      static_prop: "Static prop or none",
+      data_taxonomy: "Data taxonomy only"
+    };
+
+    const chatLabels = {
+      all: "All chat surfaces",
+      timeline_event_log: "Timeline event log",
+      tri_channel: "Tri-channel",
+      car_filtered_transcript: "Car-filtered transcript",
+      semantic_ledger: "Semantic ledger",
+      branch_transcript: "Branch transcript",
+      passenger_dm: "Passenger DM",
+      advisor_strip: "Advisor strip",
+      static_panel: "Static panel",
+      none: "No chat"
+    };
+
+    const manifest = [
+      {
+        id: "alpha-rcc-eco",
+        file: "rcc-eco.html",
+        path: "rcc-eco.html",
+        title: "RIPPLE / THEREFORE ENGINE - Unified Topography",
+        family: "alpha_topography",
+        stage: "anchor",
+        router: "hybrid_live_fallback",
+        chat: "timeline_event_log",
+        branchMode: "coordinate spawn",
+        tone: "cartographic, tactical, survey-led",
+        role:
+          "Node Alpha in executable form. The master reference for grid branching, timeline memory, and ecology instrumentation.",
+        delta:
+          "Owns the strongest union of branch tree, coordinate log, minimap, recorder, and API fallback handshake.",
+        exports: [
+          "coordinate-aware chat ticks",
+          "branch tree rendering",
+          "timeline event recording",
+          "API schema plus fallback pattern"
+        ],
+        needs: [
+          "more intimate passenger voice",
+          "car-level human focus",
+          "stronger chamber atmosphere"
+        ]
+      },
+      {
+        id: "omega-convergence-console",
+        file: "omega-convergence-console.html",
+        path: "omega-convergence-console.html",
+        title: "OMEGA CONVERGENCE / Chamber Train Field",
+        family: "convergence_synthesis",
+        stage: "synthesis",
+        router: "hybrid_live_fallback",
+        chat: "tri_channel",
+        branchMode: "shared event graph",
+        tone: "target-seeking, inspectable, local-first hybrid",
+        role:
+          "First explicit composite engine aimed at the latent target rather than at one donor lineage.",
+        delta:
+          "Synchronizes chamber chat, train ecology, branch field, prompt stack, and export packet in one surface.",
+        exports: [
+          "shared event graph across scales",
+          "visible differential router",
+          "branch packet export"
+        ],
+        needs: [
+          "actual remote model hookup",
+          "deeper 3D embodiment"
+        ]
+      },
+      {
+        id: "cmm-preview-14",
+        file: "preview (14).html",
+        path: "preview (14).html",
+        title: "Cultural Memory Machine / Ripple Rail Console",
+        family: "rail_console",
+        stage: "prototype",
+        router: "local_deterministic",
+        chat: "car_filtered_transcript",
+        branchMode: "car bundle",
+        tone: "archival loop, readable prototype",
+        role:
+          "The first full rail-console synthesis in PROCESS. It binds train loop, timeline, branch tree, ecology, and car-filtered chat.",
+        delta:
+          "This is the moment the local branch bundle becomes a usable console rather than a simulator fragment.",
+        exports: [
+          "branch bundle pipeline",
+          "car filter logic",
+          "loop timeline coupling"
+        ],
+        needs: [
+          "camera discipline",
+          "interior depth",
+          "character embodiment"
+        ]
+      },
+      {
+        id: "cmm-base",
+        file: "cultural_memory_machine.html",
+        path: "cultural_memory_machine.html",
+        title: "Cultural Memory Machine / Ripple Rail Console",
+        family: "rail_console",
+        stage: "baseline",
+        router: "local_deterministic",
+        chat: "car_filtered_transcript",
+        branchMode: "car bundle",
+        tone: "museum-grade archival console",
+        role:
+          "The mature exterior loop baseline. It formalizes the media-era train as a readable branch ecology.",
+        delta:
+          "Adds the cleanest baseline wording, ecology bars, car focus, and branch evidence filtering without the heavier later variants.",
+        exports: [
+          "baseline rail console shell",
+          "ecology metrics",
+          "era focus behavior"
+        ],
+        needs: [
+          "interior intimacy",
+          "stronger source visibility",
+          "remote voice if needed"
+        ]
+      },
+      {
+        id: "cmm-interior",
+        file: "cultural_memory_machine_interior.html",
+        path: "cultural_memory_machine_interior.html",
+        title: "Cultural Memory Machine / Ripple Rail Console Interior",
+        family: "rail_console",
+        stage: "variant",
+        router: "local_deterministic",
+        chat: "car_filtered_transcript",
+        branchMode: "car bundle",
+        tone: "cutaway interior, pressurized, inhabitable",
+        role:
+          "Moves the baseline console inside the train. The loop becomes chambered and the windows start carrying the outside strata.",
+        delta:
+          "Best source for interiorized rail ecology plus the same branch bundle logic.",
+        exports: [
+          "cutaway interior framing",
+          "interior plus loop coexistence",
+          "right-click action tone"
+        ],
+        needs: [
+          "camera strictness on mobile",
+          "more explicit source panes"
+        ]
+      },
+      {
+        id: "cmm-interior-oriented",
+        file: "cultural_memory_machine_interior_oriented.html",
+        path: "cultural_memory_machine_interior_oriented.html",
+        title: "Cultural Memory Machine / Interior Oriented",
+        family: "rail_console",
+        stage: "variant",
+        router: "local_deterministic",
+        chat: "car_filtered_transcript",
+        branchMode: "car bundle",
+        tone: "orientation-tuned interior console",
+        role:
+          "A near-twin of the interior build that pushes orientation and staging rather than altering the engine.",
+        delta:
+          "Use this as a framing study, not as a separate logic source.",
+        exports: [
+          "orientation tuning",
+          "layout balance for interior views"
+        ],
+        needs: [
+          "meaningful logic changes"
+        ]
+      },
+      {
+        id: "cmm-preview-15",
+        file: "preview (15).html",
+        path: "preview (15).html",
+        title: "Ripple Rail Console - Mobile Reset",
+        family: "rail_console",
+        stage: "variant",
+        router: "local_deterministic",
+        chat: "semantic_ledger",
+        branchMode: "car bundle",
+        tone: "mobile, reduced, orientation-corrected",
+        role:
+          "The rail console stripped for touch use. It rethinks movement and view switching as mobile gestures.",
+        delta:
+          "Best mobile accessibility pass in the rail family.",
+        exports: [
+          "mobile layout compression",
+          "swipe travel",
+          "view-jump simplification"
+        ],
+        needs: [
+          "richer branch inspector",
+          "higher-fidelity presence cues"
+        ]
+      },
+      {
+        id: "cmm-preview-16",
+        file: "preview (16).html",
+        path: "preview (16).html",
+        title: "Ripple Rail Console - Disciplined Camera Reset",
+        family: "rail_console",
+        stage: "variant",
+        router: "local_deterministic",
+        chat: "semantic_ledger",
+        branchMode: "car bundle",
+        tone: "strict, readable, camera-first",
+        role:
+          "The camera ethics version. It narrows the view grammar so the train remains legible from every vantage.",
+        delta:
+          "This file is mainly a camera discipline argument attached to the rail engine.",
+        exports: [
+          "strict camera presets",
+          "readability-first navigation"
+        ],
+        needs: [
+          "stronger affective variation"
+        ]
+      },
+      {
+        id: "cmm-preview-17",
+        file: "preview (17).html",
+        path: "preview (17).html",
+        title: "Ripple Rail Console - Cutaway Reset",
+        family: "rail_console",
+        stage: "variant",
+        router: "local_deterministic",
+        chat: "semantic_ledger",
+        branchMode: "car bundle",
+        tone: "opened shell, fixed rigs, inspectable",
+        role:
+          "The cutaway statement. It removes walls and roof to insist on train-relative readability.",
+        delta:
+          "Most direct ancestor of the later cutaway framing logic.",
+        exports: [
+          "open-side carriage framing",
+          "train-relative camera logic"
+        ],
+        needs: [
+          "character feedback loops"
+        ]
+      },
+      {
+        id: "cmm-preview-18",
+        file: "preview (18).html",
+        path: "preview (18).html",
+        title: "Ripple Rail Console - Camera Fix",
+        family: "rail_console",
+        stage: "variant",
+        router: "local_deterministic",
+        chat: "semantic_ledger",
+        branchMode: "car bundle",
+        tone: "locked, no drift, fixed presets only",
+        role:
+          "A hard correction toward fixed readable rigs and away from drift.",
+        delta:
+          "Use this when stable camera behavior matters more than expressive movement.",
+        exports: [
+          "fixed rig discipline",
+          "camera preset grammar"
+        ],
+        needs: [
+          "stronger social response"
+        ]
+      },
+      {
+        id: "cmm-preview-19",
+        file: "preview (19).html",
+        path: "preview (19).html",
+        title: "Ripple Rail Console - Character Presence Mix",
+        family: "rail_console",
+        stage: "variant",
+        router: "local_deterministic",
+        chat: "car_filtered_transcript",
+        branchMode: "car bundle",
+        tone: "presence-reactive, warmer, more intimate",
+        role:
+          "The only rail-console variant where dialogue changes the visible force of bodies, lamps, and camera intimacy.",
+        delta:
+          "This is the family member that most clearly turns conversation into embodied scene change.",
+        exports: [
+          "presence-to-scene feedback",
+          "dialogue-driven intimacy"
+        ],
+        needs: [
+          "stronger branch cartography"
+        ]
+      },
+      {
+        id: "cmm-serious",
+        file: "cultural_memory_machine_serious.html",
+        path: "cultural_memory_machine_serious.html",
+        title: "Cultural Memory Machine / Archive Rail Serious",
+        family: "rail_console",
+        stage: "variant",
+        router: "local_deterministic",
+        chat: "semantic_ledger",
+        branchMode: "generator cascade",
+        tone: "analytic, uppercase, austere",
+        role:
+          "The rail console rewritten as an analytical instrument. The transcript becomes a ledger of generator activations.",
+        delta:
+          "Chat collapses into addLog entries, and the tone hardens into archival protocol.",
+        exports: [
+          "ledger voice",
+          "generator cascade wording",
+          "analytical seriousness"
+        ],
+        needs: [
+          "soft human voice",
+          "lighter surface"
+        ]
+      },
+      {
+        id: "cmm-serious-refined",
+        file: "cultural_memory_machine_serious_refined.html",
+        path: "cultural_memory_machine_serious_refined.html",
+        title: "Cultural Memory Machine / Serious Refined",
+        family: "rail_console",
+        stage: "variant",
+        router: "local_deterministic",
+        chat: "semantic_ledger",
+        branchMode: "generator cascade",
+        tone: "serious, cleaner, more exact",
+        role:
+          "A refinement pass on the serious ledger model.",
+        delta:
+          "Best serious variant if you want the hard voice without as much roughness.",
+        exports: [
+          "refined serious shell"
+        ],
+        needs: [
+          "more visible affect",
+          "live promptability"
+        ]
+      },
+      {
+        id: "cmm-serious-nospin",
+        file: "cultural_memory_machine_serious_nospin.html",
+        path: "cultural_memory_machine_serious_nospin.html",
+        title: "Cultural Memory Machine / Serious No Spin",
+        family: "rail_console",
+        stage: "variant",
+        router: "local_deterministic",
+        chat: "semantic_ledger",
+        branchMode: "generator cascade",
+        tone: "serious, steady, no orbit drift",
+        role:
+          "The serious engine with explicit anti-spin camera policy.",
+        delta:
+          "Use when the serious voice is right but camera drift is intolerable.",
+        exports: [
+          "anti-spin camera discipline"
+        ],
+        needs: [
+          "more expressive scene response"
+        ]
+      },
+      {
+        id: "cmm-serious-stablecamera",
+        file: "cultural_memory_machine_serious_stablecamera.html",
+        path: "cultural_memory_machine_serious_stablecamera.html",
+        title: "Cultural Memory Machine / Serious Stable Camera",
+        family: "rail_console",
+        stage: "variant",
+        router: "local_deterministic",
+        chat: "semantic_ledger",
+        branchMode: "generator cascade",
+        tone: "serious, locked, presentation-safe",
+        role:
+          "The most stability-driven serious build.",
+        delta:
+          "This is the safety version of the serious rail family.",
+        exports: [
+          "stable camera rig"
+        ],
+        needs: [
+          "softer dialogic texture"
+        ]
+      },
+      {
+        id: "trs-preview-10",
+        file: "preview (10).html",
+        path: "preview (10).html",
+        title: "Ripples Engine - Tchaikovsky Ripple Carriage",
+        family: "worldtext_carriage",
+        stage: "prototype",
+        router: "worldtext_scripted",
+        chat: "semantic_ledger",
+        branchMode: "cat trigger cascade",
+        tone: "world model exposed, source-first",
+        role:
+          "Early worldtext carriage with visible semantic record and cat-triggered ripple logging.",
+        delta:
+          "Good source for the earliest explicit world-model-to-log wiring.",
+        exports: [
+          "world model visibility",
+          "semantic record log",
+          "cat catalyst grammar"
+        ],
+        needs: [
+          "stronger passenger dialogue",
+          "cleaner branch UI"
+        ]
+      },
+      {
+        id: "trs-preview-11",
+        file: "preview (11).html",
+        path: "preview (11).html",
+        title: "Ripples Engine - Tchaikovsky Ripple Carriage",
+        family: "worldtext_carriage",
+        stage: "variant",
+        router: "worldtext_scripted",
+        chat: "semantic_ledger",
+        branchMode: "cat trigger cascade",
+        tone: "softer paper palette, inspector-oriented",
+        role:
+          "A lighter, more inspectable carriage variant that leans into passenger and source-pane readability.",
+        delta:
+          "Useful when the world model needs to be seen as documentation rather than spectacle.",
+        exports: [
+          "source tab legibility",
+          "passenger inspector shell"
+        ],
+        needs: [
+          "strong branch commitments"
+        ]
+      },
+      {
+        id: "trs-preview-12",
+        file: "preview (12).html",
+        path: "preview (12).html",
+        title: "TCHAIKOVSKY_RIPPLE_SIMULATOR / Archive_Node_02",
+        family: "worldtext_carriage",
+        stage: "variant",
+        router: "worldtext_scripted",
+        chat: "semantic_ledger",
+        branchMode: "cat trigger cascade",
+        tone: "node-centric, record-system heavy",
+        role:
+          "A narrower archive-node reading of the Tchaikovsky simulator.",
+        delta:
+          "Pushes the semantic record and archive-node identity harder than the broader carriage files.",
+        exports: [
+          "archive-node naming",
+          "record-system emphasis"
+        ],
+        needs: [
+          "richer passenger scene context"
+        ]
+      },
+      {
+        id: "trs-preview-13",
+        file: "preview (13).html",
+        path: "preview (13).html",
+        title: "TCHAIKOVSKY_RIPPLE_SIMULATOR / Archive_Node_02",
+        family: "worldtext_carriage",
+        stage: "duplicate",
+        router: "worldtext_scripted",
+        chat: "semantic_ledger",
+        branchMode: "cat trigger cascade",
+        tone: "near-twin of preview 12",
+        role:
+          "A near-duplicate of the Archive_Node_02 build.",
+        delta:
+          "Keep mainly as lineage insurance or for tiny layout drifts.",
+        exports: [
+          "backup snapshot"
+        ],
+        needs: [
+          "distinctive mechanics"
+        ]
+      },
+      {
+        id: "trs-main",
+        file: "tchaikovsky-ripple-simulator.html",
+        path: "tchaikovsky-ripple-simulator.html",
+        title: "TCHAIKOVSKY_RIPPLE_SIMULATOR - Cultural Memory Express",
+        family: "worldtext_carriage",
+        stage: "baseline",
+        router: "worldtext_scripted",
+        chat: "branch_transcript",
+        branchMode: "explicit track A/B",
+        tone: "scripted chamber dialogue with rail map",
+        role:
+          "The dialogue-first branch carriage. Characters, branch buttons, and rail status are the main stage.",
+        delta:
+          "Strongest source for explicit user-visible branch choice cards in the Tchaikovsky line.",
+        exports: [
+          "branch choice buttons",
+          "rail-status labeling",
+          "diegetic narration and system messages"
+        ],
+        needs: [
+          "deeper world model visibility",
+          "persistent branch memory"
+        ]
+      },
+      {
+        id: "trs-v2",
+        file: "tchaikovsky-ripple-simulator-v2.html",
+        path: "tchaikovsky-ripple-simulator-v2.html",
+        title: "TCHAIKOVSKY_RIPPLE_SIMULATOR / Cultural Memory Express",
+        family: "worldtext_carriage",
+        stage: "baseline",
+        router: "worldtext_scripted",
+        chat: "branch_transcript",
+        branchMode: "explicit track A/B plus source tabs",
+        tone: "hybrid transcript and simulation console",
+        role:
+          "The strongest bridge between worldtext source panes and branch dialogue.",
+        delta:
+          "Adds source-view tabs, cat logic, rule text, semantic logs, and branch transcript in one shell.",
+        exports: [
+          "source panes",
+          "hybrid transcript and ledger",
+          "branch state mirrored in source view"
+        ],
+        needs: [
+          "car-level ecology metrics",
+          "remote role prompt option"
+        ]
+      },
+      {
+        id: "ai-000613",
+        file: "ai_studio_code - 2026-03-12T000613.903.html",
+        path: "ai_studio_code - 2026-03-12T000613.903.html",
+        title: "TCHAIKOVSKY RIPPLE SIMULATOR",
+        family: "worldtext_carriage",
+        stage: "snapshot",
+        router: "worldtext_scripted",
+        chat: "semantic_ledger",
+        branchMode: "stone plus fragment response",
+        tone: "cyber HUD, field pressure, quick simulator",
+        role:
+          "A UI-first export where the simulator is framed as a live semantic stream with field pressure.",
+        delta:
+          "Simpler than the later carriage builds, but direct and inspectable.",
+        exports: [
+          "lightweight HUD shell",
+          "quick pressure feedback"
+        ],
+        needs: [
+          "deeper branch memory",
+          "richer narrative voice"
+        ]
+      },
+      {
+        id: "ai-001602",
+        file: "ai_studio_code - 2026-03-12T001602.663.html",
+        path: "ai_studio_code - 2026-03-12T001602.663.html",
+        title: "TCHAIKOVSKY_RIPPLE_SIMULATOR / Manilla Substrate",
+        family: "worldtext_carriage",
+        stage: "snapshot",
+        router: "worldtext_scripted",
+        chat: "semantic_ledger",
+        branchMode: "stone plus fragment response",
+        tone: "manila reskin, warmer, noir substrate",
+        role:
+          "A tonal reskin of the simpler simulator export.",
+        delta:
+          "Use it as a palette and surface reference, not as a new engine.",
+        exports: [
+          "manila substrate surface"
+        ],
+        needs: [
+          "structural novelty"
+        ]
+      },
+      {
+        id: "ai-004257",
+        file: "ai_studio_code - 2026-03-12T004257.159.html",
+        path: "ai_studio_code - 2026-03-12T004257.159.html",
+        title: "RIPPLES ENGINE / Tchaikovsky Carriage",
+        family: "worldtext_carriage",
+        stage: "snapshot",
+        router: "worldtext_scripted",
+        chat: "semantic_ledger",
+        branchMode: "world model trigger event",
+        tone: "worldtext rules made explicit",
+        role:
+          "A clear world-model carriage with explicit WorldText and object logic.",
+        delta:
+          "The bridge from atmospheric simulator to object-based ripples engine is visible here.",
+        exports: [
+          "WorldText block",
+          "object-bound trigger logic"
+        ],
+        needs: [
+          "full branch map",
+          "human-scale character channel"
+        ]
+      },
+      {
+        id: "ai-005203",
+        file: "ai_studio_code - 2026-03-12T005203.152.html",
+        path: "ai_studio_code - 2026-03-12T005203.152.html",
+        title: "RIPPLES ENGINE / Archive Car 02",
+        family: "worldtext_carriage",
+        stage: "snapshot",
+        router: "worldtext_scripted",
+        chat: "semantic_ledger",
+        branchMode: "world ripple plus minimap events",
+        tone: "single-node archive with infrastructure panels",
+        role:
+          "The narrow archive-car version with minimap and timeline infrastructure.",
+        delta:
+          "Useful when the archive node must read like a bounded subsystem rather than a whole train.",
+        exports: [
+          "single-node infrastructure panel",
+          "minimap plus local timeline"
+        ],
+        needs: [
+          "larger route context"
+        ]
+      },
+      {
+        id: "ai-005652",
+        file: "ai_studio_code - 2026-03-12T005652.970.html",
+        path: "ai_studio_code - 2026-03-12T005652.970.html",
+        title: "RIPPLES ENGINE / Tchaikovsky Carriage",
+        family: "worldtext_carriage",
+        stage: "snapshot",
+        router: "worldtext_scripted",
+        chat: "semantic_ledger",
+        branchMode: "object model trigger event",
+        tone: "clean object architecture, explicit DOM cache",
+        role:
+          "The most object-modelled of the AI Studio carriage exports.",
+        delta:
+          "Best snapshot for reading the simulator as a world model rather than as page glue.",
+        exports: [
+          "DOM caching pattern",
+          "WorldModel object layout"
+        ],
+        needs: [
+          "broader branch inspector"
+        ]
+      },
+      {
+        id: "express-base",
+        file: "cultural-memory-express.html",
+        path: "cultural-memory-express.html",
+        title: "Cultural Memory Express",
+        family: "express_llm",
+        stage: "baseline",
+        router: "llm_per_role",
+        chat: "passenger_dm",
+        branchMode: "speaker switch",
+        tone: "roleplay carriage interview",
+        role:
+          "The direct Anthropic-backed passenger chat line. Era and passenger selection rewrite the system prompt.",
+        delta:
+          "This is the cleanest source for remote role prompting inside the train setting.",
+        exports: [
+          "per-passenger system prompt rewrite",
+          "history reset on speaker switch",
+          "simple LLM route"
+        ],
+        needs: [
+          "branch memory",
+          "ecology metrics",
+          "visual consequence"
+        ]
+      },
+      {
+        id: "express-dup",
+        file: "cultural-memory-express (1).html",
+        path: "cultural-memory-express (1).html",
+        title: "Cultural Memory Express",
+        family: "express_llm",
+        stage: "duplicate",
+        router: "llm_per_role",
+        chat: "passenger_dm",
+        branchMode: "speaker switch",
+        tone: "near-duplicate of the Express route",
+        role:
+          "Lineage copy of the main Express LLM route.",
+        delta:
+          "Keep for history, not because it establishes a new species.",
+        exports: [
+          "backup snapshot"
+        ],
+        needs: [
+          "distinctive mechanics"
+        ]
+      },
+      {
+        id: "colab-base",
+        file: "colab.html",
+        path: "colab.html",
+        title: "COLAB - Politeness Study",
+        family: "advisor_lab",
+        stage: "baseline",
+        router: "llm_tone_condition",
+        chat: "advisor_strip",
+        branchMode: "none",
+        tone: "lab protocol, advisor strip, ratings loop",
+        role:
+          "The study baseline. Tone is controlled by a condition-specific system prompt and measured by user ratings.",
+        delta:
+          "This family proves that tone can be treated as a runtime variable instead of a vague aesthetic claim.",
+        exports: [
+          "condition prompt switching",
+          "helpfulness rating loop",
+          "board-context packaging"
+        ],
+        needs: [
+          "diegetic world frame",
+          "branch memory"
+        ]
+      },
+      {
+        id: "colab-v2",
+        file: "colab-v2.html",
+        path: "colab-v2.html",
+        title: "COLAB v2",
+        family: "advisor_lab",
+        stage: "variant",
+        router: "llm_tone_condition",
+        chat: "advisor_strip",
+        branchMode: "none",
+        tone: "history drawer, condition reveal, export-minded",
+        role:
+          "Adds a stronger history drawer and clearer session export structure.",
+        delta:
+          "Most explicit manifest of conversation history as a separate drawer.",
+        exports: [
+          "history drawer",
+          "session export framing"
+        ],
+        needs: [
+          "world integration"
+        ]
+      },
+      {
+        id: "colab-v3",
+        file: "colab-v3.html",
+        path: "colab-v3.html",
+        title: "COLAB v3",
+        family: "advisor_lab",
+        stage: "variant",
+        router: "llm_tone_condition",
+        chat: "advisor_strip",
+        branchMode: "none",
+        tone: "history strip as object, minimal and assertive",
+        role:
+          "The strip-is-history version. It compresses the advisor UI into a stronger single object.",
+        delta:
+          "Best source for an always-visible current-message strip.",
+        exports: [
+          "always-visible current reply strip",
+          "tap-to-toggle history"
+        ],
+        needs: [
+          "richer domain world"
+        ]
+      },
+      {
+        id: "diorama-preview-7",
+        file: "preview (7).html",
+        path: "preview (7).html",
+        title: "CAR 2: THE ARCHIVE",
+        family: "diorama_studies",
+        stage: "prototype",
+        router: "static_prop",
+        chat: "none",
+        branchMode: "none",
+        tone: "bare carriage shell, quiet archive massing",
+        role:
+          "The earliest archive-car room study. No process, almost pure space.",
+        delta:
+          "Best read as structural massing for the archive chamber.",
+        exports: [
+          "early shell proportions"
+        ],
+        needs: [
+          "process",
+          "chat",
+          "instruction routing"
+        ]
+      },
+      {
+        id: "diorama-preview-8",
+        file: "preview (8).html",
+        path: "preview (8).html",
+        title: "CAR 2: THE ARCHIVE",
+        family: "diorama_studies",
+        stage: "prototype",
+        router: "static_prop",
+        chat: "static_panel",
+        branchMode: "none",
+        tone: "occlusion and bloom study with static dialogue prop",
+        role:
+          "Adds a more explicit panel language and static chat body without becoming interactive.",
+        delta:
+          "Useful for HUD style, panel stack, and archive palette.",
+        exports: [
+          "static panel grammar",
+          "surface palette"
+        ],
+        needs: [
+          "executed conversation",
+          "branching"
+        ]
+      },
+      {
+        id: "archive-threejs-base",
+        file: "archive_car_threejs.html",
+        path: "archive_car_threejs.html",
+        title: "Cultural Memory Express - Archive Car",
+        family: "diorama_studies",
+        stage: "baseline",
+        router: "static_prop",
+        chat: "static_panel",
+        branchMode: "none",
+        tone: "warm cutaway rail archive in a void",
+        role:
+          "The most complete scenic archive-car study with a static dialogue panel and control HUD.",
+        delta:
+          "Strongest source for lamp-glow atmosphere and archive car materiality.",
+        exports: [
+          "material atmosphere",
+          "lamp-driven chamber tone",
+          "archive furniture vocabulary"
+        ],
+        needs: [
+          "actual chat execution",
+          "branch memory"
+        ]
+      },
+      {
+        id: "archive-threejs-1",
+        file: "archive_car_threejs (1).html",
+        path: "archive_car_threejs (1).html",
+        title: "Cultural Memory Express - Archive Car",
+        family: "diorama_studies",
+        stage: "duplicate",
+        router: "static_prop",
+        chat: "static_panel",
+        branchMode: "none",
+        tone: "duplicate diorama snapshot",
+        role:
+          "Lineage copy of the archive-car study.",
+        delta:
+          "Backup rather than species.",
+        exports: [
+          "backup snapshot"
+        ],
+        needs: [
+          "distinctive mechanics"
+        ]
+      },
+      {
+        id: "archive-threejs-2",
+        file: "archive_car_threejs (2).html",
+        path: "archive_car_threejs (2).html",
+        title: "Cultural Memory Express - Archive Car",
+        family: "diorama_studies",
+        stage: "duplicate",
+        router: "static_prop",
+        chat: "static_panel",
+        branchMode: "none",
+        tone: "duplicate diorama snapshot",
+        role:
+          "Another lineage copy of the archive-car study.",
+        delta:
+          "Use for history, not taxonomy.",
+        exports: [
+          "backup snapshot"
+        ],
+        needs: [
+          "distinctive mechanics"
+        ]
+      },
+      {
+        id: "ai-235403",
+        file: "ai_studio_code - 2026-03-11T235403.339.html",
+        path: "ai_studio_code - 2026-03-11T235403.339.html",
+        title: "Cinematic Train Archive Diorama",
+        family: "diorama_studies",
+        stage: "snapshot",
+        router: "static_prop",
+        chat: "none",
+        branchMode: "none",
+        tone: "cinematic scenic export",
+        role:
+          "A mood-forward diorama export. More cinema, less process.",
+        delta:
+          "Useful as an atmosphere donor when the functional build feels too clinical.",
+        exports: [
+          "cinematic staging",
+          "mood-first presentation"
+        ],
+        needs: [
+          "actual interaction architecture"
+        ]
+      },
+      {
+        id: "preview-9",
+        file: "preview (9).html",
+        path: "preview (9).html",
+        title: "Autonomic Apothecary - Chapter RX Labels",
+        family: "rogue_outlier",
+        stage: "outlier",
+        router: "data_taxonomy",
+        chat: "none",
+        branchMode: "none",
+        tone: "clinical, card-based, warning-rich",
+        role:
+          "The outlier. Not a train build, but a strong specimen of taxonomy, inserts, warnings, and label logic.",
+        delta:
+          "Valuable as a manifest and documentation language donor, not as a narrative engine donor.",
+        exports: [
+          "label system grammar",
+          "insert and warning design"
+        ],
+        needs: [
+          "train ontology"
+        ]
+      },
+      {
+        id: "prompt-differential-inception-lab",
+        file: "prompt-differential-inception-lab.html",
+        path: "prompt-differential-inception-lab.html",
+        title: "PROMPT DIFFERENTIAL INCEPTION LAB",
+        family: "convergence_synthesis",
+        stage: "synthesis",
+        router: "local_deterministic",
+        chat: "none",
+        branchMode: "prompt differential",
+        tone: "architectural, generative, aimed",
+        role:
+          "Turns the taxonomy into a generator by emitting the next base prompt, its variants, its critic, and the next launch packet.",
+        delta:
+          "This file is the prompt engine for future demos rather than a demo of one fixed lineage.",
+        exports: [
+          "donor-aware prompt synthesis",
+          "differential variant generation",
+          "collapse critic"
+        ],
+        needs: [
+          "model hookup for automatic runs",
+          "prompt playback into live demos"
+        ]
+      }
+    ];
+
+    const periodicColumns = [
+      {
+        id: "non_model",
+        label: "Non-model surface",
+        note: "Static prop, atmosphere shell, or taxonomy object.",
+        routers: ["static_prop", "data_taxonomy"]
+      },
+      {
+        id: "local_engine",
+        label: "Local deterministic",
+        note: "World state authored directly in code and semantic arrays.",
+        routers: ["local_deterministic"]
+      },
+      {
+        id: "scripted_worldtext",
+        label: "Worldtext scripted",
+        note: "Rules and characters are staged as visible simulation text.",
+        routers: ["worldtext_scripted"]
+      },
+      {
+        id: "role_llm",
+        label: "Role LLM",
+        note: "Remote prompt routing changes by era or passenger.",
+        routers: ["llm_per_role"]
+      },
+      {
+        id: "tone_llm",
+        label: "Tone LLM",
+        note: "Remote prompt routing changes by social condition.",
+        routers: ["llm_tone_condition"]
+      },
+      {
+        id: "hybrid_field",
+        label: "Hybrid field",
+        note: "Live schema generation sits on top of a local fallback world.",
+        routers: ["hybrid_live_fallback"]
+      }
+    ];
+
+    const periodicRows = [
+      {
+        id: "protocol",
+        label: "Taxonomy / protocol",
+        note: "Files that behave like studies, labels, or behavioral instruments."
+      },
+      {
+        id: "shell",
+        label: "Atmosphere shell",
+        note: "Mood and materiality dominate. Process is weak or absent."
+      },
+      {
+        id: "carriage",
+        label: "Single carriage",
+        note: "The world is a chamber, node, or compartment."
+      },
+      {
+        id: "train",
+        label: "Train loop",
+        note: "The world is a coupled rail ecology with multiple cars."
+      },
+      {
+        id: "field",
+        label: "Network field",
+        note: "The world is a topographic branch map above the carriage scale."
+      }
+    ];
+
+    const comparisonMap = {
+      "alpha-rcc-eco": { symbol: "AX", row: "field" },
+      "omega-convergence-console": { symbol: "OMG", row: "field" },
+      "cmm-preview-14": { symbol: "P14", row: "train" },
+      "cmm-base": { symbol: "CMM", row: "train" },
+      "cmm-interior": { symbol: "CMI", row: "train" },
+      "cmm-interior-oriented": { symbol: "CIO", row: "train" },
+      "cmm-preview-15": { symbol: "P15", row: "train" },
+      "cmm-preview-16": { symbol: "P16", row: "train" },
+      "cmm-preview-17": { symbol: "P17", row: "train" },
+      "cmm-preview-18": { symbol: "P18", row: "train" },
+      "cmm-preview-19": { symbol: "P19", row: "train" },
+      "cmm-serious": { symbol: "SER", row: "train" },
+      "cmm-serious-refined": { symbol: "SRF", row: "train" },
+      "cmm-serious-nospin": { symbol: "SNS", row: "train" },
+      "cmm-serious-stablecamera": { symbol: "SSC", row: "train" },
+      "trs-preview-10": { symbol: "P10", row: "carriage" },
+      "trs-preview-11": { symbol: "P11", row: "carriage" },
+      "trs-preview-12": { symbol: "P12", row: "carriage" },
+      "trs-preview-13": { symbol: "P13", row: "carriage" },
+      "trs-main": { symbol: "TR1", row: "carriage" },
+      "trs-v2": { symbol: "TR2", row: "carriage" },
+      "ai-000613": { symbol: "A00", row: "carriage" },
+      "ai-001602": { symbol: "A01", row: "carriage" },
+      "ai-004257": { symbol: "A42", row: "carriage" },
+      "ai-005203": { symbol: "A52", row: "carriage" },
+      "ai-005652": { symbol: "A56", row: "carriage" },
+      "express-base": { symbol: "CME", row: "carriage" },
+      "express-dup": { symbol: "CM1", row: "carriage" },
+      "colab-base": { symbol: "CL1", row: "protocol" },
+      "colab-v2": { symbol: "CL2", row: "protocol" },
+      "colab-v3": { symbol: "CL3", row: "protocol" },
+      "diorama-preview-7": { symbol: "P07", row: "shell" },
+      "diorama-preview-8": { symbol: "P08", row: "shell" },
+      "archive-threejs-base": { symbol: "ARC", row: "shell" },
+      "archive-threejs-1": { symbol: "AR1", row: "shell" },
+      "archive-threejs-2": { symbol: "AR2", row: "shell" },
+      "ai-235403": { symbol: "CDR", row: "shell" },
+      "preview-9": { symbol: "RX", row: "protocol" },
+      "prompt-differential-inception-lab": { symbol: "PDI", row: "protocol" }
+    };
+
+    const convergenceSpec = [
+      {
+        layer: "Dual substrate world",
+        summary:
+          "One shared event graph, rendered in two views at once: train interior or loop for embodiment, topographic field for branch memory.",
+        sources: ["alpha_topography", "rail_console", "diorama_studies"]
+      },
+      {
+        layer: "Tri-channel chat stack",
+        summary:
+          "Every utterance can appear as dramatic character chat, as system ledger, and as timeline event without duplication of meaning.",
+        sources: ["rail_console", "worldtext_carriage", "alpha_topography"]
+      },
+      {
+        layer: "Differential instruction router",
+        summary:
+          "World invariants remain local. Character voice can go remote through role prompts. Tone can be stress-tested through condition prompts. The system chooses the channel intentionally.",
+        sources: ["express_llm", "advisor_lab", "rail_console"]
+      },
+      {
+        layer: "Source visibility",
+        summary:
+          "Rules, worldtext, prompt stack, branch diffs, and session logs stay visible as inspectable panes instead of hidden authoring machinery.",
+        sources: ["worldtext_carriage", "alpha_topography", "advisor_lab"]
+      },
+      {
+        layer: "Embodied consequence",
+        summary:
+          "Dialogue changes bodies, lamps, ripple force, camera distance, ecology pressure, and route diagrams so talk is never only text.",
+        sources: ["rail_console", "diorama_studies", "worldtext_carriage"]
+      },
+      {
+        layer: "Instrumentation and export",
+        summary:
+          "Every session can be replayed, scored, diffed, and exported as both narrative memory and behavioral telemetry.",
+        sources: ["advisor_lab", "alpha_topography"]
+      }
+    ];
+
+    const latentTarget =
+      "A branch-aware memory system that can be entered as a carriage, navigated as a train, unfolded as a topographic field, audited as a prompt stack, and felt as a living social ecology. Every utterance should become dramatic scene, inspectable rule event, and branchable memory at the same time.";
+
+    const promptDifferential = {
+      axes: [
+        "Instruction authority: local invariant, worldtext script, role prompt, tone condition, or hybrid schema call.",
+        "Spatial frame: single carriage, train loop, branch field, protocol lab, or atmosphere shell.",
+        "Chat manifestation: dramatic dialogue, semantic ledger, timeline event, advisor strip, or static prop.",
+        "Consequence channel: text only, camera shift, ecology pressure, presence growth, topology change, or all of them.",
+        "Audit visibility: hidden prompting, visible rule panes, visible prompt stack, exported session diff, or full introspection."
+      ],
+      metaPrompt: `You are the Prompt Differential Inception System for the TRAIN YARD corpus.
+
+You do not generate the final system directly.
+You generate the next prompt that will generate the next system.
+
+Latent target:
+${latentTarget}
+
+Operational rule:
+Synthesize from the shared attractor, not from any single file.
+Use the corpus only as evidence for useful mechanics and useful absences.
+
+Required invariants:
+1. Every utterance must write to one shared event memory.
+2. The world must be viewable as chamber, train, and field.
+3. Local world law must survive even when remote prompting fails.
+4. Character voice, system ledger, and timeline trace must remain synchronized.
+5. Prompt logic, rule logic, and session export must stay inspectable.
+
+Differential axes to vary deliberately:
+1. router authority
+2. spatial frame
+3. chat surface
+4. embodiment consequence
+5. audit visibility
+
+Output exactly four blocks:
+1. LATENT THESIS: one paragraph naming the attractor.
+2. BASE PROMPT: the stable system prompt for the composite engine.
+3. DIFFERENTIAL PROMPTS: three variant prompts that stress different axes without breaking the invariants.
+4. FAILURE TESTS: the five ways the prompt could collapse back into a weaker family and how to prevent each collapse.
+
+Do not imitate file names. Extract mechanics.
+Do not output nostalgia. Output architecture.`,
+      criticPrompt: `You are the Differential Critic for the TRAIN YARD composite prompt.
+
+Given a candidate prompt, evaluate it against these questions:
+1. Does chat create shared memory, or is it merely decorative?
+2. Can the same system be read as carriage, train, and field?
+3. Are local invariants protected when the model call is absent?
+4. Does conversation alter world state beyond transcript text?
+5. Are prompts, rules, and branch diffs inspectable?
+6. Has the prompt collapsed into one family only: Alpha, rail console, Tchaikovsky, Express, COLAB, or diorama?
+
+Return exactly three blocks:
+1. PRESERVED LATENT: what survived from the target.
+2. COLLAPSED TOWARD: which weaker family it regressed toward, and why.
+3. NEXT DIFFERENCE: the smallest prompt rewrite that restores the missing axis without breaking the rest.`
+    };
+
+    const grafts = [
+      {
+        id: "graft-1",
+        fromFamily: "alpha_topography",
+        toFamily: "rail_console",
+        mechanic: "Coordinate-aware event recording",
+        why:
+          "The rail consoles already generate dense local branches. What they lack is Alpha's explicit coordinate memory and timeline event permanence.",
+        targetEffect:
+          "The train loop would stop feeling ephemeral and start feeling queryable."
+      },
+      {
+        id: "graft-2",
+        fromFamily: "rail_console",
+        toFamily: "alpha_topography",
+        mechanic: "Car and era focus filters",
+        why:
+          "Alpha is structurally powerful but emotionally abstract. The rail-console family adds human legibility by letting the user focus one car or era at a time.",
+        targetEffect:
+          "Node clusters become chambers with identity rather than anonymous coordinates."
+      },
+      {
+        id: "graft-3",
+        fromFamily: "express_llm",
+        toFamily: "rail_console",
+        mechanic: "Per-passenger prompt rewriting",
+        why:
+          "The rail family has strong local events but weak remote character voice. Express already rewrites the system prompt per passenger and per era.",
+        targetEffect:
+          "Cars could retain local branch ecology while exposing true roleplay channels when needed."
+      },
+      {
+        id: "graft-4",
+        fromFamily: "worldtext_carriage",
+        toFamily: "alpha_topography",
+        mechanic: "Source panes for rules, world model, and text",
+        why:
+          "Alpha shows consequences but hides too much grammar. The Tchaikovsky family makes rules legible as part of the fiction.",
+        targetEffect:
+          "The branch engine becomes auditable without losing tone."
+      },
+      {
+        id: "graft-5",
+        fromFamily: "advisor_lab",
+        toFamily: "express_llm",
+        mechanic: "Tone condition switching and ratings",
+        why:
+          "Express supports role prompts but not experimental tone control or post-hoc trust measurement.",
+        targetEffect:
+          "Passenger voice could become a measurable runtime variable rather than a fixed writing choice."
+      },
+      {
+        id: "graft-6",
+        fromFamily: "diorama_studies",
+        toFamily: "rail_console",
+        mechanic: "Material archive car atmosphere",
+        why:
+          "The rail consoles are structurally mature but often cooler and more infrastructural than the archive diorama studies.",
+        targetEffect:
+          "The console becomes emotionally inhabitable without losing branch clarity."
+      },
+      {
+        id: "graft-7",
+        fromFamily: "rail_console",
+        toFamily: "worldtext_carriage",
+        mechanic: "Presence-reactive character embodiment from preview 19",
+        why:
+          "The Tchaikovsky line has good dialogue theater but weaker embodiment feedback.",
+        targetEffect:
+          "Conversation would visibly change lamp heat, scale, camera intimacy, and field force."
+      },
+      {
+        id: "graft-8",
+        fromFamily: "advisor_lab",
+        toFamily: "omega",
+        mechanic: "Instrumentation-first baseline rebuild",
+        why:
+          "Omega is empty. If it returns, it should ship with tone instrumentation, history capture, and export logic from day one.",
+        targetEffect:
+          "The rebuilt baseline would be measurable instead of mythic."
+      }
+    ];
+
+    const state = {
+      family: "all",
+      router: "all",
+      chat: "all",
+      search: "",
+      selectedId: "alpha-rcc-eco"
+    };
+
+    function hrefFor(path) {
+      return encodeURI(path);
+    }
+
+    function familyEntries(familyId) {
+      return manifest.filter((entry) => entry.family === familyId);
+    }
+
+    function matchesFilters(entry) {
+      const familyMatch = state.family === "all" || entry.family === state.family;
+      const routerMatch = state.router === "all" || entry.router === state.router;
+      const chatMatch = state.chat === "all" || entry.chat === state.chat;
+      const query = state.search.trim().toLowerCase();
+      const textMatch =
+        !query ||
+        [
+          entry.file,
+          entry.title,
+          entry.role,
+          entry.delta,
+          entry.tone,
+          familyDefs[entry.family].label,
+          entry.exports.join(" "),
+          entry.needs.join(" "),
+          entry.branchMode
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(query);
+      return familyMatch && routerMatch && chatMatch && textMatch;
+    }
+
+    function filteredEntries() {
+      return manifest.filter(matchesFilters);
+    }
+
+    function selectedEntry() {
+      return manifest.find((entry) => entry.id === state.selectedId) || filteredEntries()[0] || manifest[0];
+    }
+
+    function routerGroupForEntry(entry) {
+      return periodicColumns.find((column) => column.routers.includes(entry.router));
+    }
+
+    function comparisonForEntry(entry) {
+      return comparisonMap[entry.id] || { symbol: entry.file.slice(0, 3).toUpperCase(), row: "protocol" };
+    }
+
+    function buildFullManifest() {
+      return {
+        generatedAt: "2026-03-12",
+        anchors,
+        remarks,
+        families: familyDefs,
+        periodicColumns,
+        periodicRows,
+        comparisonMap,
+        latentTarget,
+        convergenceSpec,
+        promptDifferential,
+        files: manifest,
+        grafts
+      };
+    }
+
+    function renderAnchors() {
+      const root = document.getElementById("anchor-grid");
+      root.innerHTML = anchors
+        .map(
+          (anchor) => `
+            <article class="anchor-card">
+              <div class="link-row">
+                <strong>${anchor.label}</strong>
+                <span class="badge">${anchor.status}</span>
+              </div>
+              <p>${anchor.note}</p>
+              <p>${anchor.detail}</p>
+              <div class="link-row">
+                <a class="link-pill" href="${hrefFor(anchor.path)}">${anchor.path}</a>
+              </div>
+            </article>
+          `
+        )
+        .join("");
+    }
+
+    function renderDiagnostics() {
+      document.getElementById("discard-list").innerHTML = discardedNotebookEntries
+        .map((item) => `<li>${item}</li>`)
+        .join("");
+      document.getElementById("signal-list").innerHTML = survivingCoreSignals
+        .map((item) => `<li>${item}</li>`)
+        .join("");
+      document.getElementById("remark-grid").innerHTML = remarks
+        .map(
+          (remark) => `
+            <article class="remark-card">
+              <div class="remark-number">${remark.number}</div>
+              <p>${remark.text}</p>
+            </article>
+          `
+        )
+        .join("");
+    }
+
+    function renderFilterOptions() {
+      const familySelect = document.getElementById("family-filter");
+      const routerSelect = document.getElementById("router-filter");
+      const chatSelect = document.getElementById("chat-filter");
+
+      familySelect.innerHTML =
+        `<option value="all">All families</option>` +
+        Object.entries(familyDefs)
+          .map(([id, def]) => `<option value="${id}">${def.label}</option>`)
+          .join("");
+
+      routerSelect.innerHTML = Object.entries(routerLabels)
+        .map(([id, label]) => `<option value="${id}">${label}</option>`)
+        .join("");
+
+      chatSelect.innerHTML = Object.entries(chatLabels)
+        .map(([id, label]) => `<option value="${id}">${label}</option>`)
+        .join("");
+
+      familySelect.value = state.family;
+      routerSelect.value = state.router;
+      chatSelect.value = state.chat;
+      document.getElementById("search-filter").value = state.search;
+    }
+
+    function renderStats() {
+      const visible = filteredEntries();
+      const counts = {
+        total: manifest.length,
+        visible: visible.length,
+        local: visible.filter((entry) => entry.router === "local_deterministic" || entry.router === "worldtext_scripted").length,
+        remote: visible.filter((entry) => entry.router === "llm_per_role" || entry.router === "llm_tone_condition" || entry.router === "hybrid_live_fallback").length,
+        static: visible.filter((entry) => entry.router === "static_prop" || entry.router === "data_taxonomy").length
+      };
+
+      document.getElementById("hero-counts").textContent = `${manifest.length} process files indexed / 3 anchor nodes tracked`;
+
+      document.getElementById("stat-grid").innerHTML = [
+        { label: "Visible files", value: counts.visible, note: "current filter output" },
+        { label: "Total files", value: counts.total, note: "all PROCESS specimens" },
+        { label: "Local engines", value: counts.local, note: "no remote prompt call" },
+        { label: "Remote or hybrid", value: counts.remote, note: "explicit API routing present" },
+        { label: "Static or outlier", value: counts.static, note: "atmosphere or taxonomy donors" }
+      ]
+        .map(
+          (item) => `
+            <div class="stat-pill">
+              <div class="micro">${item.label}</div>
+              <strong>${item.value}</strong>
+              <div class="micro">${item.note}</div>
+            </div>
+          `
+        )
+        .join("");
+    }
+
+    function renderPeriodic() {
+      const legend = document.getElementById("family-legend");
+      legend.innerHTML = Object.entries(familyDefs)
+        .map(
+          ([id, def]) => `
+            <span class="legend-chip" style="color: ${def.accent};">${def.label}</span>
+          `
+        )
+        .join("");
+
+      const table = document.getElementById("periodic-table");
+      let html = `<div class="periodic-axis"><strong>Scale / router</strong><span>Rows are world scale. Columns are instruction authority.</span></div>`;
+      html += periodicColumns
+        .map(
+          (column) => `
+            <div class="periodic-axis">
+              <strong>${column.label}</strong>
+              <span>${column.note}</span>
+            </div>
+          `
+        )
+        .join("");
+
+      periodicRows.forEach((row) => {
+        html += `
+          <div class="periodic-row-label">
+            <strong>${row.label}</strong>
+            <p>${row.note}</p>
+          </div>
+        `;
+
+        periodicColumns.forEach((column) => {
+          const entries = manifest.filter((entry) => {
+            const comp = comparisonForEntry(entry);
+            const group = routerGroupForEntry(entry);
+            return comp.row === row.id && group && group.id === column.id && matchesFilters(entry);
+          });
+
+          html += `
+            <div class="periodic-slot">
+              <div class="element-stack">
+                ${
+                  entries.length
+                    ? entries
+                        .map((entry) => {
+                          const family = familyDefs[entry.family];
+                          const comp = comparisonForEntry(entry);
+                          return `
+                            <button
+                              class="element-cell ${entry.id === selectedEntry().id ? "active" : ""}"
+                              data-periodic-id="${entry.id}"
+                              style="--element-accent: ${family.accent};"
+                              title="${entry.title}"
+                            >
+                              <span class="symbol">${comp.symbol}</span>
+                              <span class="element-name">${entry.file}</span>
+                              <span class="element-stage">${entry.stage}</span>
+                            </button>
+                          `;
+                        })
+                        .join("")
+                    : `<div class="micro"></div>`
+                }
+              </div>
+            </div>
+          `;
+        });
+      });
+
+      table.innerHTML = html;
+
+      document.querySelectorAll("[data-periodic-id]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.selectedId = button.dataset.periodicId;
+          renderAll();
+        });
+      });
+    }
+
+    function renderConvergence() {
+      document.getElementById("latent-target").textContent = latentTarget;
+      document.getElementById("convergence-grid").innerHTML = convergenceSpec
+        .map((item) => {
+          const sources = item.sources
+            .map((id) => `<span class="chip">${familyDefs[id].label}</span>`)
+            .join("");
+          return `
+            <article class="convergence-card">
+              <strong>Composite layer</strong>
+              <h3>${item.layer}</h3>
+              <p>${item.summary}</p>
+              <div class="chip-list">${sources}</div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    function renderInception() {
+      document.getElementById("prompt-axes").innerHTML = `
+        <ul class="inspector-list">
+          ${promptDifferential.axes.map((axis) => `<li>${axis}</li>`).join("")}
+        </ul>
+      `;
+      document.getElementById("meta-prompt-view").textContent = promptDifferential.metaPrompt;
+      document.getElementById("critic-prompt-view").textContent = promptDifferential.criticPrompt;
+    }
+
+    function familySection(familyId) {
+      const def = familyDefs[familyId];
+      const entries = familyEntries(familyId).filter(matchesFilters);
+      if (!entries.length) return "";
+
+      const accent = def.accent;
+      return `
+        <section class="panel family-card" style="color: ${accent};">
+          <div class="family-head">
+            <div class="family-meta">
+              <div class="family-title-row">
+                <h2 class="family-title" style="color: var(--ink);">${def.label}</h2>
+                <span class="accent-tag">${entries.length} visible specimen${entries.length === 1 ? "" : "s"}</span>
+              </div>
+              <p>${def.thesis}</p>
+              <p>${def.differentiator}</p>
+            </div>
+          </div>
+          <div class="family-signals">
+            <div class="signal-box">
+              <strong>Chat handling</strong>
+              <span>${def.chatMode}</span>
+            </div>
+            <div class="signal-box">
+              <strong>Instruction routing</strong>
+              <span>${def.systemMode}</span>
+            </div>
+            <div class="signal-box">
+              <strong>Tonal flow</strong>
+              <span>${def.tone}</span>
+            </div>
+            <div class="signal-box">
+              <strong>Why it matters</strong>
+              <span>${def.differentiator}</span>
+            </div>
+          </div>
+          <div class="entry-grid">
+            ${entries.map(renderEntryCard).join("")}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderEntryCard(entry) {
+      const isActive = entry.id === selectedEntry().id;
+      return `
+        <article class="entry-card ${isActive ? "active" : ""}" data-entry-id="${entry.id}">
+          <div class="entry-top">
+            <div>
+              <h3 class="entry-title">${entry.title}</h3>
+              <div class="entry-file">${entry.file}</div>
+            </div>
+            <span class="badge">${entry.stage}</span>
+          </div>
+          <div class="entry-copy">${entry.role}</div>
+          <div class="entry-copy">${entry.delta}</div>
+          <div class="chip-row">
+            <strong>Execution</strong>
+            <div class="chip-list">
+              <span class="chip">${routerLabels[entry.router]}</span>
+              <span class="chip">${chatLabels[entry.chat]}</span>
+              <span class="chip">${entry.branchMode}</span>
+            </div>
+          </div>
+          <div class="chip-row">
+            <strong>Tone</strong>
+            <div class="chip-list">
+              <span class="chip">${entry.tone}</span>
+            </div>
+          </div>
+          <div class="link-row">
+            <a class="link-pill" href="${hrefFor(entry.path)}" data-link-only="true">${entry.path}</a>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderFamilies() {
+      const visibleFamilies = Object.keys(familyDefs)
+        .map(familySection)
+        .filter(Boolean)
+        .join("");
+
+      document.getElementById("family-column").innerHTML =
+        visibleFamilies ||
+        `<div class="empty">No specimens match the current filters.</div>`;
+
+      document.querySelectorAll(".entry-card").forEach((card) => {
+        card.addEventListener("click", (event) => {
+          if (event.target.closest("[data-link-only='true']")) return;
+          state.selectedId = card.dataset.entryId;
+          renderFamilies();
+          renderInspector();
+          renderGrafts();
+          renderManifest();
+        });
+      });
+    }
+
+    function renderInspector() {
+      const entry = selectedEntry();
+      const family = familyDefs[entry.family];
+      const root = document.getElementById("inspector");
+      root.innerHTML = `
+        <div class="inspector-header">
+          <div class="eyebrow">Selected specimen</div>
+          <h2 class="entry-title">${entry.title}</h2>
+          <div class="entry-file">${entry.file}</div>
+          <div class="link-row">
+            <span class="badge">${entry.stage}</span>
+            <a class="link-pill" href="${hrefFor(entry.path)}">${entry.path}</a>
+          </div>
+        </div>
+        <div class="inspector-block">
+          <strong>Family</strong>
+          <div class="inspector-copy">${family.label}</div>
+          <div class="inspector-copy">${family.thesis}</div>
+        </div>
+        <div class="inspector-block">
+          <strong>Role in the ecosystem</strong>
+          <div class="inspector-copy">${entry.role}</div>
+          <div class="inspector-copy">${entry.delta}</div>
+        </div>
+        <div class="inspector-block">
+          <strong>Chat and system handling</strong>
+          <div class="chip-list">
+            <span class="chip">${routerLabels[entry.router]}</span>
+            <span class="chip">${chatLabels[entry.chat]}</span>
+            <span class="chip">${entry.branchMode}</span>
+          </div>
+          <div class="inspector-copy">${family.chatMode}</div>
+          <div class="inspector-copy">${family.systemMode}</div>
+        </div>
+        <div class="inspector-block">
+          <strong>Exports</strong>
+          <ul class="inspector-list">
+            ${entry.exports.map((item) => `<li>${item}</li>`).join("")}
+          </ul>
+        </div>
+        <div class="inspector-block">
+          <strong>Needs</strong>
+          <ul class="inspector-list">
+            ${entry.needs.map((item) => `<li>${item}</li>`).join("")}
+          </ul>
+        </div>
+        <div class="inspector-block">
+          <strong>Tonal flow</strong>
+          <div class="inspector-copy">${entry.tone}</div>
+        </div>
+      `;
+    }
+
+    function renderGrafts() {
+      const entry = selectedEntry();
+      const familyId = entry.family;
+      const root = document.getElementById("graft-grid");
+      root.innerHTML = grafts
+        .map((graft) => {
+          const active =
+            graft.fromFamily === familyId ||
+            graft.toFamily === familyId ||
+            (graft.toFamily === "omega" && familyId === "alpha_topography");
+          const fromLabel =
+            graft.fromFamily === "omega" ? "Node Omega" : familyDefs[graft.fromFamily].label;
+          const toLabel =
+            graft.toFamily === "omega" ? "Node Omega rebuild" : familyDefs[graft.toFamily].label;
+          return `
+            <article class="graft-card ${active ? "active" : ""}">
+              <div class="route-bar">
+                <span class="chip">${fromLabel}</span>
+                <span class="route-arrow">to</span>
+                <span class="chip">${toLabel}</span>
+              </div>
+              <h3>${graft.mechanic}</h3>
+              <p>${graft.why}</p>
+              <p style="margin-top: 10px;">${graft.targetEffect}</p>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    function renderManifest() {
+      const entry = selectedEntry();
+      const payload = {
+        generatedAt: "2026-03-12",
+        selected: entry,
+        family: familyDefs[entry.family],
+        comparison: comparisonForEntry(entry),
+        latentTarget,
+        relatedGrafts: grafts.filter(
+          (graft) =>
+            graft.fromFamily === entry.family ||
+            graft.toFamily === entry.family ||
+            (graft.toFamily === "omega" && entry.family === "alpha_topography")
+        )
+      };
+      document.getElementById("manifest-view").textContent = JSON.stringify(payload, null, 2);
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (error) {
+        console.error(error);
+      }
+    }
+
+    function attachEvents() {
+      document.getElementById("family-filter").addEventListener("change", (event) => {
+        state.family = event.target.value;
+        renderAll();
+      });
+      document.getElementById("router-filter").addEventListener("change", (event) => {
+        state.router = event.target.value;
+        renderAll();
+      });
+      document.getElementById("chat-filter").addEventListener("change", (event) => {
+        state.chat = event.target.value;
+        renderAll();
+      });
+      document.getElementById("search-filter").addEventListener("input", (event) => {
+        state.search = event.target.value;
+        renderAll();
+      });
+      document.getElementById("copy-selected").addEventListener("click", () => {
+        copyText(document.getElementById("manifest-view").textContent);
+      });
+      document.getElementById("copy-full").addEventListener("click", () => {
+        copyText(JSON.stringify(buildFullManifest(), null, 2));
+      });
+    }
+
+    function renderAll() {
+      const visible = filteredEntries();
+      if (!visible.find((entry) => entry.id === state.selectedId)) {
+        state.selectedId = visible[0] ? visible[0].id : manifest[0].id;
+      }
+      renderFilterOptions();
+      renderStats();
+      renderPeriodic();
+      renderConvergence();
+      renderInception();
+      renderFamilies();
+      renderInspector();
+      renderGrafts();
+      renderManifest();
+    }
+
+    renderAnchors();
+    renderDiagnostics();
+    renderFilterOptions();
+    attachEvents();
+    renderAll();
+  </script>
+</body>
+</html>

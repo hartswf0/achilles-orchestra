@@ -1,0 +1,2106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OUROBOROS ECOLOGY ORCHESTRA // Node Minds</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #06070f;
+  --panel: #0b0d1b;
+  --panel2: #101329;
+  --border: #1d2243;
+  --cyan: #00d8ff;
+  --amber: #ffb000;
+  --green: #00ff88;
+  --red: #ff4d4d;
+  --violet: #b96cff;
+  --pink: #ff4cc6;
+  --ink: #b8bdd8;
+  --dim: #46506d;
+  --bright: #edf0ff;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.1) 3px, rgba(0,0,0,0.1) 4px);
+  z-index: 999;
+}
+button, input {
+  font-family: inherit;
+}
+button {
+  background: transparent;
+  border: 1px solid var(--dim);
+  color: var(--ink);
+  padding: 4px 10px;
+  cursor: pointer;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+button:hover {
+  border-color: var(--amber);
+  color: var(--amber);
+  box-shadow: 0 0 10px rgba(255,176,0,0.2);
+}
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+#header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+#title-block { flex-shrink: 0; }
+.title-main {
+  font-family: 'Orbitron', monospace;
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--amber);
+  letter-spacing: 0.18em;
+  text-shadow: 0 0 14px rgba(255,176,0,0.4);
+}
+.title-sub {
+  font-size: 9px;
+  color: var(--dim);
+  letter-spacing: 0.08em;
+}
+#concept-bar {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+  min-width: 280px;
+}
+#concept-input, #stone-input, #api-key-input {
+  background: #070912;
+  border: 1px solid var(--border);
+  color: var(--cyan);
+  outline: none;
+  padding: 4px 8px;
+  min-width: 0;
+}
+#concept-input { flex: 1; }
+#stone-input { flex: 1; }
+#concept-input:focus, #stone-input:focus, #api-key-input:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 8px rgba(0,216,255,0.15);
+}
+#btn-generate { border-color: var(--cyan); color: var(--cyan); }
+#btn-demo { border-color: var(--green); color: var(--green); }
+#btn-pause { border-color: var(--amber); color: var(--amber); }
+#btn-reset { border-color: var(--red); color: var(--red); }
+
+#status-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--dim);
+  font-size: 9px;
+}
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dim);
+}
+.status-dot.ok { background: var(--green); box-shadow: 0 0 4px var(--green); }
+.status-dot.busy { background: var(--amber); box-shadow: 0 0 4px var(--amber); animation: pulse 0.75s infinite; }
+.status-dot.err { background: var(--red); box-shadow: 0 0 4px var(--red); }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+#api-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#api-key-input {
+  width: 160px;
+  font-size: 10px;
+}
+.mini-btn {
+  padding: 3px 7px;
+  font-size: 9px;
+}
+
+#main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 280px 1fr 340px;
+  overflow: hidden;
+}
+aside {
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+#left-sidebar { border-right: 1px solid var(--border); }
+#right-sidebar { border-left: 1px solid var(--border); }
+.panel-title {
+  flex-shrink: 0;
+  padding: 7px 9px;
+  font-size: 9px;
+  color: var(--amber);
+  letter-spacing: 0.16em;
+  border-bottom: 1px solid var(--border);
+}
+.panel-scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 8px;
+}
+
+#canvas-wrap {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 32%, rgba(0,216,255,0.06), transparent 38%),
+    radial-gradient(circle at 50% 88%, rgba(185,108,255,0.06), transparent 26%),
+    #06070f;
+}
+#world-canvas {
+  position: absolute;
+  inset: 0;
+}
+#hover-tip {
+  position: absolute;
+  display: none;
+  min-width: 160px;
+  max-width: 220px;
+  padding: 6px 8px;
+  background: rgba(6,7,15,0.96);
+  border: 1px solid var(--border);
+  font-size: 9px;
+  line-height: 1.5;
+  pointer-events: none;
+  z-index: 20;
+}
+#overlay-strip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+  z-index: 15;
+}
+.overlay-card {
+  min-width: 220px;
+  max-width: 32%;
+  background: rgba(8,10,20,0.88);
+  border: 1px solid var(--border);
+  padding: 7px 8px;
+}
+.overlay-head {
+  color: var(--amber);
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  margin-bottom: 4px;
+}
+.overlay-text {
+  color: var(--ink);
+  font-size: 10px;
+  line-height: 1.45;
+}
+#legend {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  background: rgba(8,10,20,0.88);
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+  z-index: 15;
+}
+.legend-title {
+  color: var(--amber);
+  font-size: 8px;
+  margin-bottom: 4px;
+  letter-spacing: 0.12em;
+}
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+  font-size: 8px;
+}
+.legend-dot { width: 7px; height: 7px; border-radius: 50%; }
+
+.insp-name {
+  font-family: 'Orbitron', monospace;
+  font-size: 14px;
+  color: var(--bright);
+  margin-bottom: 4px;
+}
+.insp-meta {
+  color: var(--dim);
+  font-size: 9px;
+  margin-bottom: 8px;
+}
+.insp-section {
+  margin-bottom: 9px;
+}
+.insp-label {
+  color: var(--amber);
+  font-size: 9px;
+  margin-bottom: 3px;
+  letter-spacing: 0.1em;
+}
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+.bar-name {
+  width: 72px;
+  flex-shrink: 0;
+  color: var(--dim);
+  font-size: 9px;
+}
+.bar-track {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #070912;
+}
+.bar-fill { height: 100%; }
+.bar-val {
+  width: 32px;
+  text-align: right;
+  color: var(--ink);
+  font-size: 9px;
+}
+.scalar-row, .memory-row, .pair-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 9px;
+  margin-bottom: 2px;
+}
+.scalar-key { color: var(--cyan); }
+.scalar-val { color: var(--bright); }
+.phase-chip, .regime-chip {
+  display: inline-block;
+  border: 1px solid;
+  padding: 1px 6px;
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  margin-right: 6px;
+}
+.memory-log {
+  max-height: 132px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  padding: 6px;
+  background: rgba(255,255,255,0.02);
+}
+.memory-entry {
+  font-size: 9px;
+  line-height: 1.4;
+  padding-bottom: 4px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.memory-entry:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+.memory-meta { color: var(--dim); font-size: 8px; margin-bottom: 1px; }
+.memory-text { color: var(--ink); }
+
+#eco-card {
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.02);
+  padding: 8px;
+  margin-bottom: 8px;
+}
+#eco-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+#eco-mode {
+  color: var(--cyan);
+  font-size: 9px;
+}
+#eco-text {
+  color: var(--ink);
+  line-height: 1.45;
+  font-size: 10px;
+}
+#log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.log-item {
+  border: 1px solid var(--border);
+  padding: 7px 8px;
+  background: rgba(255,255,255,0.02);
+}
+.log-meta {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 3px;
+  font-size: 8px;
+  color: var(--dim);
+}
+.log-type {
+  padding: 0 5px;
+  border: 1px solid currentColor;
+}
+.log-text {
+  color: var(--ink);
+  line-height: 1.45;
+  font-size: 10px;
+}
+
+#bottom-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+}
+.bar-label {
+  color: var(--amber);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+}
+#timeline-scrubber {
+  flex: 1;
+  min-width: 180px;
+  accent-color: var(--amber);
+}
+#timeline-readout {
+  color: var(--dim);
+  font-size: 9px;
+  min-width: 60px;
+}
+#stone-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 260px;
+}
+#selected-readout {
+  color: var(--cyan);
+  font-size: 10px;
+  min-width: 120px;
+}
+#btn-stone {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+@media (max-width: 1180px) {
+  #main { grid-template-columns: 250px 1fr 300px; }
+  .overlay-card { max-width: 40%; }
+}
+
+@media (max-width: 980px) {
+  #main { grid-template-columns: 1fr; }
+  #left-sidebar, #right-sidebar { display: none; }
+}
+</style>
+</head>
+<body>
+<div id="header">
+  <div id="title-block">
+    <div class="title-main">OUROBOROS</div>
+    <div class="title-sub">NODE MINDS // ECOLOGIST ORCHESTRATOR // RESONANCE BUS</div>
+  </div>
+  <div id="concept-bar">
+    <input id="concept-input" type="text" placeholder="Enter world concept (e.g. drowned orbital orchard, haunted village commons)…">
+    <button id="btn-generate">⬡ GENERATE</button>
+    <button id="btn-demo">▣ DEMO</button>
+    <button id="btn-pause">⏸ PAUSE</button>
+    <button id="btn-reset">↺ RESET</button>
+  </div>
+  <div id="status-strip">
+    <div id="api-inline">
+      <input id="api-key-input" type="password" placeholder="OpenAI key…" autocomplete="off">
+      <button class="mini-btn" id="btn-api-save">SAVE</button>
+      <button class="mini-btn" id="btn-api-clear">CLEAR</button>
+    </div>
+    <div class="status-item"><div class="status-dot" id="dot-api"></div><span id="label-api">API OFF</span></div>
+    <div class="status-item"><div class="status-dot" id="dot-physics"></div><span id="label-physics">PHYS</span></div>
+    <div class="status-item"><div class="status-dot" id="dot-minds"></div><span id="label-minds">MINDS</span></div>
+    <div class="status-item"><div class="status-dot" id="dot-eco"></div><span id="label-eco">ECO</span></div>
+    <div class="status-item"><span id="tick-counter">TICK:0</span></div>
+  </div>
+</div>
+
+<div id="main">
+  <aside id="left-sidebar">
+    <div class="panel-title">// NODE MIND INSPECTOR</div>
+    <div class="panel-scroll" id="inspector-panel"></div>
+  </aside>
+
+  <div id="canvas-wrap">
+    <canvas id="world-canvas"></canvas>
+    <div id="hover-tip"></div>
+    <div id="overlay-strip">
+      <div class="overlay-card">
+        <div class="overlay-head">SOURCE PATH</div>
+        <div class="overlay-text" id="overlay-source">No stone yet. Seed the field.</div>
+      </div>
+      <div class="overlay-card">
+        <div class="overlay-head">NODE FRONTIER</div>
+        <div class="overlay-text" id="overlay-frontier">No active voices.</div>
+      </div>
+      <div class="overlay-card">
+        <div class="overlay-head">ECOLOGIST</div>
+        <div class="overlay-text" id="overlay-eco">Awaiting field tension.</div>
+      </div>
+    </div>
+    <div id="legend"></div>
+  </div>
+
+  <aside id="right-sidebar">
+    <div class="panel-title">// ORCHESTRATOR LOG</div>
+    <div class="panel-scroll">
+      <div id="eco-card">
+        <div id="eco-head">
+          <div class="insp-label" style="margin:0">// CURRENT DIRECTIVE</div>
+          <div id="eco-mode">STILL</div>
+        </div>
+        <div id="eco-text">The field is quiet.</div>
+      </div>
+      <div id="log-list"></div>
+    </div>
+  </aside>
+</div>
+
+<div id="bottom-bar">
+  <span class="bar-label">TIMELINE</span>
+  <input id="timeline-scrubber" type="range" min="0" max="0" value="0">
+  <span id="timeline-readout">LIVE</span>
+  <span class="bar-label">SELECTED</span>
+  <span id="selected-readout">—</span>
+  <div id="stone-row">
+    <span class="bar-label">STONE</span>
+    <input id="stone-input" type="text" placeholder="Drop a premise onto the selected node…">
+    <button id="btn-stone">◈ DROP</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+const CLOCKS = { physicsMs: 120, mindsMs: 2000, ecoMs: 6800 };
+const HISTORY_MAX = 900;
+const OPENAI = {
+  baseUrl: 'https://api.openai.com/v1',
+  model: 'gpt-4o-mini',
+  keyStorage: 'ouro.orchestra.openai.key',
+  key: ''
+};
+
+const REGIME_COLORS = {
+  arrival: '#00d8ff',
+  bloom: '#00ff88',
+  contamination: '#55ff55',
+  fracture: '#ff5c3d',
+  ritual: '#b96cff',
+  recovery: '#7dffcc',
+  scarcity: '#ffb000',
+  silence: '#5b6a92',
+  panic: '#ff4cc6',
+  electrical: '#6ae0ff',
+  outage: '#8f97b5'
+};
+
+const THEME_BANKS = {
+  village: ['Village Square', 'Well Mouth', 'Signal Box', 'Latch Assembly', 'Mycelium Shelf', 'Archive Cloth'],
+  orbital: ['Dock Ring', 'Relay Spine', 'Cryo Orchard', 'Fault Chapel', 'Observation Well', 'Vault Zero'],
+  archive: ['Index Vault', 'Dust Scriptorium', 'Memory Loom', 'Quiet Annex', 'Signal Catalog', 'Ink Reservoir'],
+  marsh: ['Reed Gate', 'Fen Tower', 'Silt Pump', 'Moss Orchard', 'Drowned Archive', 'Salt Mouth'],
+  industrial: ['Switchyard', 'Turbine Well', 'Fuse Chapel', 'Iron Dormitory', 'Cooling Reef', 'Conveyor Mouth']
+};
+
+const MOTIF_MAP = {
+  poison: ['contamination', 'blight'],
+  toxic: ['contamination', 'taint'],
+  rust: ['fracture', 'strain'],
+  break: ['fracture', 'stress'],
+  crack: ['fracture', 'stress'],
+  collapse: ['fracture', 'collapse'],
+  signal: ['arrival', 'echo'],
+  arrive: ['arrival', 'beacon'],
+  beacon: ['arrival', 'beam'],
+  water: ['recovery', 'flow'],
+  heal: ['recovery', 'mend'],
+  repair: ['recovery', 'mend'],
+  bloom: ['bloom', 'growth'],
+  grow: ['bloom', 'sprout'],
+  ritual: ['ritual', 'echo'],
+  ghost: ['ritual', 'echo'],
+  fear: ['panic', 'alarm'],
+  panic: ['panic', 'alarm'],
+  spark: ['electrical', 'surge'],
+  outage: ['outage', 'dark'],
+  hunger: ['scarcity', 'need'],
+  silence: ['silence', 'still'],
+  donkey: ['arrival', 'hope'],
+  astronaut: ['arrival', 'orbit'],
+  hope: ['recovery', 'promise']
+};
+
+const LOG_COLORS = {
+  SYS: '#8f97b5',
+  STONE: '#00d8ff',
+  NODE: '#00ff88',
+  ECO: '#ffb000',
+  COLLAPSE: '#ff5c3d'
+};
+
+const el = id => document.getElementById(id);
+const canvas = el('world-canvas');
+const ctx = canvas.getContext('2d');
+
+const S = {
+  world: { name: '', concept: '', theme: 'village', nodes: [], edges: [] },
+  logs: [],
+  history: new Array(HISTORY_MAX),
+  historyHead: 0,
+  historyCount: 0,
+  currentTick: 0,
+  selectedNodeId: null,
+  hoveredNodeId: null,
+  paused: false,
+  scrubbing: false,
+  scrubIndex: -1,
+  lastPhysicsMs: 0,
+  lastMindsMs: 0,
+  lastEcoMs: 0,
+  nodeSweepActive: false,
+  ecoSweepActive: false,
+  sourceTrace: 'No stone yet.',
+  frontierTrace: 'No active voices.',
+  ecologistDirective: null,
+  lastApiError: '',
+  apiDegraded: false,
+  pulses: [],
+  packets: [],
+  lastFrameMs: 0
+};
+
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function cleanLine(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+function nowClock() { return (S.currentTick * CLOCKS.physicsMs / 1000).toFixed(1) + 's'; }
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function parseJsonObject(text) {
+  const raw = String(text || '').replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch (_) {}
+  const start = raw.indexOf('{');
+  const end = raw.lastIndexOf('}');
+  if (start !== -1 && end !== -1 && end > start) {
+    try { return JSON.parse(raw.slice(start, end + 1)); } catch (_) {}
+  }
+  return null;
+}
+
+function setStatus(dotId, labelId, mode, label) {
+  const dot = el(dotId);
+  const span = el(labelId);
+  dot.className = 'status-dot' + (mode ? ` ${mode}` : '');
+  span.textContent = label;
+}
+
+function loadApiKey() {
+  try {
+    OPENAI.key = (localStorage.getItem(OPENAI.keyStorage) || '').trim();
+  } catch (_) {
+    OPENAI.key = '';
+  }
+  el('api-key-input').value = OPENAI.key;
+  setStatus('dot-api', 'label-api', OPENAI.key ? 'ok' : '', OPENAI.key ? 'API ON' : 'API OFF');
+}
+
+function saveApiKey() {
+  OPENAI.key = el('api-key-input').value.trim();
+  try {
+    if (OPENAI.key) localStorage.setItem(OPENAI.keyStorage, OPENAI.key);
+    else localStorage.removeItem(OPENAI.keyStorage);
+  } catch (_) {}
+  S.lastApiError = '';
+  S.apiDegraded = false;
+  setStatus('dot-api', 'label-api', OPENAI.key ? 'ok' : '', OPENAI.key ? 'API ON' : 'API OFF');
+  addLog('SYS', null, OPENAI.key ? 'OpenAI key saved. Node minds and ecologist can speak live.' : 'OpenAI key cleared. Local-first mode remains active.');
+}
+
+function clearApiKey() {
+  el('api-key-input').value = '';
+  OPENAI.key = '';
+  try { localStorage.removeItem(OPENAI.keyStorage); } catch (_) {}
+  S.lastApiError = '';
+  S.apiDegraded = false;
+  setStatus('dot-api', 'label-api', '', 'API OFF');
+  addLog('SYS', null, 'OpenAI key cleared. Local node minds remain active.');
+}
+
+async function callOpenAIJson(messages, maxTokens = 500, temperature = 0.55) {
+  if (!OPENAI.key) return null;
+  try {
+    setStatus('dot-api', 'label-api', 'busy', 'API…');
+    const res = await fetch(`${OPENAI.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${OPENAI.key}`
+      },
+      body: JSON.stringify({
+        model: OPENAI.model,
+        temperature,
+        max_tokens: maxTokens,
+        response_format: { type: 'json_object' },
+        messages
+      })
+    });
+    if (!res.ok) {
+      const errTxt = await res.text().catch(() => '');
+      throw new Error(`API ${res.status} ${errTxt.slice(0, 140)}`);
+    }
+    const data = await res.json();
+    const parsed = parseJsonObject(data?.choices?.[0]?.message?.content || '');
+    if (!parsed) throw new Error('Invalid JSON payload.');
+    S.lastApiError = '';
+    S.apiDegraded = false;
+    setStatus('dot-api', 'label-api', 'ok', 'API ON');
+    return parsed;
+  } catch (err) {
+    S.lastApiError = String(err.message || err);
+    S.apiDegraded = true;
+    setStatus('dot-api', 'label-api', 'err', 'API ERR');
+    addLog('SYS', null, `OpenAI fallback: ${S.lastApiError.slice(0, 120)}`);
+    return null;
+  }
+}
+
+function themeFromConcept(concept) {
+  const c = concept.toLowerCase();
+  if (/(orbital|station|astronaut|satellite|space|dock)/.test(c)) return 'orbital';
+  if (/(archive|memory|library|scriptorium|index|catalog)/.test(c)) return 'archive';
+  if (/(marsh|fen|swamp|reed|silt|drowned)/.test(c)) return 'marsh';
+  if (/(iron|factory|industrial|switch|turbine|conveyor)/.test(c)) return 'industrial';
+  return 'village';
+}
+
+function makeNode(id, name, pos, friction) {
+  return {
+    id,
+    name,
+    pos: { x: pos[0], y: pos[1] },
+    friction,
+    phase: 'IDLE',
+    activation: 0.08,
+    collapsed: false,
+    physics: {
+      entropy: 0.18 + Math.random() * 0.08,
+      kinetic: 0.1 + Math.random() * 0.06,
+      integrity: 0.85 - Math.random() * 0.08,
+      coherence: 0.7 + Math.random() * 0.12
+    },
+    dynamics: {},
+    sediment: {},
+    memory: [],
+    layers: [],
+    gtext: { phrase: '', motifs: ['still'], impulse: {}, action: 'hold', charge: 0.04 },
+    lastFragment: name.toUpperCase(),
+    lastWorldtext: '',
+    lastStage: '',
+    lastUtteranceTick: -999,
+    speakingCooldownUntil: 0,
+    resonanceScore: 0.1,
+    harmonicSignature: { regime: 'silence', motifs: ['still'] }
+  };
+}
+
+function makeEdge(id, from, to, weight, permeability) {
+  return {
+    id, from, to, weight, permeability,
+    resonance: 0.25,
+    tension: 0.15,
+    bus: 0,
+    harmonyBias: 0
+  };
+}
+
+function buildWorld(concept) {
+  const theme = themeFromConcept(concept);
+  const names = THEME_BANKS[theme];
+  const positions = [
+    [0.22, 0.25],
+    [0.5, 0.14],
+    [0.78, 0.25],
+    [0.82, 0.60],
+    [0.5, 0.80],
+    [0.18, 0.62]
+  ];
+  const nodes = names.map((name, i) => makeNode(`n${i}`, name, positions[i], 0.15 + (i % 3) * 0.12));
+  const ringEdges = [
+    ['n0', 'n1'], ['n1', 'n2'], ['n2', 'n3'], ['n3', 'n4'], ['n4', 'n5'], ['n5', 'n0'],
+    ['n0', 'n2'], ['n1', 'n4'], ['n2', 'n5']
+  ];
+  const edges = ringEdges.map((pair, idx) => makeEdge(`e${idx}`, pair[0], pair[1], 0.72 - (idx % 3) * 0.06, 0.68 - (idx % 2) * 0.08));
+  return {
+    name: `${concept.split(/\s+/).slice(0, 3).join(' ').toUpperCase() || 'THRESHOLD COMMONS'} CHOIR`,
+    concept,
+    theme,
+    nodes,
+    edges
+  };
+}
+
+function cloneNodes(nodes) {
+  return nodes.map(n => ({
+    id: n.id,
+    name: n.name,
+    pos: { ...n.pos },
+    friction: n.friction,
+    phase: n.phase,
+    activation: n.activation,
+    collapsed: n.collapsed,
+    physics: { ...n.physics },
+    dynamics: { ...n.dynamics },
+    sediment: { ...n.sediment },
+    layers: n.layers.map(l => ({ ...l })),
+    gtext: {
+      phrase: n.gtext.phrase,
+      motifs: [...n.gtext.motifs],
+      impulse: { ...n.gtext.impulse },
+      action: n.gtext.action,
+      charge: n.gtext.charge
+    },
+    lastFragment: n.lastFragment,
+    lastWorldtext: n.lastWorldtext,
+    lastStage: n.lastStage,
+    resonanceScore: n.resonanceScore,
+    harmonicSignature: { regime: n.harmonicSignature.regime, motifs: [...n.harmonicSignature.motifs] }
+  }));
+}
+
+function cloneEdges(edges) {
+  return edges.map(e => ({ ...e }));
+}
+
+function snapshotState(reason) {
+  const snap = {
+    tick: S.currentTick,
+    reason,
+    nodes: cloneNodes(S.world.nodes),
+    edges: cloneEdges(S.world.edges),
+    eco: S.ecologistDirective ? { ...S.ecologistDirective } : null,
+    sourceTrace: S.sourceTrace,
+    frontierTrace: S.frontierTrace
+  };
+  S.history[S.historyHead] = snap;
+  S.historyHead = (S.historyHead + 1) % HISTORY_MAX;
+  S.historyCount = Math.min(HISTORY_MAX, S.historyCount + 1);
+  const scrubber = el('timeline-scrubber');
+  scrubber.max = Math.max(0, S.historyCount - 1);
+  if (!S.scrubbing) scrubber.value = String(Math.max(0, S.historyCount - 1));
+}
+
+function historyAtVisibleIndex(visibleIndex) {
+  if (S.historyCount === 0) return null;
+  const start = (S.historyHead - S.historyCount + HISTORY_MAX) % HISTORY_MAX;
+  return S.history[(start + visibleIndex) % HISTORY_MAX];
+}
+
+function getRenderSnapshot() {
+  if (!S.scrubbing) return null;
+  return historyAtVisibleIndex(S.scrubIndex);
+}
+
+function getRenderNodes() {
+  const snap = getRenderSnapshot();
+  return snap ? snap.nodes : S.world.nodes;
+}
+
+function getRenderEdges() {
+  const snap = getRenderSnapshot();
+  return snap ? snap.edges : S.world.edges;
+}
+
+function nodeById(id, fromSnapshot = null) {
+  const pool = fromSnapshot ? fromSnapshot.nodes : S.world.nodes;
+  return pool.find(n => n.id === id) || null;
+}
+
+function edgeByNodes(a, b, fromSnapshot = null) {
+  const pool = fromSnapshot ? fromSnapshot.edges : S.world.edges;
+  return pool.find(e => (e.from === a && e.to === b) || (e.from === b && e.to === a)) || null;
+}
+
+function getNeighbors(node, snapshot = null) {
+  const nodes = snapshot ? snapshot.nodes : S.world.nodes;
+  const edges = snapshot ? snapshot.edges : S.world.edges;
+  const ids = [];
+  edges.forEach(e => {
+    if (e.from === node.id) ids.push(e.to);
+    else if (e.to === node.id) ids.push(e.from);
+  });
+  return ids.map(id => nodes.find(n => n.id === id)).filter(Boolean);
+}
+
+function topEntries(map, n = 3) {
+  return Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, n).map(([key, value]) => ({ key, value: Number(value.toFixed(3)) }));
+}
+
+function dominantScalar(node) {
+  const top = topEntries(node.dynamics, 1)[0];
+  return top ? top.key : 'silence';
+}
+
+function scalarToRegime(scalar) {
+  const s = String(scalar || '').toLowerCase();
+  if (/poison|blight|taint|contamin/.test(s)) return 'contamination';
+  if (/rust|strain|fracture|break|collapse|stress/.test(s)) return 'fracture';
+  if (/arrival|beacon|signal|donkey|astronaut|orbit/.test(s)) return 'arrival';
+  if (/growth|bloom|sprout|seed/.test(s)) return 'bloom';
+  if (/repair|mend|heal|promise|water/.test(s)) return 'recovery';
+  if (/ritual|echo|ghost|memory/.test(s)) return 'ritual';
+  if (/scarcity|lack|need|hunger/.test(s)) return 'scarcity';
+  if (/panic|alarm|fear/.test(s)) return 'panic';
+  if (/electrical|surge|charge|spark/.test(s)) return 'electrical';
+  if (/outage|dark|failure/.test(s)) return 'outage';
+  return 'silence';
+}
+
+function inferMotifs(text) {
+  const lower = String(text || '').toLowerCase();
+  const motifs = new Set();
+  Object.entries(MOTIF_MAP).forEach(([key, vals]) => {
+    if (lower.includes(key)) vals.forEach(v => motifs.add(v));
+  });
+  if (!motifs.size) motifs.add('pressure');
+  return [...motifs].slice(0, 4);
+}
+
+function regimeCue(regime) {
+  const cues = {
+    arrival: { verb: 'opens to a new signal', color: REGIME_COLORS.arrival },
+    bloom: { verb: 'pushes outward in growth', color: REGIME_COLORS.bloom },
+    contamination: { verb: 'leaks a tainted residue', color: REGIME_COLORS.contamination },
+    fracture: { verb: 'strains toward a break', color: REGIME_COLORS.fracture },
+    ritual: { verb: 'repeats an old pattern', color: REGIME_COLORS.ritual },
+    recovery: { verb: 'begins to mend', color: REGIME_COLORS.recovery },
+    scarcity: { verb: 'runs hollow', color: REGIME_COLORS.scarcity },
+    silence: { verb: 'holds still', color: REGIME_COLORS.silence },
+    panic: { verb: 'vibrates with alarm', color: REGIME_COLORS.panic },
+    electrical: { verb: 'crackles with charge', color: REGIME_COLORS.electrical },
+    outage: { verb: 'dims toward failure', color: REGIME_COLORS.outage }
+  };
+  return cues[regime] || cues.silence;
+}
+
+function addLog(type, node, text, meta = null) {
+  const entry = {
+    type,
+    nodeId: node ? node.id : null,
+    nodeName: node ? node.name : 'SYSTEM',
+    coord: node ? `${Math.round(node.pos.x * 100)},${Math.round(node.pos.y * 100)}` : '—',
+    text: cleanLine(text),
+    tick: S.currentTick,
+    meta
+  };
+  S.logs.unshift(entry);
+  if (S.logs.length > 160) S.logs.length = 160;
+  renderLogs();
+}
+
+function updateOverlay() {
+  el('overlay-source').textContent = S.sourceTrace;
+  el('overlay-frontier').textContent = S.frontierTrace;
+  el('overlay-eco').textContent = S.ecologistDirective ? S.ecologistDirective.text : 'Awaiting field tension.';
+}
+
+function updateEcoCard() {
+  const eco = S.ecologistDirective;
+  el('eco-mode').textContent = eco ? eco.mode.toUpperCase() : 'STILL';
+  el('eco-mode').style.color = eco ? (REGIME_COLORS[eco.regime] || varColor('--cyan')) : varColor('--dim');
+  el('eco-text').textContent = eco ? eco.text : 'The field is quiet.';
+}
+
+function varColor(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function renderLegend() {
+  const legend = el('legend');
+  legend.innerHTML = '<div class="legend-title">// REGIME MAP</div>' +
+    Object.entries(REGIME_COLORS).map(([k, v]) => `<div class="legend-row"><div class="legend-dot" style="background:${v}"></div><span>${k}</span></div>`).join('');
+}
+
+function updateInspector() {
+  const panel = el('inspector-panel');
+  const snap = getRenderSnapshot();
+  const node = S.selectedNodeId ? nodeById(S.selectedNodeId, snap) : null;
+  if (!node) {
+    panel.innerHTML = '<div class="insp-meta">Select a node to inspect.</div>';
+    return;
+  }
+  const liveNode = findLiveNode(node.id);
+  const regime = (node.harmonicSignature && node.harmonicSignature.regime) || scalarToRegime(dominantScalar(node));
+  const regimeColor = REGIME_COLORS[regime] || REGIME_COLORS.silence;
+  const memory = liveNode ? liveNode.memory.slice(-5).reverse() : [];
+  const layers = node.layers.slice(-6).reverse();
+  const neighbors = getNeighbors(node, snap).map(n => {
+    const edge = edgeByNodes(node.id, n.id, snap);
+    return {
+      name: n.name,
+      resonance: edge ? edge.resonance : 0,
+      tension: edge ? edge.tension : 0
+    };
+  }).sort((a, b) => (b.resonance + b.tension) - (a.resonance + a.tension)).slice(0, 4);
+
+  const bar = (label, val, color) => `
+    <div class="bar-row">
+      <div class="bar-name">${label}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(clamp(val, 0, 1.5) / 1.5 * 100)}%;background:${color}"></div></div>
+      <div class="bar-val">${val.toFixed(2)}</div>
+    </div>`;
+
+  panel.innerHTML = `
+    <div class="insp-name">${node.name}</div>
+    <div class="insp-meta">phase:${node.phase} · friction:${node.friction.toFixed(2)} · ${node.collapsed ? 'collapsed' : 'active'}</div>
+    <div class="insp-section">
+      <span class="phase-chip" style="color:${regimeColor};border-color:${regimeColor}">${node.phase}</span>
+      <span class="regime-chip" style="color:${regimeColor};border-color:${regimeColor}">${regime.toUpperCase()}</span>
+    </div>
+    <div class="insp-section">
+      <div class="insp-label">// MECHANICS</div>
+      ${bar('entropy', node.physics.entropy, '#ff7b54')}
+      ${bar('kinetic', node.physics.kinetic, '#00d8ff')}
+      ${bar('integrity', node.physics.integrity, '#00ff88')}
+      ${bar('coherence', node.physics.coherence, '#b96cff')}
+      ${bar('activation', node.activation, '#ffb000')}
+    </div>
+    <div class="insp-section">
+      <div class="insp-label">// DYNAMICS</div>
+      ${(topEntries(node.dynamics, 5).map(e => `<div class="scalar-row"><span class="scalar-key">${e.key}</span><span class="scalar-val">${e.value.toFixed(3)}</span></div>`).join('')) || '<div class="insp-meta">none active</div>'}
+    </div>
+    <div class="insp-section">
+      <div class="insp-label">// SEDIMENT</div>
+      ${(topEntries(node.sediment, 5).map(e => `<div class="scalar-row"><span class="scalar-key">${e.key}</span><span class="scalar-val">${e.value.toFixed(3)}</span></div>`).join('')) || '<div class="insp-meta">none yet</div>'}
+    </div>
+    <div class="insp-section">
+      <div class="insp-label">// GTEXT MOTOR</div>
+      <div class="memory-entry">
+        <div class="memory-meta">${(node.gtext?.action || 'hold').toUpperCase()} · charge ${Number(node.gtext?.charge || 0).toFixed(3)}</div>
+        <div class="memory-text">${node.gtext?.phrase || '(no compiled gtext yet)'}</div>
+      </div>
+      <div class="memory-log">
+        ${(topEntries(node.gtext?.impulse || {}, 4).map(e => `<div class="scalar-row"><span class="scalar-key">${e.key}</span><span class="scalar-val">${e.value.toFixed(3)}</span></div>`).join('')) || '<div class="insp-meta">no active gtext impulses</div>'}
+      </div>
+    </div>
+    <div class="insp-section">
+      <div class="insp-label">// RESONANCE PAIRS</div>
+      ${(neighbors.map(n => `<div class="pair-row"><span>${n.name}</span><span style="color:${REGIME_COLORS.arrival}">r ${n.resonance.toFixed(2)}</span><span style="color:${REGIME_COLORS.fracture}">t ${n.tension.toFixed(2)}</span></div>`).join('')) || '<div class="insp-meta">no edges</div>'}
+    </div>
+    <div class="insp-section">
+      <div class="insp-label">// VISIBLE LAYERS</div>
+      <div class="memory-log">
+        ${(layers.map(layer => `<div class="memory-entry"><div class="memory-meta">${layer.kind} · T${layer.tick}</div><div class="memory-text" style="color:${layer.color || regimeColor}">${layer.text}</div></div>`).join('')) || '<div class="insp-meta">no local accretion yet</div>'}
+      </div>
+    </div>
+    <div class="insp-section">
+      <div class="insp-label">// LAST WORD</div>
+      <div class="memory-entry"><div class="memory-text">${node.lastWorldtext || '(none yet)'}</div></div>
+    </div>
+    <div class="insp-section">
+      <div class="insp-label">// NODE MEMORY</div>
+      <div class="memory-log">
+        ${(memory.map(m => `<div class="memory-entry"><div class="memory-meta">${m.kind} · T${m.tick}</div><div class="memory-text">${m.text}</div></div>`).join('')) || '<div class="insp-meta">memory empty</div>'}
+      </div>
+    </div>`;
+}
+
+function renderLogs() {
+  const list = el('log-list');
+  list.innerHTML = '';
+  S.logs.slice(0, 70).forEach(entry => {
+    const color = LOG_COLORS[entry.type] || varColor('--dim');
+    const div = document.createElement('div');
+    div.className = 'log-item';
+    div.innerHTML = `
+      <div class="log-meta">
+        <span>T:${entry.tick}</span>
+        <span class="log-type" style="color:${color}">${entry.type}</span>
+        <span>${entry.nodeName}</span>
+      </div>
+      <div class="log-text">${entry.text}</div>`;
+    list.appendChild(div);
+  });
+}
+
+function resizeCanvas() {
+  const wrap = el('canvas-wrap');
+  canvas.width = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+}
+
+function toCanvas(pos) {
+  return [pos.x * canvas.width, pos.y * canvas.height];
+}
+
+function nodeAtCanvas(x, y) {
+  const nodes = getRenderNodes();
+  let best = null;
+  let bestDist = 28;
+  nodes.forEach(node => {
+    const [cx, cy] = toCanvas(node.pos);
+    const dist = Math.hypot(cx - x, cy - y);
+    const r = 20 + node.activation * 9;
+    if (dist < r && dist < bestDist + r) {
+      best = node;
+      bestDist = dist;
+    }
+  });
+  return best;
+}
+
+function showTooltip(node, x, y) {
+  const tip = el('hover-tip');
+  const regime = (node.harmonicSignature && node.harmonicSignature.regime) || scalarToRegime(dominantScalar(node));
+  tip.innerHTML = `
+    <div style="color:${REGIME_COLORS[regime] || REGIME_COLORS.silence};font-size:11px;margin-bottom:2px">${node.name}</div>
+    <div>phase: ${node.phase}</div>
+    <div>activation: ${node.activation.toFixed(2)}</div>
+    <div>regime: ${regime}</div>
+    <div>integrity: ${node.physics.integrity.toFixed(2)}</div>`;
+  tip.style.left = Math.min(canvas.width - 180, x + 14) + 'px';
+  tip.style.top = Math.min(canvas.height - 90, y + 12) + 'px';
+  tip.style.display = 'block';
+}
+
+function hideTooltip() {
+  el('hover-tip').style.display = 'none';
+}
+
+function renderCanvas() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = 'rgba(27,33,58,0.45)';
+  for (let x = 0; x < canvas.width; x += 42) {
+    for (let y = 0; y < canvas.height; y += 42) {
+      ctx.beginPath();
+      ctx.arc(x, y, 1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const nodes = getRenderNodes();
+  const edges = getRenderEdges();
+  const selectedId = S.selectedNodeId;
+  const t = performance.now() * 0.0012;
+
+  edges.forEach(edge => {
+    const a = nodes.find(n => n.id === edge.from);
+    const b = nodes.find(n => n.id === edge.to);
+    if (!a || !b) return;
+    const [ax, ay] = toCanvas(a.pos);
+    const [bx, by] = toCanvas(b.pos);
+    const bus = clamp(Math.abs(edge.bus), 0, 1);
+    const lineAlpha = clamp(0.16 + edge.resonance * 0.28 + bus * 0.2, 0.14, 0.7);
+    ctx.save();
+    ctx.strokeStyle = edge.tension > edge.resonance ? `rgba(255,92,61,${lineAlpha})` : `rgba(0,216,255,${lineAlpha})`;
+    ctx.lineWidth = 1 + edge.resonance * 2.8 + bus * 1.2;
+    ctx.setLineDash([5, 7]);
+    ctx.lineDashOffset = -performance.now() * 0.02 * (1 + bus);
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+    const mx = (ax + bx) * 0.5;
+    const my = (ay + by) * 0.5;
+    ctx.save();
+    ctx.globalAlpha = 0.4 + bus * 0.4;
+    ctx.fillStyle = edge.bus >= 0 ? REGIME_COLORS.arrival : REGIME_COLORS.fracture;
+    ctx.beginPath();
+    ctx.arc(mx, my, 3 + bus * 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  if (!S.scrubbing) {
+    S.pulses.forEach(pulse => {
+      const node = nodes.find(n => n.id === pulse.nodeId);
+      if (!node) return;
+      const [x, y] = toCanvas(node.pos);
+      const prog = clamp(pulse.elapsed / pulse.dur, 0, 1);
+      const radius = pulse.baseRadius + prog * 42;
+      ctx.save();
+      ctx.strokeStyle = hexToRgba(pulse.color, 0.42 * (1 - prog));
+      ctx.lineWidth = 1.6 - prog * 0.8;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    S.packets.forEach(packet => {
+      const fromNode = nodes.find(n => n.id === packet.fromId);
+      const toNode = nodes.find(n => n.id === packet.toId);
+      if (!fromNode || !toNode) return;
+      const [ax, ay] = toCanvas(fromNode.pos);
+      const [bx, by] = toCanvas(toNode.pos);
+      const prog = clamp(packet.elapsed / packet.dur, 0, 1);
+      const x = lerp(ax, bx, prog);
+      const y = lerp(ay, by, prog) - Math.sin(prog * Math.PI) * 18;
+
+      ctx.save();
+      const glow = ctx.createRadialGradient(x, y, 0, x, y, 16);
+      glow.addColorStop(0, hexToRgba(packet.color, 0.5));
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, y, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = packet.color;
+      ctx.beginPath();
+      ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '8px "Share Tech Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#eef2ff';
+      ctx.fillText(packet.text.slice(0, 14), x, y - 12);
+      ctx.restore();
+    });
+  }
+
+  nodes.forEach(node => {
+    const [x, y] = toCanvas(node.pos);
+    const regime = (node.harmonicSignature && node.harmonicSignature.regime) || scalarToRegime(dominantScalar(node));
+    const col = REGIME_COLORS[regime] || REGIME_COLORS.silence;
+    const r = 22 + node.activation * 10;
+    const sedimentLoad = topEntries(node.sediment, 4).reduce((sum, e) => sum + e.value, 0);
+
+    if (sedimentLoad > 0.06) {
+      ctx.save();
+      const halo = ctx.createRadialGradient(x, y, r, x, y, r + 20 + sedimentLoad * 26);
+      halo.addColorStop(0, hexToRgba(col, 0.22));
+      halo.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(x, y, r + 20 + sedimentLoad * 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (node.layers && node.layers.length) {
+      node.layers.slice(-4).forEach((layer, idx) => {
+        ctx.save();
+        ctx.strokeStyle = hexToRgba(layer.color || col, 0.16 + idx * 0.06);
+        ctx.lineWidth = 1;
+        const layerRadius = r + 10 + idx * 5;
+        const start = -Math.PI * 0.8 + idx * 0.3;
+        ctx.beginPath();
+        ctx.arc(x, y, layerRadius, start, start + Math.PI * 1.42);
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    if (node.id === selectedId) {
+      ctx.save();
+      ctx.strokeStyle = varColor('--amber');
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(x, y, r + 7, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (node.collapsed) {
+      ctx.save();
+      ctx.strokeStyle = REGIME_COLORS.fracture;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.arc(x, y, r + 4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    ctx.save();
+    const glow = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r);
+    glow.addColorStop(0, hexToRgba(col, 0.42));
+    glow.addColorStop(1, hexToRgba(col, 0.1));
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(x + r * 0.6, y - r * 0.62, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.font = 'bold 10px "Share Tech Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#eef2ff';
+    ctx.fillText((node.lastFragment || node.name).slice(0, 18), x, y - 2);
+    ctx.fillStyle = varColor('--dim');
+    ctx.font = '8px "Share Tech Mono", monospace';
+    ctx.fillText(node.phase, x, y + 12);
+    ctx.restore();
+
+    if (!node.collapsed) {
+      ctx.save();
+      ctx.globalAlpha = 0.15 + 0.08 * Math.sin(t + node.activation * 2);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(x, y, r + 10 + Math.sin(t + x * 0.01) * 3, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  });
+}
+
+function hexToRgba(hex, alpha) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function findLiveNode(id) {
+  return S.world.nodes.find(n => n.id === id) || null;
+}
+
+function activationScore(node) {
+  const dyn = topEntries(node.dynamics, 4).reduce((sum, e) => sum + e.value, 0);
+  const sed = topEntries(node.sediment, 4).reduce((sum, e) => sum + e.value, 0);
+  return node.activation + dyn * 0.55 + sed * 0.18 + node.physics.kinetic * 0.4;
+}
+
+function buildNodeContext(node, cause) {
+  const neighbors = getNeighbors(node).map(n => {
+    const edge = edgeByNodes(node.id, n.id);
+    return {
+      id: n.id,
+      name: n.name,
+      phase: n.phase,
+      activation: Number(n.activation.toFixed(3)),
+      regime: n.harmonicSignature.regime,
+      resonance: edge ? Number(edge.resonance.toFixed(3)) : 0,
+      tension: edge ? Number(edge.tension.toFixed(3)) : 0
+    };
+  }).sort((a, b) => (b.resonance + b.activation) - (a.resonance + a.activation)).slice(0, 4);
+  return {
+    node: {
+      id: node.id,
+      name: node.name,
+      phase: node.phase,
+      activation: Number(node.activation.toFixed(3)),
+      regime: node.harmonicSignature.regime,
+      physics: { ...node.physics },
+      dynamics: topEntries(node.dynamics, 4),
+      sediment: topEntries(node.sediment, 3),
+      memory: node.memory.slice(-4)
+    },
+    cause,
+    ecologist: S.ecologistDirective,
+    neighbors
+  };
+}
+
+function buildEcologistContext() {
+  const activeNodes = S.world.nodes
+    .filter(n => !n.collapsed)
+    .sort((a, b) => activationScore(b) - activationScore(a))
+    .slice(0, 5)
+    .map(n => ({
+      id: n.id,
+      name: n.name,
+      phase: n.phase,
+      activation: Number(n.activation.toFixed(3)),
+      regime: n.harmonicSignature.regime,
+      lastWorldtext: n.lastWorldtext
+    }));
+  const topEdges = S.world.edges
+    .slice()
+    .sort((a, b) => (b.resonance + b.tension + Math.abs(b.bus)) - (a.resonance + a.tension + Math.abs(a.bus)))
+    .slice(0, 4)
+    .map(e => ({
+      from: nodeById(e.from).name,
+      to: nodeById(e.to).name,
+      resonance: Number(e.resonance.toFixed(3)),
+      tension: Number(e.tension.toFixed(3)),
+      bus: Number(e.bus.toFixed(3))
+    }));
+  return {
+    concept: S.world.concept,
+    top_nodes: activeNodes,
+    top_edges: topEdges,
+    recent_logs: S.logs.slice(0, 6).map(l => ({ type: l.type, node: l.nodeName, text: l.text }))
+  };
+}
+
+function encodeStoneLocal(text, node) {
+  const motifs = inferMotifs(text);
+  const dynamics = {};
+  motifs.forEach((m, idx) => {
+    dynamics[m] = Number((0.22 + Math.max(0, 0.22 - idx * 0.05)).toFixed(3));
+  });
+  const strong = motifs[0] || 'pressure';
+  return {
+    dynamics,
+    physics: {
+      entropy: /contamination|fracture|panic|outage|scarcity/.test(strong) ? 0.16 : 0.09,
+      kinetic: /arrival|electrical|bloom/.test(strong) ? 0.18 : 0.11,
+      integrity: /fracture|contamination|scarcity|outage/.test(strong) ? -0.12 : -0.03,
+      coherence: /recovery|ritual|arrival/.test(strong) ? 0.08 : 0.02
+    }
+  };
+}
+
+async function encodeStoneLLM(text, node) {
+  const parsed = await callOpenAIJson([
+    {
+      role: 'system',
+      content: `You are a node-stone encoder for a polyphonic ecology engine.
+Return JSON only.
+Schema:
+{"dynamics":{"motif":float},"physics":{"entropy":float,"kinetic":float,"integrity":float,"coherence":float}}
+Rules:
+- Invent 1 to 3 dynamic motifs.
+- Keep numbers conservative.
+- Output mechanics, not story.`
+    },
+    {
+      role: 'user',
+      content: JSON.stringify({
+        stone: text,
+        node: node.name,
+        phase: node.phase,
+        activation: node.activation,
+        current_dynamics: topEntries(node.dynamics, 3),
+        sediment: topEntries(node.sediment, 3)
+      })
+    }
+  ], 260, 0.45);
+  return parsed;
+}
+
+function applyStonePayload(node, payload) {
+  Object.entries(payload.dynamics || {}).forEach(([k, v]) => {
+    node.dynamics[k] = clamp((node.dynamics[k] || 0) + Number(v || 0), 0, 2);
+  });
+  const p = payload.physics || {};
+  node.physics.entropy = clamp(node.physics.entropy + Number(p.entropy || 0), 0, 1.5);
+  node.physics.kinetic = clamp(node.physics.kinetic + Number(p.kinetic || 0), 0, 1.5);
+  node.physics.integrity = clamp(node.physics.integrity + Number(p.integrity || 0), 0, 1.2);
+  node.physics.coherence = clamp(node.physics.coherence + Number(p.coherence || 0), 0, 1.5);
+  node.activation = clamp(node.activation + 0.45, 0, 1.5);
+  const regime = scalarToRegime(dominantScalar(node));
+  node.harmonicSignature = {
+    regime,
+    motifs: inferMotifs(Object.keys(node.dynamics).join(' '))
+  };
+  node.phase = 'STIMULATED';
+}
+
+function storeNodeMemory(node, kind, text) {
+  node.memory.push({ kind, text: cleanLine(text), tick: S.currentTick });
+  if (node.memory.length > 10) node.memory.shift();
+}
+
+function regimeColor(regime) {
+  return REGIME_COLORS[regime] || REGIME_COLORS.silence;
+}
+
+function addNodeLayer(node, text, kind = 'trace', color = '') {
+  const layerText = cleanLine(text).slice(0, 88);
+  if (!layerText) return;
+  node.layers.push({
+    kind,
+    text: layerText,
+    tick: S.currentTick,
+    color: color || regimeColor(node.harmonicSignature.regime || scalarToRegime(dominantScalar(node)))
+  });
+  if (node.layers.length > 7) node.layers.shift();
+}
+
+function emitPulse(node, color, magnitude = 1) {
+  if (!node) return;
+  S.pulses.push({
+    nodeId: node.id,
+    color: color || regimeColor(node.harmonicSignature.regime || scalarToRegime(dominantScalar(node))),
+    baseRadius: 24 + magnitude * 10,
+    elapsed: 0,
+    dur: 720 + magnitude * 180
+  });
+  if (S.pulses.length > 48) S.pulses.splice(0, S.pulses.length - 48);
+}
+
+function queueResonancePacket(fromNode, toNode, text, regime, payload = {}) {
+  if (!fromNode || !toNode) return;
+  const edge = edgeByNodes(fromNode.id, toNode.id);
+  const color = regimeColor(regime);
+  if (edge) edge.bus = clamp(edge.bus + (payload.intent === 'counter' ? -0.12 : 0.16), -1, 1);
+  S.packets.push({
+    fromId: fromNode.id,
+    toId: toNode.id,
+    text: cleanLine(text).slice(0, 34),
+    regime,
+    color,
+    elapsed: 0,
+    dur: 860 + Math.round((1 - clamp(toNode.friction, 0, 1)) * 340),
+    delivered: false,
+    payload: {
+      intent: payload.intent || 'echo',
+      resonanceDelta: Number(payload.resonanceDelta || 0.12),
+      scalarPush: { ...(payload.scalarPush || {}) }
+    }
+  });
+  if (S.packets.length > 64) S.packets.splice(0, S.packets.length - 64);
+}
+
+function compileWorldtextFeedback(node, output) {
+  const feedbackText = cleanLine(`${output.fragment || ''} ${output.worldtext || ''}`);
+  if (!feedbackText) return;
+  const motifs = inferMotifs(feedbackText).slice(0, 3);
+  const feedbackScale = clamp(0.035 + Math.abs(Number(output.resonanceDelta || 0.08)) * 0.25, 0.035, 0.11);
+  motifs.forEach((motif, idx) => {
+    const amount = clamp(feedbackScale - idx * 0.014, 0.01, 0.12);
+    node.dynamics[motif] = clamp((node.dynamics[motif] || 0) + amount, 0, 2);
+  });
+  if (motifs[0]) {
+    node.sediment[motifs[0]] = clamp((node.sediment[motifs[0]] || 0) + feedbackScale * 0.08, 0, 2);
+  }
+  node.physics.entropy = clamp(node.physics.entropy + (output.intent === 'counter' ? 0.028 : 0.012), 0, 1.5);
+  node.physics.coherence = clamp(node.physics.coherence + (output.intent === 'harmonize' ? 0.03 : 0.012), 0, 1.5);
+}
+
+function inferGTextAction(text) {
+  const lower = String(text || '').toLowerCase();
+  if (/(answer|echo|reply|returns|call)/.test(lower)) return 'echo';
+  if (/(fracture|break|crack|collapse|strain|split)/.test(lower)) return 'fracture';
+  if (/(push|move|surge|outward|travel|spill|leak)/.test(lower)) return 'push';
+  if (/(bloom|grow|spread|root|flower)/.test(lower)) return 'bloom';
+  if (/(repair|mend|heal|steady|restore)/.test(lower)) return 'repair';
+  if (/(wait|hold|still|quiet|listen)/.test(lower)) return 'hold';
+  return 'echo';
+}
+
+function recompileVisibleGText(node) {
+  const visible = cleanLine([
+    node.lastFragment,
+    node.lastWorldtext,
+    ...node.layers.slice(-4).map(layer => layer.text)
+  ].join(' '));
+  const motifs = inferMotifs(visible).slice(0, 4);
+  const impulse = {};
+  motifs.forEach((motif, idx) => {
+    const recencyBoost = node.layers.slice(-4).filter(layer => layer.text.toLowerCase().includes(motif)).length * 0.004;
+    impulse[motif] = clamp(0.014 + Math.max(0, 0.02 - idx * 0.004) + recencyBoost, 0.01, 0.045);
+  });
+  node.gtext = {
+    phrase: visible.slice(0, 180),
+    motifs: motifs.length ? motifs : ['still'],
+    impulse,
+    action: inferGTextAction(visible),
+    charge: clamp(0.035 + node.layers.length * 0.01 + motifs.length * 0.008, 0.04, 0.14)
+  };
+}
+
+function applyGTextMotor(node) {
+  if (node.collapsed || !node.gtext) return;
+  Object.entries(node.gtext.impulse || {}).forEach(([motif, amount]) => {
+    let delta = amount * 0.22;
+    if (node.gtext.action === 'push') delta *= 1.25;
+    if (node.gtext.action === 'hold') delta *= 0.72;
+    if (node.gtext.action === 'repair' && motif === 'repair') delta *= 1.35;
+    node.dynamics[motif] = clamp((node.dynamics[motif] || 0) + delta, 0, 2);
+  });
+  if (node.gtext.action === 'fracture') {
+    node.physics.entropy = clamp(node.physics.entropy + node.gtext.charge * 0.05, 0, 1.5);
+  } else if (node.gtext.action === 'repair') {
+    node.physics.integrity = clamp(node.physics.integrity + node.gtext.charge * 0.012, 0, 1.2);
+  } else if (node.gtext.action === 'hold') {
+    node.physics.coherence = clamp(node.physics.coherence + node.gtext.charge * 0.018, 0, 1.5);
+  }
+}
+
+function deliverResonancePacket(packet) {
+  if (packet.delivered) return;
+  packet.delivered = true;
+  const fromNode = findLiveNode(packet.fromId);
+  const toNode = findLiveNode(packet.toId);
+  const edge = edgeByNodes(packet.fromId, packet.toId);
+  if (!toNode || toNode.collapsed) return;
+
+  emitPulse(toNode, packet.color, 0.9);
+  addNodeLayer(toNode, packet.text, 'heard', packet.color);
+  toNode.phase = toNode.phase === 'RESONATING' ? 'RESONATING' : 'RECEIVING';
+  toNode.activation = clamp(toNode.activation + 0.18, 0, 1.5);
+
+  Object.entries(packet.payload.scalarPush || {}).forEach(([k, v]) => {
+    toNode.dynamics[k] = clamp((toNode.dynamics[k] || 0) + Number(v || 0), 0, 2);
+  });
+
+  if (edge) {
+    edge.resonance = clamp(edge.resonance + packet.payload.resonanceDelta, 0, 1.5);
+    edge.tension = clamp(edge.tension + (packet.payload.intent === 'counter' ? 0.14 : -0.04), 0, 1.5);
+    edge.bus = clamp(edge.bus + (packet.payload.intent === 'counter' ? -0.08 : 0.08), -1, 1);
+  }
+
+  storeNodeMemory(toNode, 'heard', `${fromNode ? fromNode.name : 'Field'}: ${packet.text}`);
+  recompileVisibleGText(toNode);
+}
+
+function updateTransientEffects(dtMs) {
+  for (let i = S.pulses.length - 1; i >= 0; i -= 1) {
+    const pulse = S.pulses[i];
+    pulse.elapsed += dtMs;
+    if (pulse.elapsed >= pulse.dur) S.pulses.splice(i, 1);
+  }
+  for (let i = S.packets.length - 1; i >= 0; i -= 1) {
+    const packet = S.packets[i];
+    packet.elapsed += dtMs;
+    if (!packet.delivered && packet.elapsed >= packet.dur) deliverResonancePacket(packet);
+    if (packet.elapsed >= packet.dur + 340) S.packets.splice(i, 1);
+  }
+}
+
+function localNodeMind(node, cause, context) {
+  const regime = node.harmonicSignature.regime || scalarToRegime(dominantScalar(node));
+  const cue = regimeCue(regime);
+  const neighbor = context.neighbors[0];
+  const eco = S.ecologistDirective;
+  const fragment = `${node.name.toUpperCase()} ${cue.verb.toUpperCase()}.`.slice(0, 46);
+  let worldtext = `${node.name} ${cue.verb}.`;
+  if (neighbor) {
+    if (eco && eco.mode === 'harmonize') worldtext += ` It starts answering ${neighbor.name.toLowerCase()} in the same register.`;
+    else if (eco && eco.mode === 'counterpoint') worldtext += ` It refuses the pull from ${neighbor.name.toLowerCase()} and turns the field against it.`;
+    else worldtext += ` ${neighbor.name} picks up the tremor at the edge of hearing.`;
+  } else {
+    worldtext += ` No adjacent mind fully receives it yet.`;
+  }
+  const intent = eco && eco.mode === 'counterpoint' ? 'counter' : (eco && eco.mode === 'harmonize' ? 'harmonize' : (neighbor ? 'echo' : 'stabilize'));
+  return {
+    fragment,
+    worldtext: cleanLine(worldtext),
+    intent,
+    targetNeighborId: neighbor ? neighbor.id : null,
+    resonanceDelta: intent === 'counter' ? -0.14 : 0.12,
+    scalarPush: { [context.node.dynamics[0]?.key || dominantScalar(node)]: 0.08 }
+  };
+}
+
+async function openAINodeMind(node, cause, context) {
+  const parsed = await callOpenAIJson([
+    {
+      role: 'system',
+      content: `You are one node mind in a polyphonic ecology.
+Speak only for the local site.
+Return JSON only:
+{"fragment":"<=46 chars","worldtext":"1-2 short sentences <=180 chars","intent":"harmonize|counter|echo|stabilize","targetNeighborId":"optional node id","resonanceDelta":0.1,"scalarPush":{"motif":0.08}}
+Rules:
+- Stay diegetic.
+- Speak locally.
+- Do not mention prompts or simulation.`
+    },
+    {
+      role: 'user',
+      content: JSON.stringify(context, null, 2)
+    }
+  ], 280, 0.62);
+  return parsed;
+}
+
+function applyNodeUtterance(node, output) {
+  const fragment = cleanLine(output.fragment || node.name.toUpperCase()).slice(0, 48);
+  const worldtext = cleanLine(output.worldtext || `${node.name} speaks into the field.`);
+  const regime = node.harmonicSignature.regime || scalarToRegime(dominantScalar(node));
+  const color = regimeColor(regime);
+  node.lastFragment = fragment;
+  node.lastWorldtext = worldtext;
+  node.lastUtteranceTick = S.currentTick;
+  node.speakingCooldownUntil = S.currentTick + 14;
+  node.phase = 'RESONATING';
+  node.activation = clamp(node.activation + 0.08, 0, 1.5);
+  addNodeLayer(node, fragment, 'utterance', color);
+  emitPulse(node, color, 1.2);
+  compileWorldtextFeedback(node, output);
+  recompileVisibleGText(node);
+  storeNodeMemory(node, 'utterance', worldtext);
+  addLog('NODE', node, worldtext, output);
+
+  const targetId = output.targetNeighborId;
+  if (targetId) {
+    const neighbor = findLiveNode(targetId);
+    const edge = edgeByNodes(node.id, targetId);
+    if (neighbor && edge) {
+      queueResonancePacket(node, neighbor, fragment, regime, {
+        intent: output.intent,
+        resonanceDelta: Number(output.resonanceDelta || 0.12),
+        scalarPush: output.scalarPush || {}
+      });
+    }
+  }
+}
+
+function localEcologist(context) {
+  const top = context.top_nodes;
+  if (top.length < 2) {
+    return { mode: 'stabilize', regime: 'silence', text: 'The field remains mostly still. No pair has enough charge to braid.', pairs: [] };
+  }
+  const a = top[0];
+  const b = top[1];
+  let mode = 'harmonize';
+  if (a.regime === b.regime) mode = 'harmonize';
+  else if ((a.regime === 'recovery' && b.regime === 'contamination') || (a.regime === 'bloom' && b.regime === 'fracture') || (a.regime === 'arrival' && b.regime === 'outage')) mode = 'counterpoint';
+  else if (a.activation - b.activation > 0.35) mode = 'stabilize';
+  const regime = mode === 'counterpoint' ? a.regime : (a.regime || 'silence');
+  const text =
+    mode === 'harmonize'
+      ? `${a.name} and ${b.name} are beginning to sing the same idea. Increase resonance and let the shared motif travel.`
+      : mode === 'counterpoint'
+        ? `${a.name} and ${b.name} should not agree. Hold them in tension and let difference sharpen the field.`
+        : `${a.name} is overpowering the others. Spread its charge without letting it flatten the chorus.`;
+  return {
+    mode,
+    regime,
+    text,
+    pairs: [{ from: a.id, to: b.id, bias: mode === 'counterpoint' ? -0.18 : 0.16 }]
+  };
+}
+
+async function openAIEcologist(context) {
+  const parsed = await callOpenAIJson([
+    {
+      role: 'system',
+      content: `You are the ecologist orchestrator of a polyphonic node field.
+Return JSON only:
+{"mode":"harmonize|counterpoint|stabilize","regime":"arrival|bloom|contamination|fracture|ritual|recovery|scarcity|silence|panic|electrical|outage","text":"<=180 chars","pairs":[{"from":"node id","to":"node id","bias":0.16}]}
+Rules:
+- Do not write local prose.
+- Write a field directive.
+- Prefer one strong pair over many weak pairs.`
+    },
+    {
+      role: 'user',
+      content: JSON.stringify(context, null, 2)
+    }
+  ], 260, 0.52);
+  return parsed;
+}
+
+async function speakNode(node, cause) {
+  if (node.collapsed) return;
+  const context = buildNodeContext(node, cause);
+  let output = null;
+  if (OPENAI.key) output = await openAINodeMind(node, cause, context).catch(() => null);
+  if (!output) output = localNodeMind(node, cause, context);
+  applyNodeUtterance(node, output);
+}
+
+async function runEcologist() {
+  if (S.ecoSweepActive) return;
+  S.ecoSweepActive = true;
+  setStatus('dot-eco', 'label-eco', 'busy', 'ECO…');
+  try {
+    const context = buildEcologistContext();
+    let directive = null;
+    if (OPENAI.key) directive = await openAIEcologist(context).catch(() => null);
+    if (!directive) directive = localEcologist(context);
+    S.ecologistDirective = directive;
+    S.world.edges.forEach(edge => edge.harmonyBias *= 0.82);
+    (directive.pairs || []).forEach(pair => {
+      const edge = edgeByNodes(pair.from, pair.to);
+      if (!edge) return;
+      edge.harmonyBias = clamp(edge.harmonyBias + Number(pair.bias || 0), -1, 1);
+      if (pair.bias >= 0) edge.resonance = clamp(edge.resonance + pair.bias, 0, 1.5);
+      else edge.tension = clamp(edge.tension + Math.abs(pair.bias), 0, 1.5);
+      edge.bus = clamp(edge.bus + pair.bias, -1, 1);
+      const fromNode = findLiveNode(pair.from);
+      const toNode = findLiveNode(pair.to);
+      if (fromNode) emitPulse(fromNode, regimeColor(directive.regime), 0.75);
+      if (toNode) emitPulse(toNode, regimeColor(directive.regime), 0.75);
+    });
+    updateEcoCard();
+    updateOverlay();
+    addLog('ECO', null, directive.text, directive);
+  } finally {
+    S.ecoSweepActive = false;
+    setStatus('dot-eco', 'label-eco', '', 'ECO');
+  }
+}
+
+async function runNodeMindSweep() {
+  if (S.nodeSweepActive) return;
+  S.nodeSweepActive = true;
+  setStatus('dot-minds', 'label-minds', 'busy', 'MINDS…');
+  try {
+    const candidates = S.world.nodes
+      .filter(n => !n.collapsed && n.activation > 0.24 && S.currentTick >= n.speakingCooldownUntil)
+      .sort((a, b) => activationScore(b) - activationScore(a))
+      .slice(0, OPENAI.key ? 2 : 3);
+    if (!candidates.length) {
+      S.frontierTrace = 'No active nodes above utterance threshold.';
+      updateOverlay();
+      return;
+    }
+    S.frontierTrace = candidates.map(n => `${n.name} (${n.harmonicSignature.regime})`).join(' · ');
+    updateOverlay();
+    for (const node of candidates) {
+      await speakNode(node, 'mind_sweep');
+    }
+  } finally {
+    S.nodeSweepActive = false;
+    setStatus('dot-minds', 'label-minds', '', 'MINDS');
+  }
+}
+
+function physicsTick() {
+  setStatus('dot-physics', 'label-physics', 'busy', 'PHYS');
+  S.currentTick += 1;
+  const nodeMap = new Map(S.world.nodes.map(n => [n.id, n]));
+  const incoming = new Map(S.world.nodes.map(n => [n.id, {}]));
+
+  S.world.edges.forEach(edge => {
+    const a = nodeMap.get(edge.from);
+    const b = nodeMap.get(edge.to);
+    if (!a || !b || a.collapsed || b.collapsed) return;
+    const sharedMotifs = (a.gtext?.motifs || []).filter(motif => (b.gtext?.motifs || []).includes(motif));
+    if (sharedMotifs.length) {
+      edge.resonance = clamp(edge.resonance + sharedMotifs.length * 0.008, 0, 1.5);
+      edge.bus = clamp(edge.bus + 0.01 * sharedMotifs.length, -1, 1);
+    } else if (a.gtext?.action === 'fracture' || b.gtext?.action === 'fracture') {
+      edge.tension = clamp(edge.tension + 0.01, 0, 1.5);
+    }
+    const aTop = topEntries(a.dynamics, 1)[0];
+    const bTop = topEntries(b.dynamics, 1)[0];
+    const transferA = aTop ? aTop.value * 0.06 * edge.weight * edge.permeability * (1 - b.friction) * (1 + Math.max(0, edge.harmonyBias)) : 0;
+    const transferB = bTop ? bTop.value * 0.06 * edge.weight * edge.permeability * (1 - a.friction) * (1 + Math.max(0, edge.harmonyBias)) : 0;
+    if (aTop && transferA > 0.002) {
+      incoming.get(b.id)[aTop.key] = (incoming.get(b.id)[aTop.key] || 0) + transferA;
+      a.dynamics[aTop.key] = clamp(a.dynamics[aTop.key] - transferA * 0.45, 0, 2);
+    }
+    if (bTop && transferB > 0.002) {
+      incoming.get(a.id)[bTop.key] = (incoming.get(a.id)[bTop.key] || 0) + transferB;
+      b.dynamics[bTop.key] = clamp(b.dynamics[bTop.key] - transferB * 0.45, 0, 2);
+    }
+    edge.bus *= 0.9;
+    edge.resonance = clamp(edge.resonance * 0.992 + Math.max(0, edge.harmonyBias) * 0.016, 0, 1.5);
+    edge.tension = clamp(edge.tension * 0.991 + Math.max(0, -edge.harmonyBias) * 0.018, 0, 1.5);
+  });
+
+  S.world.nodes.forEach(node => {
+    if (node.collapsed) return;
+    applyGTextMotor(node);
+    const inMap = incoming.get(node.id);
+    Object.entries(inMap).forEach(([k, v]) => {
+      node.dynamics[k] = clamp((node.dynamics[k] || 0) + v, 0, 2);
+    });
+    Object.entries({ ...node.dynamics }).forEach(([k, v]) => {
+      const decay = v * 0.045;
+      node.dynamics[k] = clamp(v - decay, 0, 2);
+      node.sediment[k] = clamp((node.sediment[k] || 0) + decay * 0.18, 0, 2);
+      if (node.dynamics[k] < 0.002) delete node.dynamics[k];
+    });
+    const dynamicLoad = topEntries(node.dynamics, 5).reduce((sum, e) => sum + e.value, 0);
+    const sedimentLoad = topEntries(node.sediment, 5).reduce((sum, e) => sum + e.value, 0);
+    const edgeLoad = getNeighbors(node).reduce((sum, n) => {
+      const edge = edgeByNodes(node.id, n.id);
+      return sum + (edge ? edge.resonance + edge.tension * 0.5 + Math.abs(edge.bus) * 0.4 : 0);
+    }, 0) / Math.max(1, getNeighbors(node).length);
+    node.physics.entropy = clamp(0.12 + dynamicLoad * 0.18 + sedimentLoad * 0.08 + edgeLoad * 0.05, 0, 1.5);
+    node.physics.kinetic = clamp(0.08 + dynamicLoad * 0.22 + Math.max(0, edgeLoad - 0.15) * 0.09, 0, 1.5);
+    node.physics.integrity = clamp(node.physics.integrity - dynamicLoad * 0.028 - sedimentLoad * 0.01 + (node.harmonicSignature.regime === 'recovery' ? 0.004 : 0), 0, 1.2);
+    node.physics.coherence = clamp(0.5 + Math.max(0, edgeLoad * 0.08) + (node.harmonicSignature.regime === 'ritual' ? 0.06 : 0) - node.physics.entropy * 0.05, 0, 1.5);
+    node.activation = clamp(node.activation * 0.95 + dynamicLoad * 0.07 + edgeLoad * 0.03, 0, 1.5);
+    if (node.phase === 'RESONATING' && S.currentTick - node.lastUtteranceTick > 18) node.phase = 'LISTENING';
+    if (node.phase === 'STIMULATED' && S.currentTick - node.lastUtteranceTick > 8) node.phase = 'LISTENING';
+    node.harmonicSignature.regime = scalarToRegime(dominantScalar(node));
+    node.harmonicSignature.motifs = inferMotifs(Object.keys(node.dynamics).join(' '));
+    node.resonanceScore = edgeLoad;
+    recompileVisibleGText(node);
+
+    if (node.physics.integrity <= 0.06 && !node.collapsed) {
+      node.collapsed = true;
+      node.phase = 'COLLAPSED';
+      node.activation = 0;
+      node.lastFragment = `${node.name.toUpperCase()} FALLS.`;
+      node.lastWorldtext = `${node.name} gives way and drops out of the chorus. Only residue remains.`;
+      addNodeLayer(node, node.lastFragment, 'collapse', REGIME_COLORS.fracture);
+      emitPulse(node, REGIME_COLORS.fracture, 1.45);
+      storeNodeMemory(node, 'collapse', node.lastWorldtext);
+      addLog('COLLAPSE', node, node.lastWorldtext);
+    }
+  });
+
+  snapshotState('physics');
+  updateStatusBar();
+  updateInspector();
+  updateOverlay();
+}
+
+async function processStone(rawText, opts = {}) {
+  const text = cleanLine(rawText);
+  if (!text) return;
+  const target = opts.node || findLiveNode(S.selectedNodeId) || S.world.nodes.find(n => !n.collapsed) || S.world.nodes[0];
+  if (!target) return;
+
+  target.phase = 'STIMULATED';
+  target.lastUtteranceTick = S.currentTick;
+  target.lastFragment = cleanLine(text).slice(0, 28).toUpperCase();
+  S.sourceTrace = `${target.name} received: "${text}"`;
+  updateOverlay();
+  addLog('STONE', target, text, { auto: !!opts.auto });
+  storeNodeMemory(target, 'stone', text);
+  addNodeLayer(target, text, 'stone', REGIME_COLORS.arrival);
+  emitPulse(target, REGIME_COLORS.arrival, 1.35);
+
+  let payload = null;
+  if (OPENAI.key) payload = await encodeStoneLLM(text, target).catch(() => null);
+  if (!payload) payload = encodeStoneLocal(text, target);
+  applyStonePayload(target, payload);
+  recompileVisibleGText(target);
+  getNeighbors(target).forEach(neighbor => {
+    neighbor.activation = clamp(neighbor.activation + 0.16, 0, 1.5);
+  });
+  updateInspector();
+  await speakNode(target, 'source_stone');
+}
+
+function updateStatusBar() {
+  setStatus('dot-physics', 'label-physics', '', 'PHYS');
+  el('tick-counter').textContent = `TICK:${S.currentTick}`;
+  const visibleSnap = getRenderSnapshot();
+  el('timeline-readout').textContent = visibleSnap ? `T:${visibleSnap.tick}` : 'LIVE';
+  const selected = S.selectedNodeId ? nodeById(S.selectedNodeId, visibleSnap) : null;
+  el('selected-readout').textContent = selected ? selected.name : '—';
+}
+
+function initWorld(concept) {
+  S.world = buildWorld(concept);
+  S.logs = [];
+  S.history = new Array(HISTORY_MAX);
+  S.historyHead = 0;
+  S.historyCount = 0;
+  S.currentTick = 0;
+  S.selectedNodeId = S.world.nodes[0]?.id || null;
+  S.scrubbing = false;
+  S.scrubIndex = -1;
+  S.sourceTrace = 'No stone yet.';
+  S.frontierTrace = 'No active voices.';
+  S.ecologistDirective = null;
+  S.lastPhysicsMs = 0;
+  S.lastMindsMs = 0;
+  S.lastEcoMs = 0;
+  S.nodeSweepActive = false;
+  S.ecoSweepActive = false;
+  S.pulses = [];
+  S.packets = [];
+  S.lastFrameMs = 0;
+  addLog('SYS', null, `${S.world.name} online. Node minds are waiting.`);
+  addLog('SYS', null, 'Physics, minds, and ecologist now run on separate clocks.');
+  updateEcoCard();
+  renderLogs();
+  updateOverlay();
+  updateInspector();
+  snapshotState('boot');
+  updateStatusBar();
+}
+
+function seedBootStone() {
+  const node = S.world.nodes[0];
+  if (!node) return;
+  const prompts = {
+    village: 'A first rumor enters the square and refuses to stay local.',
+    orbital: 'A first signal leaks through the dock ring and demands witnesses.',
+    archive: 'A first index card slips free and rewrites the room around it.',
+    marsh: 'A first ripple rises through the drowned reeds and names a path.',
+    industrial: 'A first fault line moves through the switchyard and hums for reply.'
+  };
+  void processStone(prompts[S.world.theme] || 'A first premise enters the field.', { auto: true, node });
+}
+
+function renderFrame() {
+  renderCanvas();
+  updateStatusBar();
+}
+
+function loop(ts) {
+  const frameDt = S.lastFrameMs ? (ts - S.lastFrameMs) : 16;
+  S.lastFrameMs = ts;
+  if (!S.lastPhysicsMs) {
+    S.lastPhysicsMs = ts;
+    S.lastMindsMs = ts;
+    S.lastEcoMs = ts;
+  }
+  if (!S.paused && !S.scrubbing) {
+    updateTransientEffects(frameDt);
+    if (ts - S.lastPhysicsMs >= CLOCKS.physicsMs) {
+      S.lastPhysicsMs = ts;
+      physicsTick();
+    }
+    if (ts - S.lastMindsMs >= CLOCKS.mindsMs) {
+      S.lastMindsMs = ts;
+      void runNodeMindSweep();
+    }
+    if (ts - S.lastEcoMs >= CLOCKS.ecoMs) {
+      S.lastEcoMs = ts;
+      void runEcologist();
+    }
+  }
+  renderFrame();
+  requestAnimationFrame(loop);
+}
+
+el('btn-api-save').addEventListener('click', saveApiKey);
+el('btn-api-clear').addEventListener('click', clearApiKey);
+el('api-key-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') saveApiKey();
+});
+
+el('btn-generate').addEventListener('click', () => {
+  const concept = cleanLine(el('concept-input').value) || 'threshold village commons';
+  initWorld(concept);
+  seedBootStone();
+});
+
+el('btn-demo').addEventListener('click', () => {
+  initWorld('haunted village commons');
+  seedBootStone();
+});
+
+el('btn-pause').addEventListener('click', () => {
+  S.paused = !S.paused;
+  el('btn-pause').textContent = S.paused ? '▶ RESUME' : '⏸ PAUSE';
+});
+
+el('btn-reset').addEventListener('click', () => {
+  initWorld(S.world.concept || 'threshold village commons');
+  seedBootStone();
+});
+
+el('btn-stone').addEventListener('click', () => {
+  const text = cleanLine(el('stone-input').value);
+  if (!text) return;
+  el('stone-input').value = '';
+  void processStone(text, { node: findLiveNode(S.selectedNodeId) });
+});
+
+el('stone-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') el('btn-stone').click();
+});
+
+el('timeline-scrubber').addEventListener('input', e => {
+  const value = Number(e.target.value);
+  const atLive = value >= S.historyCount - 1;
+  S.scrubbing = !atLive;
+  S.scrubIndex = value;
+  updateInspector();
+  updateStatusBar();
+});
+
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  const node = nodeAtCanvas(x, y);
+  if (node) {
+    S.hoveredNodeId = node.id;
+    canvas.style.cursor = 'pointer';
+    showTooltip(node, x, y);
+  } else {
+    S.hoveredNodeId = null;
+    canvas.style.cursor = 'crosshair';
+    hideTooltip();
+  }
+});
+
+canvas.addEventListener('mouseleave', () => {
+  S.hoveredNodeId = null;
+  hideTooltip();
+});
+
+canvas.addEventListener('click', e => {
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  const node = nodeAtCanvas(x, y);
+  if (!node) return;
+  S.selectedNodeId = node.id;
+  updateInspector();
+  updateStatusBar();
+});
+
+window.addEventListener('resize', resizeCanvas);
+window.addEventListener('error', e => addLog('SYS', null, `Runtime error: ${cleanLine(e.message).slice(0, 120)}`));
+window.addEventListener('unhandledrejection', e => addLog('SYS', null, `Promise error: ${cleanLine(String(e.reason)).slice(0, 120)}`));
+
+resizeCanvas();
+renderLegend();
+loadApiKey();
+initWorld('haunted village commons');
+seedBootStone();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cinematic Train Archive Diorama</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #050505;
+            font-family: sans-serif;
+        }
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+        }
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #d4a373;
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+            pointer-events: none;
+            transition: opacity 1s ease;
+        }
+    </style>
+    <!-- Import maps polyfill -->
+    <script async src="https://unpkg.com/es-module-shims@1.8.0/dist/es-module-shims.js"></script>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+    <div id="loading">ASSEMBLING THE ARCHIVE...</div>
+    <div id="canvas-container"></div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+        // --- SCENE SETUP ---
+        const container = document.getElementById('canvas-container');
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.1;
+        container.appendChild(renderer.domElement);
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x08080a);
+        scene.fog = new THREE.FogExp2(0x08080a, 0.035);
+
+        const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+        // Cinematic 3/4 Diorama Angle
+        camera.position.set(11, 7, 13);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.target.set(0, 1.5, 0);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.maxPolarAngle = Math.PI / 2 + 0.1; // Don't go too far below ground
+        controls.minDistance = 5;
+        controls.maxDistance = 30;
+
+        // --- LIGHTING ---
+        // Ambient fill (very dark, slightly blue)
+        const ambientLight = new THREE.AmbientLight(0x1a1f2b, 0.6);
+        scene.add(ambientLight);
+
+        // Moon/Window light (Cool Blue)
+        const moonLight = new THREE.DirectionalLight(0x608ab5, 1.5);
+        moonLight.position.set(2, 6, -10);
+        moonLight.target.position.set(0, 1.5, 0);
+        moonLight.castShadow = true;
+        moonLight.shadow.mapSize.width = 1024;
+        moonLight.shadow.mapSize.height = 1024;
+        moonLight.shadow.camera.near = 0.5;
+        moonLight.shadow.camera.far = 25;
+        moonLight.shadow.camera.left = -5;
+        moonLight.shadow.camera.right = 5;
+        moonLight.shadow.camera.top = 5;
+        moonLight.shadow.camera.bottom = -5;
+        moonLight.shadow.bias = -0.001;
+        scene.add(moonLight);
+        scene.add(moonLight.target);
+
+        // Main Lamp Light (Warm Amber)
+        const lampLight = new THREE.PointLight(0xffa245, 12, 10, 1.5);
+        lampLight.position.set(0, 2.15, 0.2); // Center table lamp position
+        lampLight.castShadow = true;
+        lampLight.shadow.mapSize.width = 2048;
+        lampLight.shadow.mapSize.height = 2048;
+        lampLight.shadow.bias = -0.002;
+        lampLight.shadow.radius = 3; // Soften shadows
+        scene.add(lampLight);
+
+        // Bounced Lamp Fill (No shadows, simulates global illumination from the lamp)
+        const lampBounce = new THREE.PointLight(0xffb870, 4, 8, 2);
+        lampBounce.position.set(0, 3, 0);
+        scene.add(lampBounce);
+
+
+        // --- MATERIALS ---
+        const mats = {
+            woodBase: new THREE.MeshStandardMaterial({ color: 0x2e1b10, roughness: 0.85, metalness: 0.0 }),
+            woodDark: new THREE.MeshStandardMaterial({ color: 0x1f1109, roughness: 0.9, metalness: 0.05 }),
+            woodLight: new THREE.MeshStandardMaterial({ color: 0x4a3221, roughness: 0.7, metalness: 0.0 }),
+            floorWood: new THREE.MeshStandardMaterial({ color: 0x24150d, roughness: 0.9, metalness: 0.0 }),
+            metalDark: new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.6, metalness: 0.8 }),
+            metalBrass: new THREE.MeshStandardMaterial({ color: 0x6e5c33, roughness: 0.4, metalness: 0.9 }),
+            paper: new THREE.MeshStandardMaterial({ color: 0xe8e0cf, roughness: 1.0, metalness: 0.0 }),
+            glass: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.3 }),
+            lampGlow: new THREE.MeshStandardMaterial({ color: 0xffc982, emissive: 0xff8c00, emissiveIntensity: 2.5 }),
+            dioramaBase: new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 1.0 })
+        };
+
+        // --- GEOMETRY HELPERS ---
+        function createMesh(geometry, material, castShadow = true, receiveShadow = true) {
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.castShadow = castShadow;
+            mesh.receiveShadow = receiveShadow;
+            return mesh;
+        }
+
+        const dioramaGroup = new THREE.Group();
+        scene.add(dioramaGroup);
+
+        // --- 1. BASE & UNDERCARRIAGE ---
+        const baseGeo = new THREE.BoxGeometry(16, 0.5, 8);
+        const base = createMesh(baseGeo, mats.dioramaBase, false, true);
+        base.position.y = -1.25;
+        dioramaGroup.add(base);
+
+        // Rails
+        const railGeo = new THREE.BoxGeometry(15, 0.1, 0.1);
+        const rail1 = createMesh(railGeo, mats.metalDark);
+        rail1.position.set(0, -0.95, 1.2);
+        const rail2 = createMesh(railGeo, mats.metalDark);
+        rail2.position.set(0, -0.95, -1.2);
+        dioramaGroup.add(rail1, rail2);
+
+        // Ties
+        const tieGeo = new THREE.BoxGeometry(0.3, 0.1, 3.2);
+        for(let i = -7; i <= 7; i += 0.8) {
+            const tie = createMesh(tieGeo, mats.woodDark);
+            tie.position.set(i, -1.05, 0);
+            // Slight random rotation for age
+            tie.rotation.y = (Math.random() - 0.5) * 0.05;
+            dioramaGroup.add(tie);
+        }
+
+        // Chassis Beams
+        const chassisGeo = new THREE.BoxGeometry(13.8, 0.2, 0.2);
+        const cb1 = createMesh(chassisGeo, mats.metalDark);
+        cb1.position.set(0, -0.3, 1.0);
+        const cb2 = createMesh(chassisGeo, mats.metalDark);
+        cb2.position.set(0, -0.3, -1.0);
+        const cb3 = createMesh(chassisGeo, mats.metalDark);
+        cb3.position.set(0, -0.3, 0);
+        dioramaGroup.add(cb1, cb2, cb3);
+
+        // Wheels
+        const wheelGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.15, 32);
+        wheelGeo.rotateX(Math.PI / 2);
+        const wheelPositions = [[-5, -0.6, 1.2], [-5, -0.6, -1.2],[-3.5, -0.6, 1.2], [-3.5, -0.6, -1.2],
+            [3.5, -0.6, 1.2],[3.5, -0.6, -1.2],
+            [5, -0.6, 1.2],[5, -0.6, -1.2]
+        ];
+        wheelPositions.forEach(pos => {
+            const wheel = createMesh(wheelGeo, mats.metalDark);
+            wheel.position.set(pos[0], pos[1], pos[2]);
+            
+            // Add a small flange
+            const flangeGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.05, 32);
+            flangeGeo.rotateX(Math.PI / 2);
+            const flange = createMesh(flangeGeo, mats.metalDark);
+            flange.position.set(0, 0, pos[2] > 0 ? -0.1 : 0.1);
+            wheel.add(flange);
+            
+            dioramaGroup.add(wheel);
+        });
+
+        // --- 2. TRAIN CAR STRUCTURE ---
+        const carGroup = new THREE.Group();
+        dioramaGroup.add(carGroup);
+
+        // Floor
+        const floorGeo = new THREE.BoxGeometry(14, 0.2, 4.6);
+        const floor = createMesh(floorGeo, mats.floorWood);
+        floor.position.set(0, 0, 0);
+        carGroup.add(floor);
+
+        // Back Wall (Constructed to leave a window gap)
+        const wallH = 4.0;
+        const bWallLGeo = new THREE.BoxGeometry(5.5, wallH, 0.2);
+        const bWallL = createMesh(bWallLGeo, mats.woodBase);
+        bWallL.position.set(-4.25, wallH/2 + 0.1, -2.2);
+
+        const bWallRGeo = new THREE.BoxGeometry(5.5, wallH, 0.2);
+        const bWallR = createMesh(bWallRGeo, mats.woodBase);
+        bWallR.position.set(4.25, wallH/2 + 0.1, -2.2);
+
+        const bWallBotGeo = new THREE.BoxGeometry(3, 1.2, 0.2);
+        const bWallBot = createMesh(bWallBotGeo, mats.woodBase);
+        bWallBot.position.set(0, 0.7, -2.2);
+
+        const bWallTopGeo = new THREE.BoxGeometry(3, 1.3, 0.2);
+        const bWallTop = createMesh(bWallTopGeo, mats.woodBase);
+        bWallTop.position.set(0, 3.45, -2.2);
+
+        // Window Frame
+        const frameGeoLR = new THREE.BoxGeometry(0.1, 1.5, 0.25);
+        const frameGeoTB = new THREE.BoxGeometry(3.2, 0.1, 0.25);
+        const frameL = createMesh(frameGeoLR, mats.woodDark); frameL.position.set(-1.55, 2.05, -2.2);
+        const frameR = createMesh(frameGeoLR, mats.woodDark); frameR.position.set(1.55, 2.05, -2.2);
+        const frameT = createMesh(frameGeoTB, mats.woodDark); frameT.position.set(0, 2.85, -2.2);
+        const frameB = createMesh(frameGeoTB, mats.woodDark); frameB.position.set(0, 1.25, -2.2);
+
+        carGroup.add(bWallL, bWallR, bWallBot, bWallTop, frameL, frameR, frameT, frameB);
+
+        // End Walls
+        const endWallGeo = new THREE.BoxGeometry(0.2, wallH, 4.6);
+        const endWallL = createMesh(endWallGeo, mats.woodBase);
+        endWallL.position.set(-6.9, wallH/2 + 0.1, 0);
+        const endWallR = createMesh(endWallGeo, mats.woodBase);
+        endWallR.position.set(6.9, wallH/2 + 0.1, 0);
+        carGroup.add(endWallL, endWallR);
+
+        // Cutaway Ceiling / Ribs
+        const archShape = new THREE.Shape();
+        archShape.absarc(0, 0, 2.3, 0, Math.PI, false);
+        archShape.absarc(0, 0, 2.1, Math.PI, 0, true);
+        const archExtrude = { depth: 0.1, bevelEnabled: false };
+        const archGeo = new THREE.ExtrudeGeometry(archShape, archExtrude);
+        archGeo.rotateZ(Math.PI);
+        archGeo.rotateY(Math.PI / 2);
+
+        for(let i = -6.5; i <= 6.5; i += 1.3) {
+            const rib = createMesh(archGeo, mats.woodDark);
+            rib.position.set(i, 4.1, 0);
+            carGroup.add(rib);
+        }
+
+        // Partial Roof covering the back half
+        const roofPartGeo = new THREE.BoxGeometry(14.2, 0.1, 2.5);
+        const roofPart = createMesh(roofPartGeo, mats.woodDark);
+        roofPart.position.set(0, 4.2, -1.2);
+        carGroup.add(roofPart);
+
+        // Wall panels (vertical trim strips to add detail)
+        const trimGeo = new THREE.BoxGeometry(0.05, wallH, 0.05);
+        for(let i = -6.5; i < 6.5; i += 0.8) {
+            if(i > -1.5 && i < 1.5) continue; // skip window area
+            const trim = createMesh(trimGeo, mats.woodDark);
+            trim.position.set(i, wallH/2 + 0.1, -2.08);
+            carGroup.add(trim);
+        }
+
+        // --- 3. ARCHIVAL FURNISHINGS ---
+        
+        // Central Table
+        const tableGroup = new THREE.Group();
+        tableGroup.position.set(0.5, 0.1, 0.2);
+        const tableTopGeo = new THREE.BoxGeometry(3.5, 0.1, 2.2);
+        const tableTop = createMesh(tableTopGeo, mats.woodLight);
+        tableTop.position.set(0, 1.4, 0);
+        const legGeo = new THREE.BoxGeometry(0.15, 1.4, 0.15);
+        const leg1 = createMesh(legGeo, mats.woodDark); leg1.position.set(-1.6, 0.7, -0.9);
+        const leg2 = createMesh(legGeo, mats.woodDark); leg2.position.set(1.6, 0.7, -0.9);
+        const leg3 = createMesh(legGeo, mats.woodDark); leg3.position.set(-1.6, 0.7, 0.9);
+        const leg4 = createMesh(legGeo, mats.woodDark); leg4.position.set(1.6, 0.7, 0.9);
+        tableGroup.add(tableTop, leg1, leg2, leg3, leg4);
+        carGroup.add(tableGroup);
+
+        // Left Desk
+        const deskGroup = new THREE.Group();
+        deskGroup.position.set(-5, 0.1, -0.5);
+        const deskTop = createMesh(new THREE.BoxGeometry(2.5, 0.1, 1.5), mats.woodLight);
+        deskTop.position.set(0, 1.3, 0);
+        const deskDrawers = createMesh(new THREE.BoxGeometry(0.8, 1.2, 1.4), mats.woodDark);
+        deskDrawers.position.set(-0.7, 0.65, 0);
+        const deskLeg1 = createMesh(new THREE.BoxGeometry(0.1, 1.3, 0.1), mats.woodDark); deskLeg1.position.set(1.1, 0.65, -0.6);
+        const deskLeg2 = createMesh(new THREE.BoxGeometry(0.1, 1.3, 0.1), mats.woodDark); deskLeg2.position.set(1.1, 0.65, 0.6);
+        deskGroup.add(deskTop, deskDrawers, deskLeg1, deskLeg2);
+        carGroup.add(deskGroup);
+
+        // Chairs
+        function createChair() {
+            const chair = new THREE.Group();
+            const seat = createMesh(new THREE.BoxGeometry(0.7, 0.1, 0.6), mats.woodDark); seat.position.set(0, 0.8, 0);
+            const back = createMesh(new THREE.BoxGeometry(0.7, 0.6, 0.1), mats.woodDark); back.position.set(0, 1.15, -0.25);
+            const cLeg1 = createMesh(new THREE.BoxGeometry(0.08, 0.8, 0.08), mats.woodDark); cLeg1.position.set(-0.3, 0.4, -0.25);
+            const cLeg2 = createMesh(new THREE.BoxGeometry(0.08, 0.8, 0.08), mats.woodDark); cLeg2.position.set(0.3, 0.4, -0.25);
+            const cLeg3 = createMesh(new THREE.BoxGeometry(0.08, 0.8, 0.08), mats.woodDark); cLeg3.position.set(-0.3, 0.4, 0.25);
+            const cLeg4 = createMesh(new THREE.BoxGeometry(0.08, 0.8, 0.08), mats.woodDark); cLeg4.position.set(0.3, 0.4, 0.25);
+            chair.add(seat, back, cLeg1, cLeg2, cLeg3, cLeg4);
+            return chair;
+        }
+
+        const chair1 = createChair(); // At desk
+        chair1.position.set(-4.5, 0.1, 0.8);
+        chair1.rotation.y = Math.PI - 0.2;
+        carGroup.add(chair1);
+
+        const chair2 = createChair(); // At table (Elias)
+        chair2.position.set(-0.8, 0.1, -0.8);
+        chair2.rotation.y = 0.3;
+        carGroup.add(chair2);
+
+        const chair3 = createChair(); // At table opposite
+        chair3.position.set(1.8, 0.1, 1.2);
+        chair3.rotation.y = Math.PI + 0.1;
+        carGroup.add(chair3);
+
+        // Right Shelving Units
+        const shelfGroup = new THREE.Group();
+        shelfGroup.position.set(5.5, 0.1, -0.5);
+        const shelfVertGeo = new THREE.BoxGeometry(0.1, 3.8, 2.6);
+        const sv1 = createMesh(shelfVertGeo, mats.woodDark); sv1.position.set(-1.2, 1.9, 0);
+        const sv2 = createMesh(shelfVertGeo, mats.woodDark); sv2.position.set(1.2, 1.9, 0);
+        shelfGroup.add(sv1, sv2);
+        
+        const shelfHGeo = new THREE.BoxGeometry(2.4, 0.1, 2.5);
+        for(let y = 0.5; y <= 3.5; y += 0.8) {
+            const sh = createMesh(shelfHGeo, mats.woodBase);
+            sh.position.set(0, y, 0);
+            shelfGroup.add(sh);
+        }
+        carGroup.add(shelfGroup);
+
+        // Back Wall Shelves
+        const bShelfGroup = new THREE.Group();
+        bShelfGroup.position.set(-4.5, 1.8, -1.8);
+        const bsVert = createMesh(new THREE.BoxGeometry(0.1, 2.0, 0.8), mats.woodDark); bsVert.position.set(1.8, 0, 0);
+        const bsHGeo = new THREE.BoxGeometry(3.6, 0.08, 0.7);
+        const bsH1 = createMesh(bsHGeo, mats.woodBase); bsH1.position.set(0, -0.6, 0);
+        const bsH2 = createMesh(bsHGeo, mats.woodBase); bsH2.position.set(0, 0.2, 0);
+        const bsH3 = createMesh(bsHGeo, mats.woodBase); bsH3.position.set(0, 1.0, 0);
+        bShelfGroup.add(bsVert, bsH1, bsH2, bsH3);
+        carGroup.add(bShelfGroup);
+
+        // --- 4. ARCHIVAL DETAILS (Books, Maps, Props) ---
+
+        // Oil Lamp on Table
+        const lamp = new THREE.Group();
+        lamp.position.set(-0.5, 1.45, 0);
+        const lampBase = createMesh(new THREE.CylinderGeometry(0.15, 0.2, 0.1, 16), mats.metalBrass);
+        lampBase.position.y = 0.05;
+        const lampRes = createMesh(new THREE.SphereGeometry(0.18, 16, 16), mats.glass);
+        lampRes.position.y = 0.25;
+        const lampChimney = createMesh(new THREE.CylinderGeometry(0.06, 0.1, 0.4, 16), mats.glass);
+        lampChimney.position.y = 0.55;
+        const lampFire = createMesh(new THREE.SphereGeometry(0.04, 8, 8), mats.lampGlow, false, false);
+        lampFire.position.y = 0.35;
+        lamp.add(lampBase, lampRes, lampChimney, lampFire);
+        tableGroup.add(lamp);
+
+        // Book Generation Helper
+        const bookColors =[0x54362b, 0x273b33, 0x1f2c3d, 0x6e2c2c, 0x4a4336, 0x222222, 0x826c51];
+        const bookMats = bookColors.map(c => new THREE.MeshStandardMaterial({color: c, roughness: 0.9}));
+        const paperEdgeMat = new THREE.MeshStandardMaterial({color: 0xdfd8c7, roughness: 1.0});
+        
+        function createBook() {
+            const h = 0.25 + Math.random() * 0.15;
+            const w = 0.05 + Math.random() * 0.08;
+            const d = 0.2 + Math.random() * 0.1;
+            
+            // Simple box with different materials for cover and pages
+            const geometry = new THREE.BoxGeometry(w, h, d);
+            const matIdx = Math.floor(Math.random() * bookMats.length);
+            const materials =[
+                paperEdgeMat, // right (pages)
+                bookMats[matIdx], // left (spine)
+                paperEdgeMat, // top (pages)
+                paperEdgeMat, // bottom (pages)
+                bookMats[matIdx], // front (cover)
+                bookMats[matIdx]  // back (cover)
+            ];
+            const book = new THREE.Mesh(geometry, materials);
+            book.castShadow = true;
+            book.receiveShadow = true;
+            return book;
+        }
+
+        function populateShelf(group, startX, endX, y, z, density = 0.8) {
+            let cx = startX;
+            while(cx < endX) {
+                if(Math.random() > density) {
+                    cx += 0.1 + Math.random() * 0.2; // gap
+                    continue;
+                }
+                const book = createBook();
+                book.position.set(cx, y + book.geometry.parameters.height/2, z);
+                
+                // Sometimes books are leaning
+                if(Math.random() > 0.85) {
+                    book.rotation.z = (Math.random() - 0.5) * 0.4;
+                    cx += 0.05;
+                }
+                
+                group.add(book);
+                cx += book.geometry.parameters.width + 0.01;
+            }
+        }
+
+        // Fill right shelves
+        populateShelf(shelfGroup, -1.0, 1.0, 0.55, 0.2);
+        populateShelf(shelfGroup, -1.0, 1.0, 1.35, -0.2);
+        populateShelf(shelfGroup, -1.0, 1.0, 2.15, 0.1);
+        populateShelf(shelfGroup, -1.0, 1.0, 2.95, -0.1);
+
+        // Fill back shelves
+        populateShelf(bShelfGroup, -1.7, 1.6, -0.55, 0.1);
+        populateShelf(bShelfGroup, -1.7, 1.6, 0.25, -0.1);
+        populateShelf(bShelfGroup, -0.5, 1.6, 1.05, 0.0);
+
+        // Document Boxes
+        const docBoxGeo = new THREE.BoxGeometry(0.4, 0.3, 0.5);
+        for(let i = 0; i < 4; i++) {
+            const docBox = createMesh(docBoxGeo, mats.paper);
+            docBox.position.set(-1.4 + i*0.45, 1.2, -0.1);
+            bShelfGroup.add(docBox);
+        }
+
+        // Papers on Desk
+        const paperGeo = new THREE.PlaneGeometry(0.25, 0.35);
+        for(let i=0; i<5; i++) {
+            const paper = createMesh(paperGeo, mats.paper, false, true);
+            paper.rotation.x = -Math.PI / 2;
+            paper.rotation.z = Math.random() * Math.PI;
+            paper.position.set((Math.random()-0.5)*0.8, 1.36 + i*0.001, (Math.random()-0.5)*0.5);
+            deskGroup.add(paper);
+        }
+
+        // Open Book on Table
+        const openBook = new THREE.Group();
+        const obHalfGeo = new THREE.BoxGeometry(0.3, 0.05, 0.4);
+        const obL = createMesh(obHalfGeo, mats.paper); obL.position.set(-0.15, 0, 0); obL.rotation.z = -0.05;
+        const obR = createMesh(obHalfGeo, mats.paper); obR.position.set(0.15, 0, 0); obR.rotation.z = 0.05;
+        openBook.add(obL, obR);
+        openBook.position.set(-0.5, 1.48, -0.6);
+        openBook.rotation.y = 0.2;
+        tableGroup.add(openBook);
+
+        // Map on table
+        const mapProp = createMesh(new THREE.CylinderGeometry(0.04, 0.04, 0.6, 8), mats.paper);
+        mapProp.rotation.x = Math.PI / 2;
+        mapProp.rotation.z = 0.4;
+        mapProp.position.set(0.8, 1.47, 0.3);
+        tableGroup.add(mapProp);
+
+        // Globe
+        const globeGroup = new THREE.Group();
+        globeGroup.position.set(5.5, 1.8, -1.5);
+        const globeSphere = createMesh(new THREE.SphereGeometry(0.3, 32, 32), new THREE.MeshStandardMaterial({color: 0x3d5c5c, roughness: 0.5}));
+        const globeStandGeo = new THREE.CylinderGeometry(0.1, 0.2, 0.1, 16);
+        const globeStand = createMesh(globeStandGeo, mats.woodDark); globeStand.position.y = -0.35;
+        const globeArc = createMesh(new THREE.TorusGeometry(0.35, 0.02, 8, 32, Math.PI), mats.metalBrass);
+        globeArc.rotation.z = -Math.PI / 2;
+        globeGroup.add(globeSphere, globeStand, globeArc);
+        carGroup.add(globeGroup);
+
+        // Framed Diagram
+        const frameG = new THREE.Group();
+        const pFrame = createMesh(new THREE.BoxGeometry(1.2, 0.8, 0.05), mats.woodDark);
+        const pCanvas = createMesh(new THREE.PlaneGeometry(1.1, 0.7), new THREE.MeshStandardMaterial({color: 0xcccccc}));
+        pCanvas.position.z = 0.03;
+        frameG.add(pFrame, pCanvas);
+        frameG.position.set(-1.5, 2.5, -2.08);
+        carGroup.add(frameG);
+
+
+        // --- 5. CHARACTERS (Researchers) ---
+        // Semi-realistic Stylized Human Generator
+        const skinMat = new THREE.MeshStandardMaterial({color: 0xe6c2a5, roughness: 0.6}); // stylized pale warm skin
+        
+        function createCharacter(clothingColor, poseConfig) {
+            const charGroup = new THREE.Group();
+            const clothMat = new THREE.MeshStandardMaterial({color: clothingColor, roughness: 0.9});
+            const shoeMat = new THREE.MeshStandardMaterial({color: 0x222222, roughness: 0.8});
+
+            // Geometry templates
+            const headGeo = new THREE.BoxGeometry(0.24, 0.28, 0.24);
+            // soften head
+            const torsoGeo = new THREE.BoxGeometry(0.45, 0.65, 0.25);
+            const upperArmGeo = new THREE.CylinderGeometry(0.07, 0.06, 0.35, 8);
+            const lowerArmGeo = new THREE.CylinderGeometry(0.06, 0.05, 0.35, 8);
+            const upperLegGeo = new THREE.CylinderGeometry(0.1, 0.08, 0.45, 8);
+            const lowerLegGeo = new THREE.CylinderGeometry(0.08, 0.06, 0.45, 8);
+
+            // Structure (Hierarchical for posing)
+            const torso = createMesh(torsoGeo, clothMat);
+            torso.position.y = 1.0;
+            charGroup.add(torso);
+
+            const neck = new THREE.Group();
+            neck.position.y = 0.35;
+            torso.add(neck);
+
+            const head = createMesh(headGeo, skinMat);
+            head.position.y = 0.15;
+            neck.add(head);
+
+            // Hair (Simple block)
+            const hairGeo = new THREE.BoxGeometry(0.26, 0.1, 0.26);
+            const hair = createMesh(hairGeo, mats.woodDark);
+            hair.position.y = 0.12;
+            head.add(hair);
+
+            // Left Arm
+            const shoulderL = new THREE.Group();
+            shoulderL.position.set(0.28, 0.25, 0);
+            torso.add(shoulderL);
+            const armUpperL = createMesh(upperArmGeo, clothMat);
+            armUpperL.position.y = -0.175;
+            shoulderL.add(armUpperL);
+            const elbowL = new THREE.Group();
+            elbowL.position.y = -0.175;
+            armUpperL.add(elbowL);
+            const armLowerL = createMesh(lowerArmGeo, skinMat); // sleeves rolled up slightly
+            armLowerL.position.y = -0.175;
+            elbowL.add(armLowerL);
+
+            // Right Arm
+            const shoulderR = new THREE.Group();
+            shoulderR.position.set(-0.28, 0.25, 0);
+            torso.add(shoulderR);
+            const armUpperR = createMesh(upperArmGeo, clothMat);
+            armUpperR.position.y = -0.175;
+            shoulderR.add(armUpperR);
+            const elbowR = new THREE.Group();
+            elbowR.position.y = -0.175;
+            armUpperR.add(elbowR);
+            const armLowerR = createMesh(lowerArmGeo, skinMat);
+            armLowerR.position.y = -0.175;
+            elbowR.add(armLowerR);
+
+            // Legs
+            const hipL = new THREE.Group();
+            hipL.position.set(0.12, -0.325, 0);
+            torso.add(hipL);
+            const legUpperL = createMesh(upperLegGeo, clothMat);
+            legUpperL.position.y = -0.225;
+            hipL.add(legUpperL);
+            const kneeL = new THREE.Group();
+            kneeL.position.y = -0.225;
+            legUpperL.add(kneeL);
+            const legLowerL = createMesh(lowerLegGeo, clothMat);
+            legLowerL.position.y = -0.225;
+            kneeL.add(legLowerL);
+            const shoeL = createMesh(new THREE.BoxGeometry(0.12, 0.1, 0.2), shoeMat);
+            shoeL.position.set(0, -0.25, 0.05);
+            legLowerL.add(shoeL);
+
+            const hipR = new THREE.Group();
+            hipR.position.set(-0.12, -0.325, 0);
+            torso.add(hipR);
+            const legUpperR = createMesh(upperLegGeo, clothMat);
+            legUpperR.position.y = -0.225;
+            hipR.add(legUpperR);
+            const kneeR = new THREE.Group();
+            kneeR.position.y = -0.225;
+            legUpperR.add(kneeR);
+            const legLowerR = createMesh(lowerLegGeo, clothMat);
+            legLowerR.position.y = -0.225;
+            kneeR.add(legLowerR);
+            const shoeR = createMesh(new THREE.BoxGeometry(0.12, 0.1, 0.2), shoeMat);
+            shoeR.position.set(0, -0.25, 0.05);
+            legLowerR.add(shoeR);
+
+            // Apply Pose
+            if(poseConfig) {
+                if(poseConfig.neck) { neck.rotation.x = poseConfig.neck[0]; neck.rotation.y = poseConfig.neck[1]; }
+                if(poseConfig.torso) { torso.rotation.x = poseConfig.torso[0]; torso.position.y += poseConfig.torso[1] || 0; }
+                if(poseConfig.shoulderL) { shoulderL.rotation.x = poseConfig.shoulderL[0]; shoulderL.rotation.z = poseConfig.shoulderL[1]; }
+                if(poseConfig.elbowL) elbowL.rotation.x = poseConfig.elbowL;
+                if(poseConfig.shoulderR) { shoulderR.rotation.x = poseConfig.shoulderR[0]; shoulderR.rotation.z = poseConfig.shoulderR[1]; }
+                if(poseConfig.elbowR) elbowR.rotation.x = poseConfig.elbowR;
+                if(poseConfig.hipL) hipL.rotation.x = poseConfig.hipL;
+                if(poseConfig.kneeL) kneeL.rotation.x = poseConfig.kneeL;
+                if(poseConfig.hipR) hipR.rotation.x = poseConfig.hipR;
+                if(poseConfig.kneeR) kneeR.rotation.x = poseConfig.kneeR;
+            }
+
+            return charGroup;
+        }
+
+        // 1. Elias (Archivist) - Sitting at table, reading
+        const eliasPose = {
+            torso:[0.15, -0.4], // Sitting down, leaning slightly forward
+            neck: [0.2, -0.2], // Looking down at book
+            shoulderL: [-0.4, 0.1], elbowL: -1.2, // Arm resting on table
+            shoulderR: [-0.3, -0.1], elbowR: -1.4, 
+            hipL: -1.5, kneeL: 1.5, // Legs bent 90 degrees
+            hipR: -1.5, kneeR: 1.5
+        };
+        const elias = createCharacter(0x3a424a, eliasPose); // Muted navy vest/suit
+        elias.position.set(-0.7, 0.1, -0.7);
+        elias.rotation.y = 0.3;
+        carGroup.add(elias);
+
+        // 2. Researcher B - Sitting opposite Elias
+        const resBPose = {
+            torso: [0.05, -0.4],
+            neck:[0.1, 0.1],
+            shoulderL: [-0.6, 0.1], elbowL: -0.8,
+            shoulderR: [-0.2, -0.1], elbowR: -1.5,
+            hipL: -1.5, kneeL: 1.5,
+            hipR: -1.5, kneeR: 1.5
+        };
+        const researcherB = createCharacter(0x524b43, resBPose); // Muted brown
+        researcherB.position.set(1.7, 0.1, 1.1);
+        researcherB.rotation.y = Math.PI + 0.1;
+        carGroup.add(researcherB);
+
+        // 3. Lizer - Sitting at desk, writing
+        const lizerPose = {
+            torso:[0.1, -0.4],
+            neck: [0.25, 0.3],
+            shoulderL: [-0.2, 0.1], elbowL: -1.2,
+            shoulderR: [-0.5, -0.1], elbowR: -1.0, // Writing arm extended
+            hipL: -1.5, kneeL: 1.5,
+            hipR: -1.5, kneeR: 1.5
+        };
+        const lizer = createCharacter(0x3d3540, lizerPose); // Muted plum
+        lizer.position.set(-4.5, 0.1, 0.6);
+        lizer.rotation.y = Math.PI - 0.2;
+        carGroup.add(lizer);
+
+        // 4. Researcher C - Standing near shelves
+        const resCPose = {
+            torso: [0, 0], // Standing
+            neck: [-0.1, 0.4], // Looking up slightly at shelf
+            shoulderL:[-0.2, 0.1], elbowL: -0.5, // Holding rolled paper
+            shoulderR:[-0.8, -0.1], elbowR: -1.0,
+            hipL: 0, kneeL: 0,
+            hipR: 0, kneeR: 0
+        };
+        const researcherC = createCharacter(0x404a44, resCPose); // Muted dark green
+        researcherC.position.set(4.0, 0.1, 0.2);
+        researcherC.rotation.y = -Math.PI / 2;
+        carGroup.add(researcherC);
+
+        // Add a rolled paper to Researcher C's hand
+        const roll = createMesh(new THREE.CylinderGeometry(0.04, 0.04, 0.4, 8), mats.paper);
+        roll.position.set(0.1, -0.2, 0.2);
+        roll.rotation.x = Math.PI / 2;
+        researcherC.children[0].children[2].children[0].children[0].add(roll); // Adding to right lower arm
+
+
+        // --- POST PROCESSING (Cinematic Bloom & Grading) ---
+        const renderScene = new RenderPass(scene, camera);
+        
+        // Resolution, strength, radius, threshold
+        const bloomPass = new UnrealBloomPass(
+            new THREE.Vector2(window.innerWidth, window.innerHeight),
+            0.6,   // Strength (moderate for glowing lamp but not blinding)
+            0.5,   // Radius (soft spread)
+            0.85   // Threshold (only bright things glow)
+        );
+
+        const composer = new EffectComposer(renderer);
+        composer.addPass(renderScene);
+        composer.addPass(bloomPass);
+
+        // --- ANIMATION LOOP ---
+        const clock = new THREE.Clock();
+
+        // Remove loading screen
+        document.getElementById('loading').style.opacity = '0';
+        setTimeout(() => document.getElementById('loading').remove(), 1000);
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const time = clock.getElapsedTime();
+
+            // Subtle flickering of the oil lamp
+            const flicker = Math.sin(time * 15) * 0.05 + Math.sin(time * 25) * 0.05;
+            lampLight.intensity = 12 + flicker * 4;
+            lampBounce.intensity = 4 + flicker * 1;
+            mats.lampGlow.emissiveIntensity = 2.5 + flicker;
+
+            controls.update();
+            composer.render();
+        }
+
+        // Handle Resize
+        window.addEventListener('resize', onWindowResize, false);
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        animate();
+    </script>
+</body>
+</html>

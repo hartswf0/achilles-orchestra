@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PROMPT DIFFERENTIAL INCEPTION LAB</title>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
+
+    :root {
+      --bg: #171210;
+      --bg-2: #221a17;
+      --panel: rgba(34, 27, 23, 0.92);
+      --panel-2: rgba(28, 22, 19, 0.98);
+      --line: rgba(233, 220, 196, 0.16);
+      --line-strong: rgba(233, 220, 196, 0.3);
+      --ink: #f1e3cd;
+      --muted: #c6b59e;
+      --soft: #938373;
+      --cyan: #76d0cb;
+      --ember: #d38d63;
+      --moss: #8ca67e;
+      --gold: #d2af67;
+      --blush: #c88e8a;
+      --violet: #ab8ac4;
+      --ash: #8a8791;
+      --shadow: 0 20px 52px rgba(0, 0, 0, 0.32);
+      --radius: 18px;
+      --mono: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace;
+      --serif: "Fraunces", Georgia, serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 16% 10%, rgba(118, 208, 203, 0.1), transparent 26%),
+        radial-gradient(circle at 82% 14%, rgba(211, 141, 99, 0.1), transparent 28%),
+        linear-gradient(180deg, #191311 0%, #120e0d 46%, #0b0908 100%);
+      color: var(--ink);
+      font-family: var(--mono);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, transparent 0, transparent calc(100% - 1px), rgba(255, 255, 255, 0.025) calc(100% - 1px)),
+        linear-gradient(180deg, transparent 0, transparent calc(100% - 1px), rgba(255, 255, 255, 0.02) calc(100% - 1px));
+      background-size: 88px 88px;
+      opacity: 0.35;
+    }
+
+    button,
+    select {
+      font: inherit;
+    }
+
+    .page {
+      width: min(1500px, calc(100vw - 24px));
+      margin: 12px auto 24px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 34%),
+        var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .hero,
+    .controls,
+    .outputs {
+      padding: 22px 24px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .hero-top,
+    .toolbar,
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .eyebrow,
+    .micro {
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .hero h1,
+    .panel h2,
+    .panel h3 {
+      margin: 0;
+      font-family: var(--serif);
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .hero h1 {
+      font-size: clamp(30px, 4.2vw, 56px);
+      line-height: 0.98;
+      max-width: 14ch;
+    }
+
+    .hero p,
+    .copy,
+    .axis-copy,
+    .launch-copy {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--muted);
+    }
+
+    .latent-block {
+      padding: 16px 18px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.03);
+      display: grid;
+      gap: 8px;
+    }
+
+    .latent-block p {
+      font-size: 15px;
+      line-height: 1.7;
+      color: var(--ink);
+    }
+
+    .controls-grid,
+    .outputs-grid,
+    .variant-grid,
+    .launch-grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .controls-grid {
+      grid-template-columns: 1.1fr 0.9fr;
+    }
+
+    .outputs-grid {
+      grid-template-columns: 0.8fr 1.15fr 0.9fr;
+      align-items: start;
+    }
+
+    .variant-grid,
+    .launch-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .block,
+    .donor-card,
+    .axis-card,
+    .variant-card,
+    .launch-card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .block,
+    .axis-card,
+    .variant-card,
+    .launch-card {
+      padding: 16px 18px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .block strong,
+    .axis-card strong,
+    .variant-card strong,
+    .launch-card strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+    }
+
+    .donor-grid {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .donor-card {
+      padding: 14px;
+      display: grid;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .donor-card.active {
+      border-color: var(--line-strong);
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .donor-top {
+      display: flex;
+      gap: 10px;
+      align-items: start;
+      justify-content: space-between;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      flex: 0 0 auto;
+      margin-top: 4px;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    .donor-card h3 {
+      font-size: 18px;
+      line-height: 1.15;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.03);
+      font-size: 11px;
+      color: var(--ink);
+    }
+
+    .axis-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .axis-card {
+      padding: 12px 14px;
+    }
+
+    .axis-row {
+      display: grid;
+      gap: 8px;
+      grid-template-columns: 1fr;
+    }
+
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(9, 8, 8, 0.42);
+      color: var(--ink);
+    }
+
+    .action {
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .action:hover {
+      border-color: var(--line-strong);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    pre {
+      margin: 0;
+      padding: 16px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(8, 7, 7, 0.45);
+      color: #efe1ca;
+      font-size: 12px;
+      line-height: 1.62;
+      min-height: 280px;
+    }
+
+    .variant-card pre,
+    .launch-card pre {
+      min-height: 0;
+      max-height: 240px;
+    }
+
+    @media (max-width: 1240px) {
+      .controls-grid,
+      .outputs-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .variant-grid,
+      .launch-grid,
+      .donor-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .page {
+        width: min(100vw - 14px, 1500px);
+      }
+
+      .hero,
+      .controls,
+      .outputs {
+        padding: 16px;
+      }
+
+      .hero h1 {
+        max-width: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="panel hero">
+      <div class="hero-top">
+        <div class="eyebrow">Prompt generator / synthesis lab / differential engine</div>
+        <div class="micro" id="preset-readout"></div>
+      </div>
+      <h1>Generate a demo contract that must produce trains and ripples.</h1>
+      <p>
+        This lab treats the latent as an execution target, not an atmosphere. You choose what should stay invariant, what should vary, and what collapse must be prevented. It then emits a build prompt, three deliberate differential prompts, a critic, and launch packets with hard tests for visible trains, visible ripples, and undeniable fired state change.
+      </p>
+      <div class="latent-block">
+        <div class="eyebrow">Latent attractor</div>
+        <p id="latent-target"></p>
+      </div>
+    </section>
+
+    <section class="panel controls">
+      <div class="controls-grid">
+        <div class="block">
+          <div class="eyebrow">Donor mechanics</div>
+          <h2>Choose the families that should survive in the next system.</h2>
+          <div class="donor-grid" id="donor-grid"></div>
+        </div>
+        <div class="block">
+          <div class="eyebrow">Differential axes</div>
+          <h2>Set the bias before firing the next prompt.</h2>
+          <div class="axis-grid" id="axis-grid"></div>
+          <div class="button-row">
+            <button class="action" id="recompose-btn">Recompose</button>
+            <button class="action" id="mutate-btn">Mutate one axis</button>
+            <button class="action" id="balanced-btn">Balanced preset</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel outputs">
+      <div class="outputs-grid">
+        <div class="block">
+          <div class="eyebrow">Hard target</div>
+          <h2>Non-negotiable scene contract</h2>
+          <pre id="target-view"></pre>
+        </div>
+        <div class="block">
+          <div class="eyebrow">Primary output</div>
+          <h2>Base prompt</h2>
+          <pre id="base-prompt-view"></pre>
+          <div class="button-row">
+            <button class="action" id="copy-base-btn">Copy base prompt</button>
+            <button class="action" id="copy-critic-btn">Copy critic</button>
+          </div>
+        </div>
+        <div class="block">
+          <div class="eyebrow">System thesis</div>
+          <h2>Latent reading</h2>
+          <pre id="thesis-view"></pre>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="eyebrow">Differential prompts</div>
+        <h2>Three aimed variants that preserve the attractor but shift the emphasis.</h2>
+        <div class="variant-grid" id="variant-grid"></div>
+      </div>
+
+      <div class="block">
+        <div class="eyebrow">Launch packet</div>
+        <h2>The next demos this prompt wants built.</h2>
+        <div class="launch-grid" id="launch-grid"></div>
+      </div>
+
+      <div class="block">
+        <div class="eyebrow">Critic prompt</div>
+        <h2>Collapse detector</h2>
+        <pre id="critic-view"></pre>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const latentTarget =
+      "One fired utterance must enter a visible train through a named source car, propagate as visible ripples toward a named target car, alter chat plus rail state plus field memory at once, and leave an inspectable branch record that can be read as chamber scene, train ecology, and topographic trace.";
+
+    const donors = [
+      {
+        id: "alpha",
+        label: "Alpha topography",
+        color: "#76d0cb",
+        exports: [
+          "coordinate-aware memory",
+          "timeline event recording",
+          "branch-tree visualization"
+        ],
+        warning: "Can collapse into pure abstraction if not embodied."
+      },
+      {
+        id: "rail",
+        label: "Rail console ecology",
+        color: "#d38d63",
+        exports: [
+          "car filters and era channels",
+          "local branch bundle engine",
+          "ecology pressure metrics"
+        ],
+        warning: "Can become infrastructural and emotionally cold."
+      },
+      {
+        id: "worldtext",
+        label: "Tchaikovsky worldtext",
+        color: "#8ca67e",
+        exports: [
+          "visible rules and source panes",
+          "branch buttons as theater",
+          "diegetic narration"
+        ],
+        warning: "Can become staged spectacle without durable memory."
+      },
+      {
+        id: "express",
+        label: "Express role routing",
+        color: "#d2af67",
+        exports: [
+          "per-passenger prompt rewrite",
+          "speaker-switched role channels",
+          "first-person chamber voice"
+        ],
+        warning: "Can reduce the world to chat context only."
+      },
+      {
+        id: "colab",
+        label: "Tone instrumentation",
+        color: "#c88e8a",
+        exports: [
+          "condition prompts",
+          "trust and compliance measurement",
+          "history and export logic"
+        ],
+        warning: "Can flatten the fiction into a protocol."
+      },
+      {
+        id: "diorama",
+        label: "Diorama atmosphere",
+        color: "#d8c7aa",
+        exports: [
+          "material shell tone",
+          "lamp heat and chamber intimacy",
+          "archive furniture language"
+        ],
+        warning: "Can become beautiful but inert."
+      }
+    ];
+
+    const axisDefs = [
+      {
+        id: "router",
+        label: "Instruction authority",
+        options: [
+          { value: "local-first", label: "Local-first" },
+          { value: "role-forward", label: "Role-forward" },
+          { value: "tone-forward", label: "Tone-forward" },
+          { value: "hybrid", label: "Hybrid" }
+        ]
+      },
+      {
+        id: "frame",
+        label: "Spatial frame",
+        options: [
+          { value: "carriage", label: "Carriage" },
+          { value: "train", label: "Train loop" },
+          { value: "field", label: "Field" },
+          { value: "tri-fold", label: "Tri-fold" }
+        ]
+      },
+      {
+        id: "surface",
+        label: "Chat manifestation",
+        options: [
+          { value: "dialogue", label: "Dialogue" },
+          { value: "ledger", label: "Ledger" },
+          { value: "timeline", label: "Timeline" },
+          { value: "tri-channel", label: "Tri-channel" }
+        ]
+      },
+      {
+        id: "consequence",
+        label: "Consequence channel",
+        options: [
+          { value: "text", label: "Text only" },
+          { value: "topology", label: "Topology" },
+          { value: "embodiment", label: "Embodiment" },
+          { value: "all", label: "All channels" }
+        ]
+      },
+      {
+        id: "audit",
+        label: "Audit visibility",
+        options: [
+          { value: "hidden", label: "Hidden" },
+          { value: "source-panes", label: "Source panes" },
+          { value: "prompt-stack", label: "Prompt stack" },
+          { value: "full", label: "Full introspection" }
+        ]
+      },
+      {
+        id: "tone",
+        label: "Tone policy",
+        options: [
+          { value: "fixed-neutral", label: "Fixed neutral" },
+          { value: "selectable", label: "Selectable" },
+          { value: "measured", label: "Measured" }
+        ]
+      }
+    ];
+
+    const state = {
+      selectedDonors: new Set(["alpha", "rail", "worldtext", "express", "colab", "diorama"]),
+      router: "hybrid",
+      frame: "tri-fold",
+      surface: "tri-channel",
+      consequence: "all",
+      audit: "full",
+      tone: "measured"
+    };
+
+    const el = {
+      donorGrid: document.getElementById("donor-grid"),
+      axisGrid: document.getElementById("axis-grid"),
+      targetView: document.getElementById("target-view"),
+      thesisView: document.getElementById("thesis-view"),
+      basePromptView: document.getElementById("base-prompt-view"),
+      criticView: document.getElementById("critic-view"),
+      variantGrid: document.getElementById("variant-grid"),
+      launchGrid: document.getElementById("launch-grid"),
+      latentTarget: document.getElementById("latent-target"),
+      presetReadout: document.getElementById("preset-readout")
+    };
+
+    function pick(list) {
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    function selectedDonors() {
+      return donors.filter((donor) => state.selectedDonors.has(donor.id));
+    }
+
+    function donorNames() {
+      return selectedDonors().map((donor) => donor.label);
+    }
+
+    function donorExports() {
+      return selectedDonors().flatMap((donor) => donor.exports);
+    }
+
+    function axisValue(axisId) {
+      return axisDefs.find((axis) => axis.id === axisId).options.find((option) => option.value === state[axisId]).label;
+    }
+
+    function hardTargetLines() {
+      return [
+        "HARD TARGET",
+        "",
+        "1. Render a readable side-view train with at least 5 named cars.",
+        "2. On boot, show at least one visible ripple pulse traveling from one named source car to one named target car.",
+        "3. Expose a fire control that turns the current utterance into chat, branch memory, and train-state change.",
+        "4. A fired utterance must visibly change at least two of these surfaces: train pressure or heat, passenger presence, field linework, branch timeline, transcript.",
+        "5. Chamber, train, and field must stay synchronized around one shared event log.",
+        "6. Prompt, rule, or router layers must be inspectable in the UI.",
+        "7. The system must still produce a coherent local response if remote prompt logic is disabled."
+      ];
+    }
+
+    function acceptanceLines() {
+      return [
+        "ACCEPTANCE TESTS",
+        "",
+        "1. Within one second of load, the user can point to the train body.",
+        "2. Within one second of load, the user can point to a ripple already in motion.",
+        "3. The source car and target car are named in visible text.",
+        "4. Firing once adds a new branch or event packet to shared memory.",
+        "5. Firing once changes at least one chat line and one non-chat surface.",
+        "6. The field gains a new mark, line, node, or branch trace after fire.",
+        "7. The chat cannot be a decorative transcript; it must read from shared state.",
+        "8. The demo cannot hide the prompt stack or world rules behind prose only.",
+        "9. The result must feel like a train system, not a generic node diagram with train words pasted on.",
+        "10. If tests 1 through 4 fail, the prompt has missed the target."
+      ];
+    }
+
+    function outputShapeLines() {
+      return [
+        "RETURN FORMAT",
+        "",
+        "1. Demo title",
+        "2. One-sentence experiential thesis",
+        "3. UI regions",
+        "4. State model",
+        "5. Fire loop",
+        "6. Router and prompt stack",
+        "7. Acceptance tests",
+        "8. Failure modes",
+        "9. Build order"
+      ];
+    }
+
+    function renderDonors() {
+      el.donorGrid.innerHTML = donors
+        .map(
+          (donor) => `
+            <article class="donor-card ${state.selectedDonors.has(donor.id) ? "active" : ""}" data-donor="${donor.id}">
+              <div class="donor-top">
+                <div style="display:flex; gap:10px; align-items:flex-start;">
+                  <span class="dot" style="background:${donor.color};"></span>
+                  <div>
+                    <h3>${donor.label}</h3>
+                    <div class="micro">${state.selectedDonors.has(donor.id) ? "active donor" : "deselected"}</div>
+                  </div>
+                </div>
+              </div>
+              <div class="chip-row">
+                ${donor.exports.map((item) => `<span class="chip">${item}</span>`).join("")}
+              </div>
+              <p class="copy">${donor.warning}</p>
+            </article>
+          `
+        )
+        .join("");
+
+      document.querySelectorAll("[data-donor]").forEach((card) => {
+        card.addEventListener("click", () => {
+          const id = card.dataset.donor;
+          if (state.selectedDonors.has(id) && state.selectedDonors.size > 1) {
+            state.selectedDonors.delete(id);
+          } else {
+            state.selectedDonors.add(id);
+          }
+          renderAll();
+        });
+      });
+    }
+
+    function renderAxes() {
+      el.axisGrid.innerHTML = axisDefs
+        .map(
+          (axis) => `
+            <label class="axis-card">
+              <strong>${axis.label}</strong>
+              <div class="axis-row">
+                <select data-axis="${axis.id}">
+                  ${axis.options
+                    .map(
+                      (option) => `
+                        <option value="${option.value}" ${state[axis.id] === option.value ? "selected" : ""}>
+                          ${option.label}
+                        </option>
+                      `
+                    )
+                    .join("")}
+                </select>
+              </div>
+            </label>
+          `
+        )
+        .join("");
+
+      document.querySelectorAll("[data-axis]").forEach((select) => {
+        select.addEventListener("change", () => {
+          state[select.dataset.axis] = select.value;
+          renderAll();
+        });
+      });
+    }
+
+    function buildThesis() {
+      return [
+        "LATENT THESIS",
+        "",
+        `Target: ${latentTarget}`,
+        "",
+        `Active donors: ${donorNames().join(", ")}.`,
+        `Router authority: ${axisValue("router")}.`,
+        `Spatial frame: ${axisValue("frame")}.`,
+        `Chat surface: ${axisValue("surface")}.`,
+        `Consequence channel: ${axisValue("consequence")}.`,
+        `Audit visibility: ${axisValue("audit")}.`,
+        `Tone policy: ${axisValue("tone")}.`,
+        "",
+        "A valid descendant must make the train body, the ripple pulse, and the branch trace visible before interpretation begins.",
+        "A valid descendant must make firing legible as a state transition, not a poetic suggestion.",
+        "The next system should preserve shared memory, visible grammar, and embodied consequence while refusing to collapse into any single donor family."
+      ].join("\n");
+    }
+
+    function buildBasePrompt() {
+      const exports = donorExports();
+      const topSix = exports.slice(0, 6).map((item) => `- ${item}`).join("\n");
+      return [
+        "You are generating the next TRAIN YARD demo as one self-contained HTML file.",
+        "",
+        "Do not imitate one ancestor. Build a concrete runtime that proves the shared latent with visible train behavior.",
+        "",
+        `Latent target: ${latentTarget}`,
+        "",
+        hardTargetLines().join("\n"),
+        "",
+        "Required invariants:",
+        "1. Every utterance writes to one shared event memory.",
+        `2. The world must be readable through this dominant frame: ${axisValue("frame")}.`,
+        `3. The primary router authority is ${axisValue("router")}, but local world law must survive failure.`,
+        `4. The chat surface must appear as ${axisValue("surface")}.`,
+        `5. Conversation must alter ${axisValue("consequence")}.`,
+        `6. Audit visibility must remain at ${axisValue("audit")}.`,
+        `7. Tone policy must remain ${axisValue("tone")}.`,
+        "",
+        `Use these donor mechanics as source matter:\n${topSix}`,
+        "",
+        "You must include these concrete scene objects:",
+        "- a train in side elevation with named cars",
+        "- a chamber-scale passenger or operator focus",
+        "- a field or map surface that records branch movement",
+        "- visible labels for ripple source and ripple target",
+        "- a fire control that triggers undeniable change",
+        "- visible prompt, rule, or source inspection",
+        "- exportable session state",
+        "",
+        acceptanceLines().join("\n"),
+        "",
+        outputShapeLines().join("\n"),
+        "",
+        `Prevent collapse toward these active warnings: ${selectedDonors().map((donor) => donor.warning).join(" ")}`,
+        "",
+        "Return a concrete build specification, not lore, not a mood board, and not generic systems language."
+      ].join("\n");
+    }
+
+    function buildVariant(name, shiftLine, emphasis) {
+      return [
+        `${name}`,
+        "",
+        `Shift: ${shiftLine}`,
+        `Emphasis: ${emphasis}`,
+        "",
+        "Rewrite the next demo prompt under this pressure.",
+        `Keep the latent target intact: ${latentTarget}`,
+        `Keep these donors visible: ${donorNames().join(", ")}.`,
+        "",
+        "Keep the hard target intact:",
+        hardTargetLines().join("\n"),
+        "",
+        `Change the pressure toward ${name.toLowerCase()} while keeping router=${axisValue("router")}, frame=${axisValue("frame")}, surface=${axisValue("surface")}, consequence=${axisValue("consequence")}, audit=${axisValue("audit")}, tone=${axisValue("tone")}.`,
+        "",
+        "Return only the revised build prompt for that single aimed variant. It must still demand a visible train, a visible ripple, and a visible fired state change."
+      ].join("\n");
+    }
+
+    function buildVariants() {
+      return [
+        {
+          title: "Variant A / route shock",
+          prompt: buildVariant(
+            "Route shock",
+            "favor Alpha and rail-console memory, topology, and ecology",
+            "map movement, rail pressure, and train readability over chamber softness"
+          )
+        },
+        {
+          title: "Variant B / passenger lock",
+          prompt: buildVariant(
+            "Passenger lock",
+            "favor Express and diorama atmosphere without losing shared event memory",
+            "embodied passenger presence and first-person pressure inside one named car"
+          )
+        },
+        {
+          title: "Variant C / audit glass",
+          prompt: buildVariant(
+            "Audit glass",
+            "favor worldtext visibility and COLAB instrumentation",
+            "inspectability, source panes, and measured condition routing over romance"
+          )
+        }
+      ];
+    }
+
+    function buildCritic() {
+      return [
+        "You are the Differential Critic for the generated TRAIN YARD prompt.",
+        "",
+        "Judge the candidate on these tests:",
+        "1. Does the prompt explicitly require a visible train body with named cars?",
+        "2. Does the prompt explicitly require a visible ripple already in motion on boot?",
+        "3. Does the prompt explicitly require a fire control and a fired scene change?",
+        "4. Does chat create shared state or only decorative transcript?",
+        "5. Can the same system be read as chamber, train, and field?",
+        "6. Are local invariants protected if the prompt call fails?",
+        "7. Does conversation alter topology, embodiment, or ecology?",
+        "8. Are prompt and rule layers inspectable?",
+        "9. Has the prompt collapsed toward one donor only?",
+        "",
+        "Return exactly:",
+        "A. VISIBLE TARGET",
+        "B. PRESERVED LATENT",
+        "C. COLLAPSED TOWARD",
+        "D. NEXT DIFFERENCE"
+      ].join("\n");
+    }
+
+    function buildLaunchPacket() {
+      const frame = axisValue("frame");
+      const router = axisValue("router");
+      return [
+        {
+          title: "Demo 01 / fired train board",
+          copy: "Build a runtime where the train is already visible and already rippling on boot.",
+          packet: `frame=${frame}\nrouter=${router}\nfocus=visible train + visible ripple + shared event memory\nborrow=${donorNames().join(", ")}`
+        },
+        {
+          title: "Demo 02 / car-to-car strike",
+          copy: "Stress car identity until one fired utterance visibly travels between labeled source and target cars.",
+          packet: `surface=${axisValue("surface")}\nconsequence=${axisValue("consequence")}\ntone=${axisValue("tone")}\nrequire=source label + target label + field trace`
+        },
+        {
+          title: "Demo 03 / audit theater",
+          copy: "Expose prompt stack, worldtext, and branch diff without losing the train as the primary object.",
+          packet: `audit=${axisValue("audit")}\nwarning=do not lose atmosphere or train readability\nwatch=${selectedDonors().map((donor) => donor.warning).join(" / ")}`
+        }
+      ];
+    }
+
+    function renderOutputs() {
+      const variants = buildVariants();
+      const launches = buildLaunchPacket();
+
+      el.latentTarget.textContent = latentTarget;
+      el.presetReadout.textContent = `${state.selectedDonors.size} donors active / ${axisValue("router")} / ${axisValue("frame")}`;
+      el.targetView.textContent = [...hardTargetLines(), "", ...acceptanceLines()].join("\n");
+      el.thesisView.textContent = buildThesis();
+      el.basePromptView.textContent = buildBasePrompt();
+      el.criticView.textContent = buildCritic();
+
+      document.getElementById("variant-grid").innerHTML = variants
+        .map(
+          (variant) => `
+            <article class="variant-card">
+              <strong>Differential prompt</strong>
+              <h3>${variant.title}</h3>
+              <pre>${variant.prompt}</pre>
+            </article>
+          `
+        )
+        .join("");
+
+      document.getElementById("launch-grid").innerHTML = launches
+        .map(
+          (launch) => `
+            <article class="launch-card">
+              <strong>Launch target</strong>
+              <h3>${launch.title}</h3>
+              <p class="launch-copy">${launch.copy}</p>
+              <pre>${launch.packet}</pre>
+            </article>
+          `
+        )
+        .join("");
+    }
+
+    function mutateAxis() {
+      const axis = pick(axisDefs);
+      const current = state[axis.id];
+      const pool = axis.options.map((option) => option.value).filter((value) => value !== current);
+      state[axis.id] = pick(pool);
+      renderAll();
+    }
+
+    function resetBalanced() {
+      state.selectedDonors = new Set(["alpha", "rail", "worldtext", "express", "colab", "diorama"]);
+      state.router = "hybrid";
+      state.frame = "tri-fold";
+      state.surface = "tri-channel";
+      state.consequence = "all";
+      state.audit = "full";
+      state.tone = "measured";
+      renderAll();
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (error) {
+        console.error(error);
+      }
+    }
+
+    document.getElementById("recompose-btn").addEventListener("click", () => renderAll());
+    document.getElementById("mutate-btn").addEventListener("click", mutateAxis);
+    document.getElementById("balanced-btn").addEventListener("click", resetBalanced);
+    document.getElementById("copy-base-btn").addEventListener("click", () => copyText(el.basePromptView.textContent));
+    document.getElementById("copy-critic-btn").addEventListener("click", () => copyText(el.criticView.textContent));
+
+    function renderAll() {
+      renderDonors();
+      renderAxes();
+      renderOutputs();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>

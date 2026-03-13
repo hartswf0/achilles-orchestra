@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f7f3ed">
+<title>TRAIN YARD // Operations Index</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=EB+Garamond:ital,wght@0,400;1,400&family=Cinzel:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f3ed;
+    --bg-soft: #f1ebe2;
+    --panel: rgba(255, 255, 255, 0.92);
+    --panel-strong: rgba(255, 255, 255, 0.98);
+    --line: #d4cabc;
+    --line-strong: #af9f8c;
+    --ink: #181512;
+    --dim: #685d51;
+    --dim-soft: #8a7f73;
+    --cyan: #0f94a8;
+    --amber: #c97a10;
+    --violet: #7b53d1;
+    --green: #227f67;
+    --ember: #b85a31;
+    --moss: #597d4e;
+    --ash: #6c7282;
+    --shadow: 0 24px 60px rgba(23, 18, 13, 0.08);
+    --shadow-soft: 0 10px 28px rgba(23, 18, 13, 0.06);
+    --radius: 22px;
+    --mono: "Share Tech Mono", monospace;
+    --serif: "EB Garamond", serif;
+    --display: "Cinzel", serif;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at top left, rgba(15, 148, 168, 0.08), transparent 30%),
+      radial-gradient(circle at 85% 8%, rgba(201, 122, 16, 0.10), transparent 26%),
+      linear-gradient(180deg, #faf7f2 0%, #f7f3ed 42%, #eee7dc 100%);
+    color: var(--ink);
+    font-family: var(--serif);
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.26;
+    background:
+      linear-gradient(to right, rgba(117, 105, 90, 0.08) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(117, 105, 90, 0.08) 1px, transparent 1px);
+    background-size: 36px 36px;
+    mask-image: radial-gradient(circle at center, black 45%, transparent 100%);
+  }
+
+  a {
+    color: inherit;
+  }
+
+  button,
+  input,
+  select {
+    font: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  .shell {
+    width: min(1600px, calc(100vw - 24px));
+    margin: 0 auto;
+    padding: 16px 0 48px;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    background: rgba(250, 247, 242, 0.92);
+    border: 1px solid rgba(175, 159, 140, 0.55);
+    border-radius: 20px;
+    backdrop-filter: blur(12px);
+    box-shadow: var(--shadow-soft);
+  }
+
+  .brand {
+    min-width: 0;
+    flex: 1 1 240px;
+  }
+
+  .brand-kicker {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dim-soft);
+    margin-bottom: 3px;
+  }
+
+  .brand-title {
+    font-family: var(--display);
+    font-size: 19px;
+    letter-spacing: 0.11em;
+    color: var(--ink);
+  }
+
+  .brand-title span {
+    color: var(--amber);
+  }
+
+  .nav-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .btn,
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: rgba(255,255,255,0.76);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: transform 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  .btn:hover,
+  .chip:hover,
+  .chip.active {
+    border-color: var(--amber);
+    color: var(--amber);
+    box-shadow: 0 10px 24px rgba(201, 122, 16, 0.12);
+    transform: translateY(-1px);
+  }
+
+  .btn.main {
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+
+  .btn.main:hover {
+    border-color: var(--cyan);
+    color: var(--cyan);
+    box-shadow: 0 10px 24px rgba(15, 148, 168, 0.14);
+  }
+
+  .layout {
+    display: grid;
+    gap: 18px;
+  }
+
+  .panel {
+    position: relative;
+    overflow: hidden;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(320px, 1.05fr) minmax(320px, 1fr);
+    gap: 18px;
+    align-items: stretch;
+  }
+
+  .hero-copy {
+    padding: 28px;
+    display: grid;
+    gap: 18px;
+  }
+
+  .eyebrow {
+    font-family: var(--mono);
+    color: var(--amber);
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .hero-copy h1,
+  .section-title,
+  .family-title,
+  .insight-title {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .hero-copy h1 {
+    font-size: clamp(34px, 5vw, 60px);
+    line-height: 0.98;
+    letter-spacing: 0.02em;
+    max-width: 13ch;
+  }
+
+  .hero-copy p,
+  .lede,
+  .card-copy,
+  .family-desc,
+  .insight-copy {
+    margin: 0;
+    color: var(--dim);
+    line-height: 1.7;
+    font-size: 18px;
+  }
+
+  .hero-actions,
+  .quick-links,
+  .stats-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .stat {
+    min-width: 110px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: rgba(255,255,255,0.54);
+  }
+
+  .stat-kicker {
+    display: block;
+    margin-bottom: 4px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--dim-soft);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .stat-value {
+    font-family: var(--mono);
+    font-size: 18px;
+    color: var(--ink);
+  }
+
+  .feature-note {
+    padding: 18px;
+    border: 1px solid rgba(15, 148, 168, 0.18);
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(15,148,168,0.06), rgba(201,122,16,0.04));
+  }
+
+  .feature-note strong {
+    display: block;
+    margin-bottom: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--cyan);
+  }
+
+  .hero-preview {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    min-height: 560px;
+  }
+
+  .hero-preview-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(255,255,255,0.66);
+  }
+
+  .hero-preview-title {
+    min-width: 0;
+  }
+
+  .hero-preview-title strong {
+    display: block;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--cyan);
+  }
+
+  .hero-preview-title span {
+    display: block;
+    margin-top: 6px;
+    color: var(--dim);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .preview-frame-wrap {
+    position: relative;
+    min-height: 0;
+    padding: 18px;
+  }
+
+  .preview-frame {
+    width: 100%;
+    height: 100%;
+    min-height: 500px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: #0d1118;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05);
+  }
+
+  .preview-overlay {
+    position: absolute;
+    left: 34px;
+    bottom: 34px;
+    max-width: min(360px, calc(100% - 68px));
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: rgba(255,255,255,0.78);
+    border: 1px solid rgba(15, 148, 168, 0.18);
+    box-shadow: var(--shadow-soft);
+    backdrop-filter: blur(10px);
+  }
+
+  .preview-overlay strong {
+    display: block;
+    margin-bottom: 6px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--cyan);
+  }
+
+  .preview-overlay span {
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  .section {
+    padding: 24px 24px 26px;
+  }
+
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+
+  .section-title {
+    font-size: 28px;
+    letter-spacing: 0.06em;
+  }
+
+  .section-intro {
+    max-width: 82ch;
+    color: var(--dim);
+    font-size: 17px;
+    line-height: 1.7;
+  }
+
+  .onboard-grid,
+  .insight-grid {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .step-card,
+  .insight-card {
+    padding: 18px 18px 20px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: rgba(255,255,255,0.58);
+  }
+
+  .step-kicker,
+  .insight-kicker {
+    display: inline-flex;
+    margin-bottom: 10px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(15, 148, 168, 0.16);
+    background: rgba(15,148,168,0.06);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--cyan);
+  }
+
+  .step-title,
+  .insight-title {
+    font-size: 18px;
+    letter-spacing: 0.06em;
+    margin-bottom: 10px;
+  }
+
+  .step-copy,
+  .insight-copy {
+    font-size: 16px;
+  }
+
+  .pipeline {
+    display: grid;
+    gap: 12px;
+  }
+
+  .pipeline-row {
+    display: grid;
+    grid-template-columns: 76px 1fr;
+    gap: 14px;
+    align-items: start;
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .pipeline-row:first-child {
+    border-top: 0;
+  }
+
+  .pipeline-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 10px;
+    border-radius: 999px;
+    background: rgba(201,122,16,0.08);
+    border: 1px solid rgba(201,122,16,0.18);
+    color: var(--amber);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .pipeline-body strong {
+    display: block;
+    margin-bottom: 6px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--ink);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .pipeline-body p {
+    margin: 0;
+    font-size: 16px;
+    color: var(--dim);
+    line-height: 1.65;
+  }
+
+  .explorer-controls {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: minmax(220px, 320px) 1fr;
+    align-items: center;
+  }
+
+  .search {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 16px;
+    border: 1px solid var(--line-strong);
+    background: rgba(255,255,255,0.75);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .results-note {
+    margin-top: 12px;
+    color: var(--dim-soft);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .family-list {
+    display: grid;
+    gap: 16px;
+    margin-top: 18px;
+  }
+
+  .family {
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: rgba(255,255,255,0.58);
+    overflow: hidden;
+  }
+
+  .family-head {
+    padding: 16px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-start;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(175, 159, 140, 0.28);
+    background: linear-gradient(180deg, rgba(255,255,255,0.6), rgba(255,255,255,0.16));
+  }
+
+  .family-meta {
+    max-width: 82ch;
+  }
+
+  .family-kicker {
+    margin-bottom: 6px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--dim-soft);
+  }
+
+  .family-title {
+    font-size: 22px;
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+  }
+
+  .family-desc {
+    font-size: 15px;
+  }
+
+  .family-count {
+    flex: 0 0 auto;
+    padding: 8px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink);
+    background: rgba(255,255,255,0.78);
+  }
+
+  .card-grid {
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  }
+
+  .file-card {
+    display: grid;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--panel-strong);
+    box-shadow: var(--shadow-soft);
+  }
+
+  .file-card.featured {
+    border-color: rgba(15, 148, 168, 0.24);
+    background: linear-gradient(180deg, rgba(15,148,168,0.06), rgba(255,255,255,0.98));
+  }
+
+  .file-head {
+    display: flex;
+    gap: 10px;
+    align-items: start;
+    justify-content: space-between;
+  }
+
+  .file-title {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.45;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+  }
+
+  .file-path {
+    color: var(--dim-soft);
+    font-family: var(--mono);
+    font-size: 10px;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+
+  .file-note {
+    color: var(--dim);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 3.2em;
+  }
+
+  .tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,0.7);
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dim-soft);
+  }
+
+  .file-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .file-actions .btn {
+    flex: 1 1 112px;
+    padding: 9px 10px;
+  }
+
+  .tile-preview {
+    display: none;
+    margin-top: 2px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+    background: #fff;
+  }
+
+  .tile-preview.open {
+    display: block;
+  }
+
+  .tile-preview-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(255,255,255,0.94);
+  }
+
+  .tile-preview-head strong {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--cyan);
+  }
+
+  .tile-preview iframe {
+    width: 100%;
+    height: 360px;
+    border: 0;
+    background: #0d1118;
+  }
+
+  .empty-state {
+    padding: 18px;
+    color: var(--dim);
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  .footer-note {
+    padding: 18px 20px 0;
+    color: var(--dim-soft);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  @media (max-width: 1200px) {
+    .hero {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 820px) {
+    .shell {
+      width: min(100vw - 14px, 100%);
+      padding-top: 10px;
+    }
+
+    .topbar {
+      padding: 10px 10px 12px;
+      gap: 10px;
+      border-radius: 16px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      letter-spacing: 0.08em;
+    }
+
+    .hero-copy,
+    .section {
+      padding: 18px;
+    }
+
+    .hero-preview {
+      min-height: 0;
+    }
+
+    .preview-frame {
+      min-height: 360px;
+    }
+
+    .preview-overlay {
+      left: 24px;
+      right: 24px;
+      max-width: none;
+      bottom: 24px;
+    }
+
+    .onboard-grid,
+    .insight-grid,
+    .explorer-controls {
+      grid-template-columns: 1fr;
+    }
+
+    .pipeline-row {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .card-grid {
+      grid-template-columns: 1fr;
+      padding: 12px;
+    }
+
+    .tile-preview iframe {
+      height: 300px;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-kicker">Main operations index for the whole yard</div>
+      <div class="brand-title">TRAIN YARD // <span>ACHILLES OPERATIONS</span></div>
+    </div>
+    <div class="nav-actions">
+      <a class="btn main" href="./MESH-GNN/achilles-photosphere-orchestra.html" target="_blank" rel="noopener">Launch Achilles</a>
+      <a class="btn" href="./PROCESS/index.html" target="_blank" rel="noopener">Open Process Manifest</a>
+      <a class="btn" href="#repo-explorer">Browse Families</a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel hero">
+      <div class="hero-copy">
+        <div class="eyebrow">Primary launch / field projector / whole repo switchboard</div>
+        <h1>Achilles is the front door. Everything else is lineage, donor, or archive.</h1>
+        <p class="lede">This page is now the root index for the whole repository. It does three jobs at once: it tells you what Achilles actually is, it gives you a clean way to preview every HTML artifact in the yard, and it keeps the rest of the repo grouped into readable families instead of a flat file dump.</p>
+        <div class="feature-note">
+          <strong>North star</strong>
+          The protagonist is not a single character. It is a chorus of places under stress. A concept becomes a topology, a stone becomes pressure, a site speaks in worldtext, a gallery line becomes a photosphere, and the image becomes a scoutable consequence.
+        </div>
+        <div class="hero-actions">
+          <a class="btn main" href="./MESH-GNN/achilles-photosphere-orchestra.html" target="_blank" rel="noopener">Open Main Projector</a>
+          <a class="btn" href="./MESH-GNN/achilles-photosphere-orchestra-gemini.html" target="_blank" rel="noopener">Open Gemini Backup</a>
+          <a class="btn" href="./MESH-GNN/rcc-eco-shieldfield.html" target="_blank" rel="noopener">Open Shieldfield Branch</a>
+        </div>
+        <div class="stats-row">
+          <div class="stat">
+            <span class="stat-kicker">HTML files</span>
+            <span class="stat-value" id="stat-files">61</span>
+          </div>
+          <div class="stat">
+            <span class="stat-kicker">Families</span>
+            <span class="stat-value" id="stat-families">13</span>
+          </div>
+          <div class="stat">
+            <span class="stat-kicker">Main launch</span>
+            <span class="stat-value">Achilles</span>
+          </div>
+        </div>
+        <div class="quick-links">
+          <span class="chip">Real mode prefers OpenAI</span>
+          <span class="chip">Photosphere / scout / export</span>
+          <span class="chip">Process archive stays linked</span>
+        </div>
+      </div>
+      <div class="panel hero-preview">
+        <div class="hero-preview-head">
+          <div class="hero-preview-title">
+            <strong>Main iframe preview</strong>
+            <span>Defaulting to <code>MESH-GNN/achilles-photosphere-orchestra.html</code>. Use the explorer below to preview other files inline.</span>
+          </div>
+          <div class="nav-actions">
+            <a class="btn main" href="./MESH-GNN/achilles-photosphere-orchestra.html" target="_blank" rel="noopener">Open New Tab</a>
+          </div>
+        </div>
+        <div class="preview-frame-wrap">
+          <iframe class="preview-frame" src="./MESH-GNN/achilles-photosphere-orchestra.html" title="Achilles Photosphere Orchestra preview"></iframe>
+          <div class="preview-overlay">
+            <strong>Main system</strong>
+            <span>Use this when you want the current live photosphere projector. The other families below are donors, precursors, forks, or archive studies.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel section" id="start-here">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Start Here</h2>
+          <p class="section-intro">The cleanest way into Achilles is to treat it as a field instrument, not as a story toy. Use the live system as a chain of state changes, not as a chat box that happens to make pictures.</p>
+        </div>
+      </div>
+      <div class="onboard-grid">
+        <article class="step-card">
+          <div class="step-kicker">1. Topology</div>
+          <h3 class="step-title">Generate the world before you ask it to speak</h3>
+          <p class="step-copy">Open Achilles, save the API key, then generate a topology from a clear world concept. In real mode, silence is honest until the topology exists.</p>
+        </article>
+        <article class="step-card">
+          <div class="step-kicker">2. Stone</div>
+          <h3 class="step-title">Inject one premise into one site</h3>
+          <p class="step-copy">Use a stone as a causal event. The point is not to type a general prompt. The point is to disturb one place and watch the graph register pressure, resistance, and consequence.</p>
+        </article>
+        <article class="step-card">
+          <div class="step-kicker">3. Line</div>
+          <h3 class="step-title">Read the line before you force the image</h3>
+          <p class="step-copy">Each site accumulates gallery lines. The line is the real projectable variant. Make the image from the right line, not from a vague node summary.</p>
+        </article>
+        <article class="step-card">
+          <div class="step-kicker">4. Scout</div>
+          <h3 class="step-title">Enter 360 only when the site is coherent enough to scout</h3>
+          <p class="step-copy">The photosphere is not just a picture. It is a place to scout from within. Use <code>ENTER 360</code>, move across sites, and capture frustums as if you were doing location review.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Critical Insights</h2>
+          <p class="section-intro">The system only becomes legible once you separate its text layers, understand how images attach to lines, and treat the graph as a live worldmodel rather than a scenic interface.</p>
+        </div>
+      </div>
+      <div class="insight-grid">
+        <article class="insight-card">
+          <div class="insight-kicker">Multiplexed text</div>
+          <h3 class="insight-title">Three top channels, then per-node line bundles</h3>
+          <p class="insight-copy"><strong>SOURCE TRACE</strong>, <strong>ACTIVE CHORUS</strong>, and <strong>ECOLOGIST</strong> are the top-level channels. Each node mind also emits gallery lines, so the interface always has more than one text register active at the same time.</p>
+        </article>
+        <article class="insight-card">
+          <div class="insight-kicker">Worldtext</div>
+          <h3 class="insight-title">A field consequence sentence, not lore paste</h3>
+          <p class="insight-copy">Worldtext should read like a local consequence of pressure, material, and neighbor relation. It is not general description and not an abstract poem. It is what one place says because something actually happened there.</p>
+        </article>
+        <article class="insight-card">
+          <div class="insight-kicker">Worldmodel</div>
+          <h3 class="insight-title">The live graph state behind the prose</h3>
+          <p class="insight-copy">The worldmodel is the current ecology state: node phase, lifecycle, physics, dynamic scalars, sediment, gtext, neighbors, and field directive. The text is an observation made from that state, not a replacement for it.</p>
+        </article>
+        <article class="insight-card">
+          <div class="insight-kicker">Gtext</div>
+          <h3 class="insight-title">The condensed text motor that keeps the site moving</h3>
+          <p class="insight-copy">Gtext is the compressed phrase/action/motif layer recompiled from recent fragment, worldtext, layers, and gallery text. It feeds back into dynamics and physics, so the site keeps developing after it speaks.</p>
+        </article>
+        <article class="insight-card">
+          <div class="insight-kicker">Media model</div>
+          <h3 class="insight-title">A node is stable; lines are the image variants</h3>
+          <p class="insight-copy">Image generation hangs off the gallery, not just the site. One node can carry multiple lines, and each line is a distinct projectable variant of the same place. That is the current media-management model inside Achilles.</p>
+        </article>
+        <article class="insight-card">
+          <div class="insight-kicker">Prompt architecture</div>
+          <h3 class="insight-title">Genesis → Stone → Node Mind → Ecologist → Photosphere</h3>
+          <p class="insight-copy">The image prompt is downstream of the rest of the system. The world is generated, the stone perturbs it, the node mind speaks, the ecologist biases the field, and only then does a line become a 360 operative-ekphrastic image brief.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Pipeline</h2>
+          <p class="section-intro">This is the operative chain the system is trying to stabilize. If any stage lies or gets skipped, the field feels fake.</p>
+        </div>
+      </div>
+      <div class="pipeline">
+        <div class="pipeline-row">
+          <div class="pipeline-tag">Genesis</div>
+          <div class="pipeline-body">
+            <strong>Build a sparse ecology of places</strong>
+            <p>The concept becomes 5–6 concrete sites plus edges. In demo mode, the graph can be seeded locally. In real mode, blankness is preserved if live genesis does not arrive.</p>
+          </div>
+        </div>
+        <div class="pipeline-row">
+          <div class="pipeline-tag">Stone</div>
+          <div class="pipeline-body">
+            <strong>Encode operator intervention as pressure</strong>
+            <p>A stone is translated into conservative mechanics: dynamics, entropy, kinetic energy, integrity, coherence. The goal is not to paste story into the graph. The goal is to perturb the graph honestly.</p>
+          </div>
+        </div>
+        <div class="pipeline-row">
+          <div class="pipeline-tag">Node mind</div>
+          <div class="pipeline-body">
+            <strong>One site translates local math into consequence</strong>
+            <p>The node mind speaks in first-person site consciousness, keeps at most one neighbor in frame, and returns fragment, worldtext, intent, and gallery lines.</p>
+          </div>
+        </div>
+        <div class="pipeline-row">
+          <div class="pipeline-tag">Ecologist</div>
+          <div class="pipeline-body">
+            <strong>The field-level director biases pairs and pressure</strong>
+            <p>The ecologist does not narrate the whole world. It decides which relation should harmonize, counterpoint, or stabilize, and that decision changes the graph.</p>
+          </div>
+        </div>
+        <div class="pipeline-row">
+          <div class="pipeline-tag">Photosphere</div>
+          <div class="pipeline-body">
+            <strong>The selected line becomes a scoutable place</strong>
+            <p>The image prompt uses site anchor, regime, line cue, spatial trace, and operative-ekphrastic constraints to produce a 360 equirectangular environment with no writing or UI clutter.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel section" id="repo-explorer">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Repo Explorer</h2>
+          <p class="section-intro">Every HTML file in the yard appears once below. Files are grouped into practical families so you can preview them inline, open them in a new tab, or use the section headers as a lineage map.</p>
+        </div>
+      </div>
+      <div class="explorer-controls">
+        <input id="search" class="search" type="search" placeholder="Search by file, family, lineage, or keyword…">
+        <div id="family-chips" class="chip-row"></div>
+      </div>
+      <div id="results-note" class="results-note"></div>
+      <div id="family-list" class="family-list"></div>
+      <div class="footer-note">
+        The explorer keeps Achilles at the top because it is the current main launch. The older engines, donors, and archive studies remain connected so you can trace where parts of the current projector came from.
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+  const familyDefs = [
+    {
+      id: "main_launchers",
+      label: "Main Launchers",
+      accent: "var(--cyan)",
+      description: "Current front doors and highest-signal launchers. Achilles stays primary."
+    },
+    {
+      id: "mesh_lab",
+      label: "Mesh-GNN Lab",
+      accent: "var(--violet)",
+      description: "Other active MESH-GNN branches, harnesses, and orchestration experiments."
+    },
+    {
+      id: "root_engines",
+      label: "Root Engine Line",
+      accent: "var(--amber)",
+      description: "The root-level RCC and CME engines: direct ancestors, forks, and solver surfaces."
+    },
+    {
+      id: "root_surfaces",
+      label: "Root Surface Studies",
+      accent: "var(--ember)",
+      description: "Older root experiments, train objects, interface studies, and donor surfaces."
+    },
+    {
+      id: "process_alpha_topography",
+      label: "PROCESS A. Topographic Branch Engine",
+      accent: "var(--cyan)",
+      description: "Coordinate-first world building and branch memory. Node Alpha in the PROCESS archive."
+    },
+    {
+      id: "process_rail_console",
+      label: "PROCESS B. Rail Console Ecologies",
+      accent: "var(--ember)",
+      description: "Train-loop memory systems with car ecologies, filtered transcripts, and branch bundles."
+    },
+    {
+      id: "process_worldtext",
+      label: "PROCESS C. Worldtext Carriages",
+      accent: "var(--moss)",
+      description: "Worldtext simulator-theater files where visible rules, branches, and in-world text share the stage."
+    },
+    {
+      id: "process_express",
+      label: "PROCESS D. Prompt Routers",
+      accent: "var(--amber)",
+      description: "Passenger and era prompt-routing carriages."
+    },
+    {
+      id: "process_advisor",
+      label: "PROCESS E. Tone Calibration Labs",
+      accent: "var(--violet)",
+      description: "Advisor/tone experiments and conversation calibration surfaces."
+    },
+    {
+      id: "process_diorama",
+      label: "PROCESS F. Diorama Studies",
+      accent: "var(--green)",
+      description: "Material, camera, and archive-shell studies. Atmospheric donors more than process engines."
+    },
+    {
+      id: "process_convergence",
+      label: "PROCESS G. Convergence Synthesis",
+      accent: "var(--cyan)",
+      description: "Explicit donor fusion aimed at the latent target rather than a single lineage."
+    },
+    {
+      id: "process_rogue",
+      label: "PROCESS H. Rogue / Taxonomy",
+      accent: "var(--ash)",
+      description: "Outliers that are more labeling or information-design specimens than narrative engines."
+    },
+    {
+      id: "process_admin",
+      label: "PROCESS Navigation / Extra",
+      accent: "var(--dim-soft)",
+      description: "The archive’s own manifest and uncatalogued duplicates that still need a visible home."
+    }
+  ];
+
+  const rawEntries = [
+    ["main_launchers", "MESH-GNN/achilles-photosphere-orchestra.html", "Achilles Photosphere Orchestra", "Primary live projector and current main launch."],
+    ["main_launchers", "MESH-GNN/achilles-photosphere-orchestra-gemini.html", "Achilles Photosphere Orchestra (Gemini)", "Gemini-backed backup copy of the main projector."],
+    ["main_launchers", "MESH-GNN/rcc-eco-shieldfield.html", "RCC ECO Shieldfield", "RCC-ECO core rebuilt with Achilles-style shield sites."],
+    ["main_launchers", "MESH-GNN/ouro-ecology-orchestra.html", "Ouro Ecology Orchestra", "Polyphonic node-minds plus ecologist conductor branch."],
+
+    ["mesh_lab", "MESH-GNN/ouro-revo.html", "", "OpenAI rewiring branch and harness surface."],
+    ["mesh_lab", "MESH-GNN/ouro-harness.html", "", "Harness-oriented Ouroboros prototype."],
+    ["mesh_lab", "MESH-GNN/ripples.html", "", "Additional ripple experiment in the mesh line."],
+
+    ["root_engines", "rcc-eco.html", "RCC ECO", "Root coordinate / therefore engine anchor."],
+    ["root_engines", "rcc-eco-gnn.html", "RCC ECO GNN", "Sedimentary graph-neural fork of the RCC line."],
+    ["root_engines", "cme-000.html", "", "First ripple propagation instrument refactor."],
+    ["root_engines", "cme-001.html", "", "Cleaner successor pass on the CME line."],
+    ["root_engines", "cme-002.html", "", "Grid/forge baseline reset."],
+    ["root_engines", "cme-003.html", "", "Solver-facing continuation of the CME branch."],
+
+    ["root_surfaces", "carriage.html", "", "Standalone train/carriage surface study."],
+    ["root_surfaces", "new-rip.html", "New Rip", "Image/stamp donor behavior later folded into orchestra work."],
+    ["root_surfaces", "newish.html", "", "Root experiment / donor surface."],
+    ["root_surfaces", "upright.html", "", "Root orientation and stage variant."],
+    ["root_surfaces", "an02.html", "", "Early root artifact in the yard."],
+    ["root_surfaces", "laundry.html", "", "Root HTML study."],
+    ["root_surfaces", "train-brain-19.html", "", "Train-brain surface in the root yard."],
+
+    ["process_alpha_topography", "PROCESS/rcc-eco.html", "PROCESS RCC ECO", ""],
+
+    ["process_rail_console", "PROCESS/preview (14).html", "", ""],
+    ["process_rail_console", "PROCESS/cultural_memory_machine.html", "", ""],
+    ["process_rail_console", "PROCESS/cultural_memory_machine_interior.html", "", ""],
+    ["process_rail_console", "PROCESS/cultural_memory_machine_interior_oriented.html", "", ""],
+    ["process_rail_console", "PROCESS/preview (15).html", "", ""],
+    ["process_rail_console", "PROCESS/preview (16).html", "", ""],
+    ["process_rail_console", "PROCESS/preview (17).html", "", ""],
+    ["process_rail_console", "PROCESS/preview (18).html", "", ""],
+    ["process_rail_console", "PROCESS/preview (19).html", "", ""],
+    ["process_rail_console", "PROCESS/cultural_memory_machine_serious.html", "", ""],
+    ["process_rail_console", "PROCESS/cultural_memory_machine_serious_refined.html", "", ""],
+    ["process_rail_console", "PROCESS/cultural_memory_machine_serious_nospin.html", "", ""],
+    ["process_rail_console", "PROCESS/cultural_memory_machine_serious_stablecamera.html", "", ""],
+
+    ["process_worldtext", "PROCESS/preview (10).html", "", ""],
+    ["process_worldtext", "PROCESS/preview (11).html", "", ""],
+    ["process_worldtext", "PROCESS/preview (12).html", "", ""],
+    ["process_worldtext", "PROCESS/preview (13).html", "", ""],
+    ["process_worldtext", "PROCESS/tchaikovsky-ripple-simulator.html", "", ""],
+    ["process_worldtext", "PROCESS/tchaikovsky-ripple-simulator-v2.html", "", ""],
+    ["process_worldtext", "PROCESS/ai_studio_code - 2026-03-12T000613.903.html", "", ""],
+    ["process_worldtext", "PROCESS/ai_studio_code - 2026-03-12T001602.663.html", "", ""],
+    ["process_worldtext", "PROCESS/ai_studio_code - 2026-03-12T004257.159.html", "", ""],
+    ["process_worldtext", "PROCESS/ai_studio_code - 2026-03-12T005203.152.html", "", ""],
+    ["process_worldtext", "PROCESS/ai_studio_code - 2026-03-12T005652.970.html", "", ""],
+
+    ["process_express", "PROCESS/cultural-memory-express.html", "", ""],
+    ["process_express", "PROCESS/cultural-memory-express (1).html", "", ""],
+
+    ["process_advisor", "PROCESS/colab.html", "", ""],
+    ["process_advisor", "PROCESS/colab-v2.html", "", ""],
+    ["process_advisor", "PROCESS/colab-v3.html", "", ""],
+    ["process_advisor", "PROCESS/colab-v3 (2).html", "", "Uncatalogued duplicate variant; kept visible here instead of disappearing."],
+
+    ["process_diorama", "PROCESS/preview (7).html", "", ""],
+    ["process_diorama", "PROCESS/preview (8).html", "", ""],
+    ["process_diorama", "PROCESS/archive_car_threejs.html", "", ""],
+    ["process_diorama", "PROCESS/archive_car_threejs (1).html", "", ""],
+    ["process_diorama", "PROCESS/archive_car_threejs (2).html", "", ""],
+    ["process_diorama", "PROCESS/ai_studio_code - 2026-03-11T235403.339.html", "", ""],
+
+    ["process_convergence", "PROCESS/omega-convergence-console.html", "", ""],
+    ["process_convergence", "PROCESS/prompt-differential-inception-lab.html", "", ""],
+
+    ["process_rogue", "PROCESS/preview (9).html", "", ""],
+
+    ["process_admin", "PROCESS/index.html", "PROCESS Manifest Index", "Existing family taxonomy for the PROCESS archive."]
+  ];
+
+  const state = {
+    search: "",
+    family: "all",
+    previewPath: null
+  };
+
+  function prettyName(path) {
+    const raw = decodeURIComponent(path.split("/").pop().replace(/\.html$/i, ""));
+    return raw
+      .replace(/[_-]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/\b([a-z])/g, match => match.toUpperCase());
+  }
+
+  const entries = rawEntries.map(([family, path, title, note]) => ({
+    family,
+    path,
+    title: title || prettyName(path),
+    note: note || "",
+    directory: path.includes("/") ? path.split("/")[0] : "ROOT",
+    featured: family === "main_launchers" && path.includes("achilles-photosphere-orchestra.html"),
+    tags: [
+      path.startsWith("PROCESS/") ? "process" : path.startsWith("MESH-GNN/") ? "mesh-gnn" : "root",
+      path.includes("achilles") ? "achilles" : "",
+      path.includes("rcc") ? "rcc" : "",
+      path.includes("cme") ? "cme" : "",
+      path.includes("preview") ? "preview" : "",
+      path.includes("colab") ? "colab" : ""
+    ].filter(Boolean)
+  }));
+
+  const entryCount = entries.length;
+  const familyCount = familyDefs.length;
+  document.getElementById("stat-files").textContent = String(entryCount);
+  document.getElementById("stat-families").textContent = String(familyCount);
+
+  function matchesSearch(entry) {
+    const q = state.search.trim().toLowerCase();
+    if (!q) return true;
+    return [
+      entry.title,
+      entry.path,
+      entry.note,
+      entry.directory,
+      familyDefs.find(f => f.id === entry.family)?.label || ""
+    ].join(" ").toLowerCase().includes(q);
+  }
+
+  function filteredEntriesForFamily(familyId) {
+    return entries.filter(entry => {
+      const familyOkay = state.family === "all" || entry.family === state.family;
+      const specificFamilyOkay = familyId ? entry.family === familyId : true;
+      return familyOkay && specificFamilyOkay && matchesSearch(entry);
+    });
+  }
+
+  function cardPreviewMarkup(entry) {
+    const isOpen = state.previewPath === entry.path;
+    return `
+      <div class="tile-preview ${isOpen ? "open" : ""}">
+        <div class="tile-preview-head">
+          <strong>${entry.title}</strong>
+          <button class="btn" data-action="close-preview" data-path="${entry.path}">Close Preview</button>
+        </div>
+        ${isOpen ? `<iframe loading="lazy" src="./${entry.path}" title="${entry.title} preview"></iframe>` : ""}
+      </div>
+    `;
+  }
+
+  function renderChips() {
+    const root = document.getElementById("family-chips");
+    const allChip = `<button class="chip ${state.family === "all" ? "active" : ""}" data-family="all">All families</button>`;
+    const chips = familyDefs.map(def => {
+      const count = entries.filter(entry => entry.family === def.id).length;
+      return `<button class="chip ${state.family === def.id ? "active" : ""}" data-family="${def.id}">${def.label} · ${count}</button>`;
+    }).join("");
+    root.innerHTML = allChip + chips;
+  }
+
+  function renderResultsNote() {
+    const visible = entries.filter(entry => {
+      const familyOkay = state.family === "all" || entry.family === state.family;
+      return familyOkay && matchesSearch(entry);
+    }).length;
+    document.getElementById("results-note").textContent =
+      `${visible} file${visible === 1 ? "" : "s"} visible · ${entryCount} total · inline iframe preview opens one tile at a time`;
+  }
+
+  function renderFamilies() {
+    const root = document.getElementById("family-list");
+    const sections = familyDefs.map(def => {
+      const familyEntries = filteredEntriesForFamily(def.id);
+      if (!familyEntries.length) return "";
+      const cards = familyEntries.map(entry => `
+        <article class="file-card ${entry.featured ? "featured" : ""}">
+          <div class="file-head">
+            <div>
+              <h3 class="file-title">${entry.title}</h3>
+              <div class="file-path">${entry.path}</div>
+            </div>
+          </div>
+          <div class="file-note">${entry.note || def.description}</div>
+          <div class="tag-row">
+            <span class="tag">${entry.directory}</span>
+            ${entry.tags.map(tag => `<span class="tag">${tag}</span>`).join("")}
+          </div>
+          <div class="file-actions">
+            <button class="btn" data-action="preview" data-path="${entry.path}">${state.previewPath === entry.path ? "Hide preview" : "Preview"}</button>
+            <a class="btn" href="./${entry.path}" target="_blank" rel="noopener">Open new tab</a>
+          </div>
+          ${cardPreviewMarkup(entry)}
+        </article>
+      `).join("");
+      return `
+        <section class="family">
+          <div class="family-head">
+            <div class="family-meta">
+              <div class="family-kicker">Family</div>
+              <h3 class="family-title" style="color:${def.accent}">${def.label}</h3>
+              <p class="family-desc">${def.description}</p>
+            </div>
+            <div class="family-count">${familyEntries.length} files</div>
+          </div>
+          <div class="card-grid">${cards}</div>
+        </section>
+      `;
+    }).join("");
+
+    root.innerHTML = sections || `<div class="panel empty-state">No files match the current search/filter.</div>`;
+  }
+
+  function render() {
+    renderChips();
+    renderResultsNote();
+    renderFamilies();
+  }
+
+  document.addEventListener("click", event => {
+    const chip = event.target.closest("[data-family]");
+    if (chip) {
+      state.family = chip.dataset.family;
+      render();
+      return;
+    }
+
+    const previewBtn = event.target.closest("[data-action='preview']");
+    if (previewBtn) {
+      const path = previewBtn.dataset.path;
+      state.previewPath = state.previewPath === path ? null : path;
+      render();
+      if (state.previewPath === path) {
+        setTimeout(() => {
+          const iframe = document.querySelector(`iframe[src="./${CSS.escape(path)}"]`);
+          if (iframe) iframe.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }, 40);
+      }
+      return;
+    }
+
+    const closeBtn = event.target.closest("[data-action='close-preview']");
+    if (closeBtn) {
+      state.previewPath = null;
+      render();
+    }
+  });
+
+  document.getElementById("search").addEventListener("input", event => {
+    state.search = event.target.value;
+    render();
+  });
+
+  render();
+</script>
+</body>
+</html>

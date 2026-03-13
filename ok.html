@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ACHILLES // ENGINE MECHANICS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=EB+Garamond:ital,wght@0,400;1,400&family=Cinzel:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --border: #cbd5e1;
+    --border-strong: #94a3b8;
+    --text-main: #0f172a;
+    --text-dim: #475569;
+    --accent-blue: #0284c7;
+    --accent-orange: #d97706;
+    --accent-purple: #7c3aed;
+    --accent-green: #059669;
+    --accent-red: #dc2626;
+    --shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+    --mono: "Share Tech Mono", monospace;
+    --serif: "EB Garamond", serif;
+    --display: "Cinzel", serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    background: var(--bg);
+    color: var(--text-main);
+    font-family: var(--serif);
+    font-size: 20px;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* Light architectural grid background */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: 
+      linear-gradient(to right, rgba(148, 163, 184, 0.1) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(148, 163, 184, 0.1) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  nav {
+    position: fixed;
+    top: 0;
+    width: 100%;
+    padding: 16px 32px;
+    background: rgba(255, 255, 255, 0.95);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 100;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+  }
+
+  .nav-title {
+    font-family: var(--display);
+    color: var(--text-main);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+  }
+
+  .nav-title span {
+    color: var(--accent-orange);
+  }
+
+  .nav-btn {
+    background: #ffffff;
+    border: 1px solid var(--border-strong);
+    color: var(--text-main);
+    padding: 8px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+  }
+
+  .nav-btn:hover {
+    border-color: var(--accent-blue);
+    color: var(--accent-blue);
+    box-shadow: 0 2px 8px rgba(2, 132, 199, 0.1);
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 140px 20px 100px;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--display);
+    font-weight: 700;
+  }
+
+  h1 {
+    font-size: 48px;
+    color: var(--text-main);
+    margin-bottom: 16px;
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+  }
+
+  h2 {
+    font-size: 26px;
+    color: var(--text-main);
+    margin-top: 80px;
+    margin-bottom: 30px;
+    letter-spacing: 0.08em;
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  h2::before {
+    content: "■";
+    font-size: 14px;
+    color: var(--accent-blue);
+  }
+
+  .subtitle {
+    font-family: var(--mono);
+    color: var(--accent-orange);
+    font-size: 15px;
+    font-weight: bold;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 40px;
+  }
+
+  p {
+    margin-bottom: 24px;
+    color: var(--text-dim);
+  }
+
+  strong {
+    color: var(--text-main);
+  }
+
+  /* Grid for the Four Minds */
+  .grid-minds {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    gap: 24px;
+    margin-top: 40px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 32px;
+    box-shadow: var(--shadow);
+    border-top: 4px solid var(--accent-blue);
+  }
+
+  .card.amber { border-top-color: var(--accent-orange); }
+  .card.purple { border-top-color: var(--accent-purple); }
+  .card.green { border-top-color: var(--accent-green); }
+
+  .card h3 {
+    font-family: var(--mono);
+    color: var(--text-main);
+    font-size: 16px;
+    letter-spacing: 0.1em;
+    margin-bottom: 12px;
+  }
+
+  .card p {
+    font-size: 16px;
+    color: var(--text-dim);
+    margin-bottom: 0;
+    line-height: 1.6;
+  }
+
+  /* Contrast Box */
+  .contrast-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    margin: 40px 0;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    box-shadow: var(--shadow);
+  }
+
+  .contrast-box.full {
+    grid-template-columns: 1fr;
+  }
+
+  .contrast-side {
+    padding: 30px;
+  }
+
+  .contrast-side:first-child {
+    border-right: 1px solid var(--border);
+    background: #f1f5f9;
+  }
+
+  .contrast-box.full .contrast-side:first-child {
+    border-right: none;
+  }
+
+  .contrast-side h4 {
+    font-family: var(--mono);
+    font-size: 16px;
+    margin-bottom: 12px;
+    letter-spacing: 0.1em;
+  }
+
+  .contrast-side p {
+    font-size: 17px;
+    margin-bottom: 0;
+  }
+
+  /* Timeline Chronicle */
+  .chronicle {
+    margin: 60px 0;
+    padding-left: 24px;
+    border-left: 3px solid var(--border);
+  }
+
+  .chronicle-step {
+    position: relative;
+    margin-bottom: 40px;
+  }
+
+  .chronicle-step::before {
+    content: "";
+    position: absolute;
+    left: -33.5px;
+    top: 6px;
+    width: 14px;
+    height: 14px;
+    background: var(--panel);
+    border: 3px solid var(--accent-orange);
+    border-radius: 50%;
+  }
+
+  .chronicle-step:last-child::before {
+    border-color: var(--accent-blue);
+  }
+
+  .chronicle-meta {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--accent-orange);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .chronicle-text {
+    color: var(--text-main);
+    font-size: 19px;
+  }
+
+  .code-snippet {
+    display: block;
+    background: #f1f5f9;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--text-dim);
+    padding: 16px;
+    margin: 16px 0;
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--text-main);
+  }
+
+  .action-footer {
+    text-align: center;
+    margin-top: 80px;
+    padding-top: 60px;
+    border-top: 1px solid var(--border);
+  }
+
+  .launch-btn {
+    background: #ffffff;
+    border: 2px solid var(--text-main);
+    color: var(--text-main);
+    padding: 18px 45px;
+    font-family: var(--display);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    display: inline-block;
+  }
+
+  .launch-btn:hover {
+    background: var(--text-main);
+    color: #ffffff;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.15);
+  }
+  
+  @media (max-width: 768px) {
+    .contrast-box { grid-template-columns: 1fr; }
+    .contrast-side:first-child { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+
+  <nav>
+    <div class="nav-title">ACHILLES // <span>OPERATIONS MANUAL</span></div>
+    <a href="achilles-photosphere-orchestra.html" class="nav-btn">ACCESS PROJECTOR</a>
+  </nav>
+
+  <div class="container">
+    <h1>The Engine Mechanics</h1>
+    <div class="subtitle">Diegetic Previsualization via Mathematical Tension</div>
+
+    <p>Achilles is not a story; it is a diegetic physics engine for cinematic previsualization. It traps generative models inside a spatial graph and forces them to hallucinate environmental consequences based on mathematical tension.</p>
+
+    <h2>The Four Minds</h2>
+    <p>The system does not use one monolithic prompt. It compartmentalizes the AI into four distinct actors. Each actor has a strictly limited scope and function.</p>
+
+    <div class="grid-minds">
+      <div class="card blue">
+        <h3>01. GENESIS</h3>
+        <p>Builds the initial 3D coordinate graph. It defines the physical network of nodes (locations) and edges (connective tension) based on the operator's theme.</p>
+      </div>
+      <div class="card amber">
+        <h3>02. STONE ENCODER</h3>
+        <p>Translates the operator's text inputs (the "Stone") into mathematical payloads. It strips away poetry and outputs raw numbers: entropy, kinetic energy, and specific motifs.</p>
+      </div>
+      <div class="card purple">
+        <h3>03. NODE MINDS</h3>
+        <p>Localized voices that only know their specific site and immediate neighbor. They react to changes in their physics and translate the math into first-person, site-specific prose.</p>
+      </div>
+      <div class="card green">
+        <h3>04. THE ECOLOGIST</h3>
+        <p>A macro-director that reads the entire board. It identifies imbalances and forces nodes to either harmonize, counterpoint, or stabilize, intentionally creating dramatic tension.</p>
+      </div>
+    </div>
+
+    <h2>State vs. Observation</h2>
+    <p>To operate Achilles, you must distinguish between the underlying reality of the simulation and the text that describes it.</p>
+
+    <div class="contrast-box">
+      <div class="contrast-side">
+        <h4 style="color: var(--accent-blue);">THE WORLDMODEL</h4>
+        <p>The underlying mathematical state machine. It is the literal graph of nodes, tracking their structural integrity, friction, and the "dynamic scalars" (motifs like <em>'rust'</em> or <em>'signal'</em>) flowing through the edges.</p>
+      </div>
+      <div class="contrast-side">
+        <h4 style="color: var(--accent-orange);">THE WORLDTEXT</h4>
+        <p>The observable prose. It is the localized Node Mind translating the underlying math of the worldmodel into a highly specific environmental observation from the perspective of the room itself.</p>
+      </div>
+    </div>
+
+    <h2>Cardinal Control Surfaces</h2>
+    <p>The interface is a spatial control mechanism. Do not view these as storytelling commands. They are mathematical triggers that <strong>manipulate</strong> a coordinate graph, converting text into cinematic sequences and physical space.</p>
+
+    <div class="grid-minds">
+      <div class="card blue">
+        <h3>[TOP] GENERATE</h3>
+        <p><strong>The Genesis Vector.</strong> This is a macro-wipe and reset. Pressing GENERATE <strong>destroys</strong> the current worldmodel. It transmits your root concept to the API, commanding it to build a baseline topology—a sparse graph of 5 to 6 interconnected nodes with baseline friction and zero kinetic energy. Pull this lever to establish the initial "Left Wall" of reality before the sequence begins.</p>
+      </div>
+      <div class="card amber">
+        <h3>[BOTTOM] INTEGRATE</h3>
+        <p><strong>The Kinetic Stone.</strong> This is micro-injection. Pressing INTEGRATE targets a single, selected node. The engine's Stone Encoder strips your text of abstraction, calculates it as raw physics (spiking entropy and kinetic energy), and <strong>injects</strong> it into the node. Pull this lever to break the equilibrium. It forces the system to calculate a logical consequence, destabilizing the narrative framework.</p>
+      </div>
+      <div class="card purple">
+        <h3>[RIGHT] CONJURE</h3>
+        <p><strong>The Structural Override.</strong> This is topological expansion. Pressing CONJURE <strong>bypasses</strong> natural accretion. The engine calculates an open coordinate space adjacent to the most active node, forces a new sphere into existence, and wires a tension line between them. Pull this lever when the existing set is insufficient to contain the rising tension.</p>
+      </div>
+      <div class="card green">
+        <h3>[LEFT] MAKE</h3>
+        <p><strong>The Ekphrastic Extraction.</strong> This is material synthesis. Pressing MAKE <strong>halts</strong> the physics engine. It compiles the mathematical tension, specific materials (e.g., rust, glass, salt bloom), and spatial coordinates into a rigid visual command. Pull this lever to flatten the math into visual pleasure. It extracts a high-fidelity, 360-degree production still, proving the physical reality of the sequence.</p>
+      </div>
+    </div>
+
+    <div class="contrast-box full">
+      <div class="contrast-side">
+        <h4 style="color: var(--accent-orange);">OPERATIONAL SUMMARY</h4>
+        <p>You <strong>GENERATE</strong> the empty theater (Top). You <strong>INTEGRATE</strong> a disruption to set the physics in motion (Bottom). You <strong>CONJURE</strong> new geometry when the stage becomes too small (Right). You <strong>MAKE</strong> the image to extract the visual evidence of the fallout (Left).</p>
+      </div>
+    </div>
+
+    <h2>Image Synthesis Architecture</h2>
+    <p>When you click <strong>MAKE IMAGE</strong>, the system constructs a massive composite prompt. It enforces a rigid base rule: <em>must be a 360 equirectangular projection, no text, no UI</em>. It then appends the node's current Worldtext, its active material state (e.g., <em>'glass, reflected sky'</em>), and the Ecologist's active directive.</p>
+    <p>The API returns an image, which is mapped onto the inner surface of the Three.js sphere using a custom shader, allowing you to physically step inside the consequence.</p>
+
+    <h2>The Emergent Chronicle: A Clear Example</h2>
+    <p>How does a narrative emerge from math? Consider this timeline of a system failure.</p>
+
+    <div class="chronicle">
+      <div class="chronicle-step">
+        <div class="chronicle-meta">Act 1: The Injection</div>
+        <div class="chronicle-text">
+          The coordinate graph hangs in the interface, a brittle constellation of dormant spheres. The operator injects a vector into the switchyard node: <em>"A primary coolant line ruptures."</em>
+          <br><br>
+          The Stone Encoder strips the text of its poetry and translates it into raw math. Kinetic energy spikes. Entropy climbs. The "pressure" motif registers as a numerical value and begins to bleed across the edges to adjacent nodes. The switchyard sphere rotates faster in the 3D stage, its core expanding as it attempts to maintain coherence.
+        </div>
+      </div>
+
+      <div class="chronicle-step">
+        <div class="chronicle-meta">Act 2: The Propagation</div>
+        <div class="chronicle-text">
+          The local Node Mind is triggered by the kinetic spike. It translates this new math back into worldtext:
+          <span class="code-snippet">"A bitter film climbs my joints. The seam takes water."</span>
+          Above them all, the Ecologist awakens. It scans the board and sees the switchyard destabilizing, while the neighboring reactor node remains dormant. It issues a counterpoint directive: <em>"Hold them in tension. Let the difference sharpen the field."</em>
+          <br><br>
+          It clamps the connective edge, forcing the reactor to resist the switchyard’s pressure. The reactor’s Mind fires, generating worldtext to justify the sudden resistance:
+          <span class="code-snippet">"I hold the dark and wait. The switchyard presses against me, and I turn the seam against it."</span>
+        </div>
+      </div>
+
+      <div class="chronicle-step">
+        <div class="chronicle-meta">Act 3: The Accretion</div>
+        <div class="chronicle-text">
+          The operator requests visual confirmation. The system compiles the active worldtext, material constraints, and the Ecologist's tension into an ekphrastic prompt.
+          <br><br>
+          The endpoint returns a 360-degree texture. The switchyard is rendered not as an illustration, but as a grounded space—readable scale, believable horizon, stained with coolant and shadowed by failure. The operator steps inside the photosphere. The narrative was not written; it was calculated, provoked, and recorded as physical evidence.
+        </div>
+      </div>
+    </div>
+
+    <div class="action-footer">
+      <h3 style="margin-bottom: 15px; font-size: 22px;">Further Technical Review</h3>
+      <p style="margin-bottom: 30px; font-family: var(--mono); font-size: 14px;">Would you like me to map the exact JSON payload structures the engine uses when translating your INTEGRATE text into numerical entropy?</p>
+      <a href="achilles-photosphere-orchestra.html" class="launch-btn">INITIALIZE SIMULATION</a>
+    </div>
+
+  </div>
+
+</body>
+</html>
